@@ -1,0 +1,8 @@
+{
+  "name": "Remix MAESTRO OS — Architecture Universelle \u0026 Studio Comptable",
+  "description": "Espace de pilotage de projets en 3D et vue éditoriale avec lecteur multi-formats (PDF, DOCX, Pages, CSV), Studio Expert-Comptable \u0026 Paie, et Copilote IA Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

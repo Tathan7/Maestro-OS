@@ -1,11 +1,25 @@
-<div align="center">
+# MAESTRO OS
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Plateforme modulaire 3D / Éditoriale pour la gestion de projets complexes, la comptabilité & paie (`COMPTA OS`), l'espace de révision étudiant (7 modules adaptatifs) et le Copilote IA caméléon multilingue (`FR` / `EN` / `中文`).
 
-  <h1>Built with AI Studio</h2>
+## Lancement local (Mac / Linux / Windows)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+Ouvrez le Terminal dans ce dossier et exécutez simplement ces deux commandes :
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+```bash
+npm install
+npm run dev
+```
 
-</div>
+*(Ou avec Bun : `bun install && bun run dev`)*
+
+L'application démarre sur **http://localhost:3000** (avec le backend Express + Vite intégrés).
+
+### Configuration optionnelle de l'IA Gemini
+Créez un fichier `.env` à la racine (voir `.env.example`) pour activer les appels Gemini en streaming :
+
+```env
+GEMINI_API_KEY=votre_cle_api_gemini
+```
+
+En l'absence de clé API, MAESTRO OS bascule automatiquement sur son moteur local autonome (`math.js`, Wikipedia en direct, analyse sémantique hors-ligne et audit documentaire).
