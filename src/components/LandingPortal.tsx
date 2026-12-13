@@ -1,17 +1,12 @@
 import { useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
   ArrowRight,
-  Calculator,
-  Cloud,
-  Code2,
   FileText,
   FolderUp,
   GraduationCap,
   Layers,
   Loader2,
-  Orbit,
   Plus,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -22,6 +17,13 @@ import { extractTextFromAnyFile, normalizeAllDocuments } from '../utils/fileExtr
 import { analyzeProjectSemantically } from '../utils/semanticParser';
 import { createStudyProject } from '../utils/studyEngine';
 import { THEMES, type AppThemeKey } from '../utils/themes';
+import {
+  MaestroCodeIcon,
+  MaestroComptaIcon,
+  MaestroConnectorsIcon,
+  MaestroModulesIcon,
+  MaestroSparkIcon,
+} from './MaestroIcons';
 import { MaestroLogo } from './MaestroLogo';
 
 interface DraftPlanet {
@@ -381,7 +383,7 @@ export function LandingPortal({
                   onClick={onOpenCloudConnectors}
                   className="inline-flex items-center gap-1.5 font-mono-tabular text-[11px] px-2.5 py-1 rounded-md border border-sky-400/35 bg-sky-400/12 hover:bg-sky-400/22 text-sky-200 cursor-pointer transition-colors"
                 >
-                  <Cloud className="w-3.5 h-3.5 text-sky-300" />
+                  <MaestroConnectorsIcon size={14} className="text-sky-300" />
                   <span>{t('connectors.portalBtn')}</span>
                 </button>
               )}
@@ -454,7 +456,7 @@ export function LandingPortal({
         >
           <div className="max-w-xl">
             <div className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] uppercase tracking-[0.14em] theme-accent-text">
-              <Orbit className="w-3.5 h-3.5" />
+              <MaestroModulesIcon size={14} />
               <span>{t('portal.optA.badge')}</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white mt-1">
@@ -470,7 +472,7 @@ export function LandingPortal({
             onClick={onStartMaestroNu}
             className="theme-btn-primary inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-semibold hover:opacity-90 transition-all cursor-pointer whitespace-nowrap shrink-0 border"
           >
-            <Orbit className="w-4 h-4" />
+            <MaestroModulesIcon size={16} />
             <span>{t('portal.optA.cta')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -643,7 +645,7 @@ export function LandingPortal({
                       onClick={() => onOpenCodeStudio({ focusAi: true })}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-purple-400/40 bg-purple-400/12 text-purple-200 hover:bg-purple-400/22 cursor-pointer"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-purple-300" />
+                      <MaestroSparkIcon size={14} className="text-purple-300" />
                       <span>{t('aiGen.quickCta')}</span>
                     </button>
                     <button
@@ -651,8 +653,8 @@ export function LandingPortal({
                       onClick={() => onOpenCodeStudio({ focusAi: false })}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-sky-400/40 bg-sky-400/12 text-sky-200 hover:bg-sky-400/22 cursor-pointer"
                     >
-                      <Code2 className="w-3.5 h-3.5 text-sky-300" />
-                      <span>&gt;_ {t('terminal.headerBtn')}</span>
+                      <MaestroCodeIcon size={14} className="text-sky-300" />
+                      <span>{t('terminal.headerBtn')}</span>
                     </button>
                   </div>
                 )}
@@ -825,7 +827,7 @@ export function LandingPortal({
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 theme-accent-text" />
+                      <MaestroSparkIcon size={14} className="theme-accent-text" />
                       <span>{t('portal.optC.analyzeBtn')}</span>
                     </>
                   )}
@@ -847,7 +849,7 @@ export function LandingPortal({
                     className="flex-1 min-w-[200px] text-left rounded-lg px-3 py-2 border border-emerald-400/45 bg-emerald-400/[0.07] hover:bg-emerald-400/[0.15] transition-colors cursor-pointer"
                   >
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-                      <Calculator className="w-3.5 h-3.5 shrink-0" />
+                      <MaestroComptaIcon size={14} className="shrink-0" />
                       <span>{t('portal.optC.comptaTitle')}</span>
                     </div>
                     <div className="text-[10px] text-zinc-400 mt-0.5">

@@ -29,8 +29,6 @@ import {
   RotateCcw,
   Send,
   Shuffle,
-  Sparkles,
-  Sun,
   Timer,
   Trash2,
   TrendingUp,
@@ -38,6 +36,12 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
+import {
+  MaestroConnectorsIcon,
+  MaestroSparkIcon,
+  MaestroThemeNightIcon,
+  MaestroThemeSunsetIcon,
+} from './MaestroIcons';
 import type {
   CopilotMessage,
   LangCode,
@@ -227,12 +231,12 @@ export function StudyModulesView({
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 md:p-8 select-text">
-      <div className="max-w-5xl mx-auto space-y-5">
+    <div className="w-full space-y-5 select-text">
+      <div className="w-full space-y-5">
         {/* Bandeau de diagnostic adaptatif + bouton Cours complet généré + sélecteur manuel */}
         <div
           id="study-diagnostic-banner"
-          className="maestro-surface-card rounded-2xl border theme-border-active bg-[#131822] p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5 shadow-lg leading-relaxed"
+          className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5 shadow-lg leading-relaxed"
         >
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -253,7 +257,7 @@ export function StudyModulesView({
             <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
               {studyData.generatedMode === 'ai' ? (
                 <span className="theme-pill-active inline-flex items-center gap-1 px-2 py-0.5 rounded border font-mono-tabular text-[10px]">
-                  <Sparkles className="w-3 h-3" />
+                  <MaestroSparkIcon size={12} />
                   {t('study.diag.aiBadge')}
                 </span>
               ) : (
@@ -308,21 +312,21 @@ export function StudyModulesView({
                 type="button"
                 onClick={onToggleAppearance}
                 title={
-                  appearanceMode === 'paper'
+                  appearanceMode === 'sunset'
                     ? t('appearance.switchToNight')
-                    : t('appearance.switchToPaper')
+                    : t('appearance.switchToSunset')
                 }
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-medium border border-white/12 bg-white/[0.04] hover:bg-white/10 text-zinc-200 cursor-pointer whitespace-nowrap transition-colors"
               >
-                {appearanceMode === 'paper' ? (
-                  <Moon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                {appearanceMode === 'sunset' ? (
+                  <MaestroThemeNightIcon size={14} className="text-sky-400 shrink-0" />
                 ) : (
-                  <Sun className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <MaestroThemeSunsetIcon size={14} className="text-amber-300 shrink-0" />
                 )}
                 <span>
-                  {appearanceMode === 'paper'
-                    ? t('appearance.nightBadge')
-                    : t('appearance.paperBadge')}
+                  {appearanceMode === 'sunset'
+                    ? t('appearance.nightShort')
+                    : t('appearance.sunsetBadge')}
                 </span>
               </button>
             )}
@@ -340,7 +344,7 @@ export function StudyModulesView({
               </button>
             )}
 
-            <div className="flex items-center gap-1 bg-black/60 border border-white/12 rounded-lg p-1">
+            <div className="flex flex-wrap items-center gap-1 bg-black/60 border border-white/10 rounded-lg p-1 max-w-full">
               {switchingMode && (
                 <span className="inline-flex items-center gap-1.5 px-2 text-[11px] theme-accent-text">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -378,7 +382,7 @@ export function StudyModulesView({
         {/* Barre discrète Mémoire Adaptative IA */}
         <div
           id="study-memory-panel"
-          className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#131822] px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[11px]"
+          className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[11px]"
         >
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] uppercase tracking-wider theme-accent-text font-semibold shrink-0">
@@ -465,8 +469,8 @@ export function StudyModulesView({
             aria-modal="true"
             className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
           >
-            <div className="w-full max-w-5xl max-h-[88vh] bg-[#0B0E14] border theme-border-active rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-              <div className="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#131822]">
+            <div className="w-full max-w-5xl max-h-[88vh] bg-[#020307] border theme-border-active rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+              <div className="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#05070E]">
                 <div>
                   <div className="flex items-center gap-2">
                     <BookOpen className="w-4 h-4 theme-accent-text shrink-0" />
@@ -777,7 +781,7 @@ function SummaryModule({
       badgeCls: string;
       cardCls: string;
       dotCls: string;
-      icon: typeof BookOpen;
+      icon: typeof BookOpen | typeof MaestroSparkIcon;
     }
   > = {
     blue: {
@@ -792,7 +796,7 @@ function SummaryModule({
       badgeCls: 'bg-emerald-500/15 border-emerald-400/45 text-emerald-300',
       cardCls: 'bg-emerald-500/[0.065] border-emerald-400/30',
       dotCls: 'bg-emerald-400',
-      icon: Sparkles,
+      icon: MaestroSparkIcon,
     },
     amber: {
       labelKey: 'study.format.toneAmber',
@@ -808,7 +812,7 @@ function SummaryModule({
     {
       label: string;
       tone: PedagogicalSemanticTone;
-      icon: typeof BookOpen;
+      icon: typeof BookOpen | typeof MaestroSparkIcon;
     }
   > = {
     definition: {
@@ -819,7 +823,7 @@ function SummaryModule({
     formula: {
       label: t('study.legend.formula'),
       tone: 'green',
-      icon: Sparkles,
+      icon: MaestroSparkIcon,
     },
     example: {
       label: t('study.legend.example'),
@@ -881,7 +885,7 @@ function SummaryModule({
       <div
         role="tablist"
         aria-label={t('study.format.selectorAria')}
-        className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#131822] p-2 grid grid-cols-1 md:grid-cols-3 gap-2"
+        className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-2 grid grid-cols-1 md:grid-cols-3 gap-2"
       >
         {(
           [
@@ -1050,7 +1054,7 @@ function SummaryModule({
         {/* FORMAT 2 : Méthode Cornell (2 colonnes : Questions / Notes + Synthèse chapitre) */}
         {courseFormat === 'cornell' && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#131822] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl px-4 py-2.5">
               <span className="text-xs text-zinc-300">
                 {t('study.format.cornellTip')}
               </span>
@@ -1083,9 +1087,9 @@ function SummaryModule({
             {chapterSections.map((sec, sIdx) => (
               <section
                 key={sec.chapterId}
-                className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#131822] overflow-hidden shadow-lg"
+                className="maestro-surface-card rounded-2xl border border-white/10 bg-[#05070E]/92 overflow-hidden shadow-lg"
               >
-                <div className="px-5 py-3.5 border-b border-white/[0.08] bg-[#0B0E14]/65 flex items-center justify-between gap-2">
+                <div className="px-5 py-3.5 border-b border-white/10 bg-[#020307]/70 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-white/[0.06] text-zinc-300">
                       0{sIdx + 1}
@@ -1183,7 +1187,7 @@ function SummaryModule({
                 </div>
 
                 {/* Bottom Strip: Global Chapter Summary */}
-                <div className="px-5 py-4 border-t border-white/[0.08] bg-[var(--theme-soft)] space-y-1">
+                <div className="px-5 py-4 border-t border-white/[0.08] bg-black/60 space-y-1">
                   <div className="font-mono-tabular text-[10px] uppercase tracking-wider font-semibold theme-accent-text">
                     {t('study.format.cornellSummaryLabel')}
                   </div>
@@ -1202,7 +1206,7 @@ function SummaryModule({
             {chapterSections.map((sec, sIdx) => (
               <section
                 key={sec.chapterId}
-                className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#131822] p-5 space-y-5 shadow-lg"
+                className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-5 space-y-5 shadow-lg"
               >
                 {/* Chapter Roman/Numbered Heading */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
@@ -1285,7 +1289,7 @@ function SummaryModule({
                     <div className="font-mono-tabular text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
                       {t('study.format.comparisonTitle')}
                     </div>
-                    <div className="overflow-x-auto rounded-xl border border-white/[0.09] bg-[#0B0E14]/70">
+                    <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#020307]/75">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="border-b border-white/[0.08] bg-white/[0.04]">
@@ -1696,7 +1700,7 @@ function OpenQuestionsModule({
               </>
             ) : (
               <>
-                <Sparkles className="w-3.5 h-3.5" />
+                <MaestroSparkIcon size={14} />
                 <span>{t('study.open.gradeBtn')}</span>
               </>
             )}
@@ -3039,35 +3043,22 @@ function CourseTutorModule({
               />
               <span>{t('aiHub.poweredBy', { engine: activeAiSummary.poweredByText })}</span>
             </span>
-            {onOpenAiConnectors && (
-              <button
-                type="button"
-                onClick={onOpenAiConnectors}
-                className="font-mono-tabular text-[10px] font-semibold px-2 py-0.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/12 hover:border-[var(--theme-border)] text-zinc-200 cursor-pointer transition-colors"
-              >
-                {t('aiHub.changeAiBtn')}
-              </button>
-            )}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenAiConnectors?.()}
-            title={`${activeAiBadge.titleDetail} — ${t('header.aiBadgeTooltip')}`}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tabular font-medium border border-white/15 bg-white/[0.05] hover:bg-white/12 hover:border-[var(--theme-border)] text-zinc-100 cursor-pointer transition-colors"
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                activeAiBadge.statusColor === 'green'
-                  ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]'
-                  : activeAiBadge.statusColor === 'blue'
-                    ? 'bg-sky-400 shadow-[0_0_6px_#38bdf8]'
-                    : 'bg-amber-400 shadow-[0_0_6px_#fbbf24]'
-              }`}
-            />
-            <span>{activeAiBadge.badgeText}</span>
-          </button>
+          {onOpenAiConnectors && (
+            <button
+              type="button"
+              onClick={onOpenAiConnectors}
+              title={`${activeAiBadge.titleDetail} — ${t('header.aiBadgeTooltip')}`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tabular font-medium border border-white/[0.08] bg-white/[0.05] hover:bg-white/12 hover:border-[var(--theme-border)] text-zinc-100 cursor-pointer transition-colors"
+            >
+              <MaestroConnectorsIcon size={14} className="text-[#C7D2E6] shrink-0" />
+              <span>{activeAiBadge.badgeText}</span>
+              <span className="text-zinc-500">·</span>
+              <span className="text-zinc-300">{t('aiHub.changeAiBtn')}</span>
+            </button>
+          )}
 
           {ollamaState.detected && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-emerald-500/35 bg-emerald-500/10 text-emerald-300">
@@ -3120,9 +3111,9 @@ function CourseTutorModule({
             type="button"
             disabled={loading}
             onClick={() => void sendTutorMessage(t('study.tutor.summarizePrompt'))}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border theme-border-active bg-[var(--theme-soft)] hover:opacity-90 text-white cursor-pointer disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs border border-white/15 bg-white/[0.06] hover:bg-white/12 text-white cursor-pointer disabled:opacity-45"
           >
-            <Sparkles className="w-3.5 h-3.5 theme-accent-text" />
+            <MaestroSparkIcon size={14} className="theme-accent-text" />
             <span>{t('study.tutor.summarizeBtn')}</span>
           </button>
 
@@ -3167,7 +3158,7 @@ function CourseTutorModule({
         </div>
       )}
 
-      <div className="rounded-2xl border theme-border-active bg-black/40 flex flex-col h-[500px] overflow-hidden">
+      <div className="rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl flex flex-col h-[460px] sm:h-[500px] max-h-[65vh] overflow-hidden shadow-xl">
         <div className="flex-1 overflow-y-auto p-5 space-y-3 flex flex-col">
           {messages.map((m) => (
             <div
@@ -3175,7 +3166,7 @@ function CourseTutorModule({
               className={`px-4 py-3 rounded-xl text-xs leading-relaxed max-w-[85%] whitespace-pre-wrap ${
                 m.sender === 'user'
                   ? 'theme-btn-primary font-medium self-end'
-                  : 'bg-[var(--theme-soft)] border border-[var(--theme-border)] text-zinc-100 self-start'
+                  : 'bg-white/[0.06] border border-white/12 text-zinc-100 self-start'
               }`}
             >
               {loading && m.sender === 'ai' && !m.text ? (
@@ -3193,7 +3184,7 @@ function CourseTutorModule({
 
         <form
           onSubmit={(e) => void handleSend(e)}
-          className="p-3 border-t border-white/10 bg-[#08090f] flex gap-2"
+          className="p-3 border-t border-white/10 bg-black/65 flex gap-2"
         >
           <MessageSquare className="w-4 h-4 theme-accent-text self-center ml-1 shrink-0" />
           <input
@@ -3447,7 +3438,7 @@ function StudyProgressDashboard({
   return (
     <section
       id="study-progress-dashboard"
-      className="rounded-xl border border-white/12 bg-[#07080e] p-4 grid grid-cols-1 lg:grid-cols-3 gap-4"
+      className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 shadow-lg"
     >
       {/* 1. Mastery by Chapter */}
       <div className="space-y-2.5">

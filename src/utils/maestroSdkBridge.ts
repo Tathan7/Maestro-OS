@@ -698,7 +698,7 @@ mount(App);`;
     ),
     created.length > 0 ? h('div', { className: 'card', style: { display: 'grid', gap: '6px' } },
       created.map(function(name, idx) {
-        return h('div', { key: idx, style: { fontSize: '12px', color: '#e9d5ff' } }, '✦ ' + name);
+        return h('div', { key: idx, style: { fontSize: '12px', color: '#e9d5ff' } }, '• ' + name);
       })
     ) : null,
     rawInfo ? h('pre', { className: 'card', style: { margin: 0, fontSize: '11px', color: '#94a3b8', whiteSpace: 'pre-wrap' } }, rawInfo) : null

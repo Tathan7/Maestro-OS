@@ -1,7 +1,7 @@
 import type { ProjectData } from '../types/maestro';
 
 export type AppThemeKey = 'white' | 'red' | 'green' | 'purple';
-export type AppearanceMode = 'night' | 'paper';
+export type AppearanceMode = 'night' | 'sunset';
 
 const APPEARANCE_STORAGE_KEY = 'maestro_appearance_mode_v1';
 
@@ -22,16 +22,16 @@ export interface MaestroThemeConfig {
 export const THEMES: Record<AppThemeKey, MaestroThemeConfig> = {
   white: {
     key: 'white',
-    main: '#E8ECF4',
-    bright: '#F4F7FC',
-    soft: 'rgba(232, 236, 244, 0.11)',
-    border: 'rgba(232, 236, 244, 0.30)',
-    glow: 'rgba(148, 163, 184, 0.22)',
-    contrastText: '#0B0E14',
-    hex: 0xe8ecf4,
-    rimHex: 0xcbd5e1,
-    flashRgba: 'rgba(232, 236, 244, 0.55)',
-    dotColor: '#E8ECF4',
+    main: '#F5F7FF',
+    bright: '#FFFFFF',
+    soft: 'rgba(245, 247, 255, 0.10)',
+    border: 'rgba(199, 210, 230, 0.30)',
+    glow: 'rgba(199, 210, 230, 0.24)',
+    contrastText: '#020307',
+    hex: 0xf5f7ff,
+    rimHex: 0xc7d2e6,
+    flashRgba: 'rgba(245, 247, 255, 0.56)',
+    dotColor: '#F5F7FF',
   },
   red: {
     key: 'red',
@@ -77,7 +77,8 @@ export const THEMES: Record<AppThemeKey, MaestroThemeConfig> = {
 export function loadAppearanceMode(): AppearanceMode {
   try {
     const raw = localStorage.getItem(APPEARANCE_STORAGE_KEY);
-    if (raw === 'paper' || raw === 'night') return raw;
+    if (raw === 'sunset' || raw === 'paper') return 'sunset';
+    if (raw === 'night') return 'night';
   } catch {
     // Ignore storage errors
   }
@@ -106,41 +107,19 @@ export function applyCssThemeVariables(
   const theme = THEMES[themeKey] || THEMES.white;
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
-    const isPaper = appearanceMode === 'paper';
+    const isSunset = appearanceMode === 'sunset';
 
-    if (isPaper && theme.key === 'white') {
-      root.style.setProperty('--theme-main', '#1E2430');
-      root.style.setProperty('--theme-bright', '#1E2430');
-      root.style.setProperty('--theme-soft', 'rgba(30, 36, 48, 0.08)');
-      root.style.setProperty('--theme-border', 'rgba(30, 36, 48, 0.24)');
-      root.style.setProperty('--theme-glow', 'rgba(30, 36, 48, 0.14)');
-      root.style.setProperty('--theme-contrast', '#F8FAFC');
-    } else if (isPaper) {
-      const brightPaper =
-        theme.key === 'red'
-          ? '#DC2626'
-          : theme.key === 'green'
-            ? '#059669'
-            : '#7E22CE';
-      const contrastPaper = theme.key === 'green' ? '#FFFFFF' : theme.contrastText;
-      root.style.setProperty('--theme-main', theme.main);
-      root.style.setProperty('--theme-bright', brightPaper);
-      root.style.setProperty('--theme-soft', theme.soft);
-      root.style.setProperty('--theme-border', theme.border);
-      root.style.setProperty('--theme-glow', theme.glow);
-      root.style.setProperty('--theme-contrast', contrastPaper);
-    } else {
-      root.style.setProperty('--theme-main', theme.main);
-      root.style.setProperty('--theme-bright', theme.bright);
-      root.style.setProperty('--theme-soft', theme.soft);
-      root.style.setProperty('--theme-border', theme.border);
-      root.style.setProperty('--theme-glow', theme.glow);
-      root.style.setProperty('--theme-contrast', theme.contrastText);
-    }
+    root.style.setProperty('--theme-main', theme.main);
+    root.style.setProperty('--theme-bright', theme.bright);
+    root.style.setProperty('--theme-soft', theme.soft);
+    root.style.setProperty('--theme-border', theme.border);
+    root.style.setProperty('--theme-glow', theme.glow);
+    root.style.setProperty('--theme-contrast', theme.contrastText);
 
     root.dataset.maestroTheme = theme.key;
     root.dataset.appearance = appearanceMode;
-    root.classList.toggle('maestro-paper-mode', isPaper);
+    root.classList.toggle('maestro-sunset-mode', isSunset);
+    root.classList.remove('maestro-paper-mode');
   }
   return theme;
 }

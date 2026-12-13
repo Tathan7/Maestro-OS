@@ -465,10 +465,10 @@ function detectConversationalIntent(
 
   const webGpuPitch = canSuggestWebGpu
     ? lang === 'en'
-      ? `\n\nIf you want richer free local reasoning right in your browser (without an API key), click **⚡ Activate Free WebGPU Brain** below.`
+      ? `\n\nIf you want richer free local reasoning right in your browser (without an API key), click **Activate Free WebGPU Brain** below.`
       : lang === 'zh'
-        ? `\n\n如需直接在浏览器内启用更强大的本地推理大脑（免费、无需密钥），可点击下方的 **⚡ 启用免费 WebGPU 大脑**。`
-        : `\n\nSi vous souhaitez un raisonnement conversationnel complet directement dans votre navigateur (100 % gratuit et sans clé API), cliquez sur **⚡ Activer le cerveau WebGPU gratuit** juste ci-dessous.`
+        ? `\n\n如需直接在浏览器内启用更强大的本地推理大脑（免费、无需密钥），可点击下方的 **启用免费 WebGPU 大脑**。`
+        : `\n\nSi vous souhaitez un raisonnement conversationnel complet directement dans votre navigateur (100 % gratuit et sans clé API), cliquez sur **Activer le cerveau WebGPU gratuit** juste ci-dessous.`
     : '';
 
   // 1. Identity / "tu es quel IA ?" / "who are you?"
@@ -942,10 +942,10 @@ function analyzeProjectLocally(
     // Study persona triggered manually via purple dot without an active StudyDataset yet
     return [
       isEn
-        ? `### 🟣 Study Tutor Active — **${projectData.title}**`
+        ? `### Study Tutor Active — **${projectData.title}**`
         : isZh
-          ? `### 🟣 学习导师已激活 — **${projectData.title}**`
-          : `### 🟣 Tuteur Étudiant Actif — **${projectData.title}**`,
+          ? `### 学习导师已激活 — **${projectData.title}**`
+          : `### Tuteur Étudiant Actif — **${projectData.title}**`,
       isEn
         ? `- **Adaptive memory:** Level \`${localizedDiff}\`${mem.weakConcepts.length ? ` · Weak spots: ${mem.weakConcepts.slice(0, 4).join(', ')}` : ''}`
         : isZh
@@ -1328,7 +1328,7 @@ function tryRunEconometricsQuery(
     for (const s of pool.slice(0, 4)) {
       const r = runAdfTest(s.values, { name: s.name, trend: 'c' });
       if (!r.ok) {
-        lines.push(`- **${s.name}** : ⚠️ ${r.error}`);
+        lines.push(`- **${s.name}** : ${r.error}`);
       } else {
         lines.push(
           `- **${r.seriesName}** ($N_{eff}=${r.nEffective}$, lag=${r.lag}, const) : $\\tau=${r.statistic.toFixed(4)}$, CV 5%=\`${r.criticalValues.p5.toFixed(3)}\`, p≈\`${r.pValueApprox.toFixed(4)}\` ⇒ **${r.integrationOrder}**`
@@ -1348,10 +1348,10 @@ function tryRunEconometricsQuery(
     if (pool.length < 2) {
       lines.push(
         isEn
-          ? '- ⚠️ At least 2 distinct numeric series (X and Y) are required for Granger causality.'
+          ? '- At least 2 distinct numeric series (X and Y) are required for Granger causality.'
           : isZh
-            ? '- ⚠️ 格兰杰因果检验至少需要两个不同的数值序列 (X 与 Y)。'
-            : '- ⚠️ Au moins 2 séries numériques distinctes (X et Y) sont requises pour le test de Granger.'
+            ? '- 格兰杰因果检验至少需要两个不同的数值序列 (X 与 Y)。'
+            : '- Au moins 2 séries numériques distinctes (X et Y) sont requises pour le test de Granger.'
       );
     } else {
       const bi = runBidirectionalGrangerTest(pool[0].values, pool[1].values, {
@@ -1361,7 +1361,7 @@ function tryRunEconometricsQuery(
       });
       for (const dir of [bi.xToY, bi.yToX]) {
         if (!dir.ok) {
-          lines.push(`- **${dir.causeName} → ${dir.effectName}** : ⚠️ ${dir.error}`);
+          lines.push(`- **${dir.causeName} → ${dir.effectName}** : ${dir.error}`);
         } else {
           lines.push(
             `- **${dir.causeName} → ${dir.effectName}** (lag=${dir.lag}) : \`F(${dir.df1},${dir.df2})=${dir.fStat.toFixed(4)}\`, \`p=${dir.pValue.toFixed(4)}\` ⇒ **${
@@ -1391,10 +1391,10 @@ function tryRunEconometricsQuery(
     if (pool.length < 2) {
       lines.push(
         isEn
-          ? '- ⚠️ At least 2 distinct numeric series (Y and X) are required for ARDL.'
+          ? '- At least 2 distinct numeric series (Y and X) are required for ARDL.'
           : isZh
-            ? '- ⚠️ ARDL 估计至少需要因变量 Y 与自变量 X 两个序列。'
-            : '- ⚠️ Au moins 2 séries distinctes (Y et X) sont nécessaires pour estimer ARDL.'
+            ? '- ARDL 估计至少需要因变量 Y 与自变量 X 两个序列。'
+            : '- Au moins 2 séries distinctes (Y et X) sont nécessaires pour estimer ARDL.'
       );
     } else {
       const res = runArdlEstimation(
@@ -1403,7 +1403,7 @@ function tryRunEconometricsQuery(
         { yName: pool[0].name, p, q }
       );
       if (!res.ok || !res.ols) {
-        lines.push(`- ⚠️ ${res.error}`);
+        lines.push(`- ${res.error}`);
       } else {
         lines.push(
           `- **${res.yName} ~ ${res.xNames.join(' + ')}** ($N_{eff}=${res.nEffective}$) : \`R²=${res.ols.r2.toFixed(4)}\` · \`Adj.R²=${res.ols.adjR2.toFixed(4)}\` · \`AIC=${res.ols.aic.toFixed(2)}\` · \`DW=${res.ols.durbinWatson.toFixed(3)}\``

@@ -9,32 +9,37 @@ import {
 } from 'react';
 import {
   ArrowUpRight,
-  Calculator,
   Check,
   ChevronDown,
-  Cloud,
   Copy,
-  Cpu,
   FolderPlus,
-  FolderTree,
-  GraduationCap,
-  Link2,
   Loader2,
-  LocateFixed,
-  Menu,
-  Moon,
-  Package,
   Radio,
   RotateCcw,
   Send,
-  Sparkles,
-  Sun,
-  Terminal,
   Trash2,
-  Undo2,
   Webhook,
   X,
 } from 'lucide-react';
+import {
+  MaestroBridgeIcon,
+  MaestroBuildsIcon,
+  MaestroCodeIcon,
+  MaestroComptaIcon,
+  MaestroConnectorsIcon,
+  MaestroPartitionIcon,
+  MaestroPortalIcon,
+  MaestroRecenterIcon,
+  MaestroSettingsIcon,
+  MaestroSparkIcon,
+  MaestroStatsIcon,
+  MaestroStudyIcon,
+  MaestroThemeNightIcon,
+  MaestroThemeSunsetIcon,
+  MaestroTutorialIcon,
+  MaestroVisualCleanIcon,
+  MaestroVisualRichIcon,
+} from './components/MaestroIcons';
 import {
   DEFAULT_COMPTA_STATE,
   EMPTY_MAESTRO_PROJECT,
@@ -102,8 +107,15 @@ import { FolderDirectoryDrawer } from './components/FolderDirectoryDrawer';
 import { InspectorPanel } from './components/InspectorPanel';
 import { DocumentStudioApp } from './components/DocumentStudioApp';
 import { ModuleWorkspaceView } from './components/ModuleWorkspaceView';
+import { InteractiveGalaxy } from './components/InteractiveGalaxy';
 import { MaestroLogo } from './components/MaestroLogo';
-import { SplashGate } from './components/SplashGate';
+import {
+  LandingGate,
+  PARTITION_STUDIO_URL,
+  readSkipLandingGatePreference,
+} from './components/LandingGate';
+import { TutorialModal, type TutorialTabId } from './components/TutorialModal';
+import { MozartAvatar } from './components/MozartAvatar';
 import { CodeStudioModal, type HostMaestroSdk } from './components/CodeStudioModal';
 import { CloudConnectorsModal } from './components/CloudConnectorsModal';
 import { AiAdminConsoleDrawer } from './components/AiAdminConsoleDrawer';
@@ -357,7 +369,12 @@ function MaestroWorkspace() {
   const [isPortalOpen, setIsPortalOpen] = useState(
     () => !initialAutosave.portalDismissed
   );
-  const [isGateUnlocked, setIsGateUnlocked] = useState(false);
+  const [isGateUnlocked, setIsGateUnlocked] = useState<boolean>(() =>
+    readSkipLandingGatePreference()
+  );
+  const [isTutorialOpen, setIsTutorialOpen] = useState(false);
+  const [tutorialInitialTab, setTutorialInitialTab] =
+    useState<TutorialTabId>('start');
   const [isComptaOpen, setIsComptaOpen] = useState(false);
   const [comptaTab, setComptaTab] = useState<ComptaTab>('pnl');
   const [comptaState, setComptaState] = useState<ComptaState>(
@@ -391,6 +408,7 @@ function MaestroWorkspace() {
     id: number;
   } | null>(null);
   const [centerSignal, setCenterSignal] = useState(0);
+  const [galaxyFitSignal, setGalaxyFitSignal] = useState(0);
   const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>(() =>
     loadAppearanceMode()
   );
@@ -421,6 +439,11 @@ function MaestroWorkspace() {
     showToast(t('splash.backToast'));
   }, [showToast, t]);
 
+  const openTutorialModal = useCallback((tab: TutorialTabId = 'start') => {
+    setTutorialInitialTab(tab);
+    setIsTutorialOpen(true);
+  }, []);
+
   const triggerBeam = useCallback((colorHex: number) => {
     setScanPulseSignal({ colorHex, id: Date.now() });
   }, []);
@@ -436,13 +459,30 @@ function MaestroWorkspace() {
     [showToast, t]
   );
 
+  const setAppearanceAmbience = useCallback(
+    (next: AppearanceMode, announce = true) => {
+      setAppearanceMode((prev) => {
+        if (prev === next) return prev;
+        saveAppearanceMode(next);
+        applyCssThemeVariables(themeKeyRef.current, next);
+        if (announce) {
+          showToast(
+            next === 'sunset' ? t('toast.sunsetModeOn') : t('toast.nightModeOn')
+          );
+        }
+        return next;
+      });
+    },
+    [showToast, t]
+  );
+
   const toggleAppearanceMode = useCallback(() => {
     setAppearanceMode((prev) => {
-      const next: AppearanceMode = prev === 'night' ? 'paper' : 'night';
+      const next: AppearanceMode = prev === 'night' ? 'sunset' : 'night';
       saveAppearanceMode(next);
       applyCssThemeVariables(themeKeyRef.current, next);
       showToast(
-        next === 'paper' ? t('toast.paperModeOn') : t('toast.nightModeOn')
+        next === 'sunset' ? t('toast.sunsetModeOn') : t('toast.nightModeOn')
       );
       return next;
     });
@@ -635,6 +675,10 @@ function MaestroWorkspace() {
       }
 
       if (e.key === 'Escape' && !e.defaultPrevented) {
+        if (isTutorialOpen) {
+          setIsTutorialOpen(false);
+          return;
+        }
         if (isNewFolderModalOpen) {
           setIsNewFolderModalOpen(false);
           return;
@@ -704,6 +748,7 @@ function MaestroWorkspace() {
     isNewFolderModalOpen,
     isPortalOpen,
     isToolsMenuOpen,
+    isTutorialOpen,
     isVisualMenuOpen,
     isWorkspaceOpen,
   ]);
@@ -2582,6 +2627,20 @@ function MaestroWorkspace() {
     showToast(t('toast.centeredCore'));
   }
 
+  function handleGalaxyRecenter() {
+    setIsWorkspaceOpen(false);
+    setIsPortalOpen(false);
+    setIsComptaOpen(false);
+    setIsVisualMenuOpen(false);
+    setIsToolsMenuOpen(false);
+    if (!scene3dEnabled) {
+      setScene3dEnabled(true);
+    }
+    setGalaxyFitSignal((n) => n + 1);
+    triggerBeam(THEMES[themeKey].hex);
+    showToast(t('toast.galaxyCentered'));
+  }
+
   let breadcrumb = t('header.controlCenter');
   if (selection.type === 'pole' && projectData.poles[selection.poleIdx]) {
     const p = projectData.poles[selection.poleIdx];
@@ -2632,7 +2691,7 @@ function MaestroWorkspace() {
 
   return (
     <div
-      className={`maestro-surface-canvas relative w-screen h-screen overflow-hidden bg-[#0B0E14] text-[#E8ECF4] select-none transition-colors ${
+      className={`maestro-surface-canvas relative w-screen h-screen overflow-hidden bg-[#020307] text-[#F5F7FF] select-none transition-colors ${
         !effectsEnabled ? 'maestro-simple-mode' : ''
       }`}
     >
@@ -2641,6 +2700,14 @@ function MaestroWorkspace() {
       <div className="fixed top-3.5 right-3.5 w-4 h-4 border-t border-r border-white/25 pointer-events-none z-40" />
       <div className="fixed bottom-3.5 left-3.5 w-4 h-4 border-b border-l border-white/25 pointer-events-none z-40" />
       <div className="fixed bottom-3.5 right-3.5 w-4 h-4 border-b border-r border-white/25 pointer-events-none z-40" />
+
+      {/* Live 60fps Interactive Galaxy Backdrop behind modules & ClassicView */}
+      {isGateUnlocked && (isWorkspaceOpen || viewMode === 'classic') && (
+        <InteractiveGalaxy
+          effectsEnabled={effectsEnabled}
+          intensity="workspace"
+        />
+      )}
 
       {/* 3D Astral Universe */}
       <Universe3D
@@ -2656,6 +2723,7 @@ function MaestroWorkspace() {
         isWorkspaceOpen={isWorkspaceOpen}
         scanPulseSignal={scanPulseSignal}
         centerSignal={centerSignal}
+        galaxyFitSignal={galaxyFitSignal}
         onSelect={handleSelect}
         onSphereOpen={handleSphereOpen}
       />
@@ -2705,16 +2773,23 @@ function MaestroWorkspace() {
         />
       )}
 
-      {/* Clean 3-Zone Top Header (max 7 concise controls, zero overflow) */}
-      <header className="relative z-30 flex items-center justify-between px-4 xl:px-6 py-3 pointer-events-none gap-3">
+      {/* Clean 3-Zone Fixed Top Header (h-16 / 64px, z-40, zero overflow) */}
+      <header
+        className={`fixed top-0 inset-x-0 z-40 h-16 flex items-center justify-between px-4 xl:px-6 pointer-events-none gap-2 sm:gap-3 transition-colors ${
+          isWorkspaceOpen || viewMode === 'classic'
+            ? 'bg-[#020307]/75 backdrop-blur-xl border-b border-white/[0.08]'
+            : ''
+        }`}
+      >
         {/* ZONE GAUCHE : Logo MAESTRO OS + + Nouveau Dossier */}
         <div className="flex items-center gap-2.5 pointer-events-auto shrink-0 min-w-0">
-          <div className="bg-[#000000]/95 border border-white/12 rounded-xl pl-1.5 pr-3 py-1 flex items-center gap-2 shadow-lg shrink-0">
+          <div className="bg-[#000000]/95 border border-white/[0.08] rounded-xl pl-1.5 pr-3 py-1 flex items-center gap-2 shadow-lg shrink-0">
             <MaestroLogo
+              size="sm"
               variant="compact"
               effectsEnabled={effectsEnabled}
-              onLogoClick={handleCenterOnCore}
-              clickTitle={t('center.label')}
+              onLogoClick={returnToSplashGate}
+              clickTitle={t('splash.backTooltip')}
               className="border-transparent hover:opacity-90 shrink-0"
             />
             <span className="text-zinc-700 hidden xl:inline">/</span>
@@ -2737,7 +2812,7 @@ function MaestroWorkspace() {
           </button>
         </div>
 
-        {/* ZONE CENTRE : Sélecteur mode visuel + Bouton Centrer */}
+        {/* ZONE CENTRE : Sélecteur mode visuel */}
         <div className="flex items-center gap-2 pointer-events-auto shrink-0">
           <div ref={visualMenuRef} className="relative">
             <button
@@ -2751,9 +2826,14 @@ function MaestroWorkspace() {
               className={`inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shadow-lg transition-all ${
                 visualMode === 'visual'
                   ? 'theme-pill-active'
-                  : 'bg-[#07080d]/95 border-white/15 text-zinc-200 hover:border-[var(--theme-border)]'
+                  : 'bg-[#07080d]/95 border-white/[0.08] text-zinc-200 hover:border-[var(--theme-border)]'
               }`}
             >
+              {visualMode === 'simple' && !scene3dEnabled && !effectsEnabled ? (
+                <MaestroVisualCleanIcon size={14} className="shrink-0" />
+              ) : (
+                <MaestroVisualRichIcon size={14} className="shrink-0" />
+              )}
               <span>
                 {visualMode === 'simple' && !scene3dEnabled && !effectsEnabled
                   ? t('header.visualModeSimple')
@@ -2767,19 +2847,20 @@ function MaestroWorkspace() {
             </button>
 
             {isVisualMenuOpen && (
-              <div className="absolute left-0 top-[calc(100%+8px)] w-[278px] rounded-xl bg-[#07080d] border border-white/15 p-2.5 shadow-2xl z-60 space-y-2">
+              <div className="absolute left-0 top-[calc(100%+8px)] w-[278px] rounded-2xl bg-[#05070E]/94 backdrop-blur-xl border border-white/10 p-2.5 shadow-2xl z-60 space-y-2">
                 <div className="space-y-1.5">
                   <button
                     type="button"
                     onClick={() => handleSelectVisualPreset('visual')}
-                    className={`w-full text-left px-3 py-2 rounded-lg border cursor-pointer transition-all ${
+                    className={`w-full text-left px-3 py-2 rounded-xl border cursor-pointer transition-all ${
                       visualMode === 'visual' && scene3dEnabled && povEnabled && effectsEnabled
                         ? 'theme-pill-active'
-                        : 'border-white/10 bg-white/[0.02] text-zinc-200 hover:border-white/25'
+                        : 'border-white/[0.08] bg-white/[0.02] text-zinc-200 hover:border-white/25'
                     }`}
                   >
-                    <div className="font-mono-tabular text-[11px] font-semibold">
-                      {t('header.visualModeFull')}
+                    <div className="flex items-center gap-2 font-mono-tabular text-[11px] font-semibold">
+                      <MaestroVisualRichIcon size={14} className="shrink-0" />
+                      <span>{t('header.visualModeFull')}</span>
                     </div>
                     <div className="text-[10px] text-zinc-400 mt-0.5">
                       {t('header.visualModeFullDesc')}
@@ -2789,14 +2870,15 @@ function MaestroWorkspace() {
                   <button
                     type="button"
                     onClick={() => handleSelectVisualPreset('simple')}
-                    className={`w-full text-left px-3 py-2 rounded-lg border cursor-pointer transition-all ${
+                    className={`w-full text-left px-3 py-2 rounded-xl border cursor-pointer transition-all ${
                       visualMode === 'simple' && !scene3dEnabled && !povEnabled && !effectsEnabled
                         ? 'theme-pill-active'
-                        : 'border-white/10 bg-white/[0.02] text-zinc-200 hover:border-white/25'
+                        : 'border-white/[0.08] bg-white/[0.02] text-zinc-200 hover:border-white/25'
                     }`}
                   >
-                    <div className="font-mono-tabular text-[11px] font-semibold">
-                      {t('header.visualModeSimple')}
+                    <div className="flex items-center gap-2 font-mono-tabular text-[11px] font-semibold">
+                      <MaestroVisualCleanIcon size={14} className="shrink-0" />
+                      <span>{t('header.visualModeSimple')}</span>
                     </div>
                     <div className="text-[10px] text-zinc-400 mt-0.5">
                       {t('header.visualModeSimpleDesc')}
@@ -2804,7 +2886,7 @@ function MaestroWorkspace() {
                   </button>
                 </div>
 
-                <div className="pt-2 border-t border-white/10 space-y-1.5">
+                <div className="pt-2 border-t border-white/[0.08] space-y-1.5">
                   <div className="font-mono-tabular text-[9px] uppercase tracking-wider text-zinc-500 px-1">
                     {t('header.visualFineTitle')}
                   </div>
@@ -2842,79 +2924,10 @@ function MaestroWorkspace() {
               </div>
             )}
           </div>
-
-          <button
-            type="button"
-            onClick={handleCenterOnCore}
-            title={t('center.label')}
-            aria-label={t('center.label')}
-            className="inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-medium border border-white/15 text-zinc-100 bg-[#07080d]/95 hover:bg-white/12 hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
-          >
-            <LocateFixed className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-            <span className="hidden md:inline">{t('header.centerShort')}</span>
-          </button>
         </div>
 
-        {/* ZONE DROITE : Badge IA unique + Langue + Menu ☰ Outils */}
+        {/* ZONE DROITE : Menu unique Outils (regroupe langue, thèmes, ambiance et outils avancés) */}
         <div className="flex items-center gap-2 pointer-events-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => openConnectorsModal('ai')}
-            title={`${activeAiBadge.titleDetail} — ${t('header.aiBadgeTooltip')}`}
-            className="inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-medium border border-white/15 text-zinc-100 bg-[#07080d]/95 hover:bg-white/12 hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
-          >
-            <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
-                activeAiBadge.statusColor === 'green'
-                  ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]'
-                  : activeAiBadge.statusColor === 'blue'
-                    ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]'
-                    : 'bg-amber-400 shadow-[0_0_8px_#fbbf24]'
-              }`}
-            />
-            <Cpu
-              className={`w-3.5 h-3.5 shrink-0 ${
-                activeAiBadge.statusColor === 'green'
-                  ? 'text-emerald-400'
-                  : activeAiBadge.statusColor === 'blue'
-                    ? 'text-sky-400'
-                    : 'text-amber-400'
-              }`}
-            />
-            <span className="hidden sm:inline max-w-[140px] truncate">
-              {activeAiShortText}
-            </span>
-          </button>
-
-          {/* Language Switcher FR | EN | 中文 */}
-          <div
-            role="group"
-            aria-label="Language"
-            className="bg-[#07080d]/95 border border-white/15 rounded-xl p-0.5 flex items-center shadow-lg shrink-0"
-          >
-            {(
-              [
-                { code: 'fr', label: 'FR' },
-                { code: 'en', label: 'EN' },
-                { code: 'zh', label: '中文' },
-              ] as Array<{ code: LangCode; label: string }>
-            ).map((item) => (
-              <button
-                key={item.code}
-                type="button"
-                onClick={() => handleChangeLanguage(item.code)}
-                className={`font-mono-tabular px-2 py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
-                  lang === item.code
-                    ? 'theme-btn-primary'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Single ☰ Outils Popover Menu */}
           <div ref={toolsMenuRef} className="relative">
             <button
               type="button"
@@ -2926,10 +2939,10 @@ function MaestroWorkspace() {
               className={`inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all ${
                 isToolsMenuOpen
                   ? 'theme-pill-active'
-                  : 'border-white/15 text-zinc-100 bg-[#07080d]/95 hover:bg-white/12 hover:border-[var(--theme-border)]'
+                  : 'border-white/[0.08] text-zinc-100 bg-[#07080d]/95 hover:bg-white/12 hover:border-[var(--theme-border)]'
               }`}
             >
-              <Menu className="w-3.5 h-3.5 shrink-0" />
+              <MaestroSettingsIcon size={14} className="shrink-0" />
               <span>{t('header.toolsBtn')}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 transition-transform ${
@@ -2939,7 +2952,35 @@ function MaestroWorkspace() {
             </button>
 
             {isToolsMenuOpen && (
-              <div className="maestro-surface-card absolute right-0 top-[calc(100%+8px)] w-[300px] rounded-2xl bg-[#131822] border border-white/[0.08] p-3 shadow-2xl z-60 space-y-2.5">
+              <div className="maestro-surface-card absolute right-0 top-[calc(100%+8px)] w-[308px] rounded-2xl bg-[#05070E]/94 backdrop-blur-xl border border-white/10 p-3 shadow-2xl z-60 space-y-2.5">
+                {/* Language Switcher FR | EN | 中文 */}
+                <div
+                  role="group"
+                  aria-label="Language"
+                  className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-white/[0.08] bg-white/[0.03]"
+                >
+                  {(
+                    [
+                      { code: 'fr', label: 'FR' },
+                      { code: 'en', label: 'EN' },
+                      { code: 'zh', label: '中文' },
+                    ] as Array<{ code: LangCode; label: string }>
+                  ).map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => handleChangeLanguage(item.code)}
+                      className={`font-mono-tabular px-2 py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
+                        lang === item.code
+                          ? 'theme-btn-primary'
+                          : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
                 {/* 4 Pastilles de thèmes visuels sur une seule ligne */}
                 <div className="flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
                   <span className="font-mono-tabular text-[11px] text-zinc-300">
@@ -2971,30 +3012,35 @@ function MaestroWorkspace() {
                   </div>
                 </div>
 
-                {/* Daylight Paper / Slate Night cognitive comfort switch */}
-                <button
-                  type="button"
-                  onClick={toggleAppearanceMode}
-                  className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] text-[#E8ECF4] cursor-pointer transition-colors"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    {appearanceMode === 'paper' ? (
-                      <Moon className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                    ) : (
-                      <Sun className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                    )}
-                    <span>
-                      {appearanceMode === 'paper'
-                        ? t('appearance.switchToNight')
-                        : t('appearance.switchToPaper')}
-                    </span>
-                  </span>
-                  <span className="font-mono-tabular text-[10px] text-zinc-400">
-                    {appearanceMode === 'paper' ? t('appearance.paperBadge') : t('appearance.nightBadge')}
-                  </span>
-                </button>
+                {/* Cosmic Night / Golden Hour Sunset ambience toggle */}
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-white/[0.08] bg-white/[0.03]">
+                  <button
+                    type="button"
+                    onClick={() => setAppearanceAmbience('night')}
+                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
+                      appearanceMode === 'night'
+                        ? 'theme-btn-primary font-semibold'
+                        : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <MaestroThemeNightIcon size={14} className="shrink-0" />
+                    <span>{t('appearance.nightShort')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAppearanceAmbience('sunset')}
+                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
+                      appearanceMode === 'sunset'
+                        ? 'theme-btn-primary font-semibold'
+                        : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <MaestroThemeSunsetIcon size={14} className="shrink-0" />
+                    <span>{t('appearance.sunsetShort')}</span>
+                  </button>
+                </div>
 
-                {/* Core system tools */}
+                {/* Core system tools (zero duplicates) */}
                 <div className="space-y-1">
                   <button
                     type="button"
@@ -3005,10 +3051,9 @@ function MaestroWorkspace() {
                     className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-100 hover:bg-white/[0.07] cursor-pointer transition-colors"
                   >
                     <span className="inline-flex items-center gap-2.5">
-                      <Terminal className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <MaestroCodeIcon size={14} className="text-emerald-400 shrink-0" />
                       <span>{t('header.toolsTerminal')}</span>
                     </span>
-                    <span className="font-mono-tabular text-[10px] text-zinc-500">&gt;_</span>
                   </button>
 
                   <button
@@ -3020,8 +3065,25 @@ function MaestroWorkspace() {
                     className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-100 hover:bg-white/[0.07] cursor-pointer transition-colors"
                   >
                     <span className="inline-flex items-center gap-2.5">
-                      <Cloud className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <MaestroConnectorsIcon size={14} className="text-sky-400 shrink-0" />
                       <span>{t('header.toolsDrive')}</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      openConnectorsModal('ai');
+                    }}
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-100 hover:bg-white/[0.07] cursor-pointer transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <MaestroStatsIcon size={14} className="text-[#C7D2E6] shrink-0" />
+                      <span className="truncate">{t('connectors.tabAi')}</span>
+                    </span>
+                    <span className="font-mono-tabular text-[10px] text-zinc-400 truncate max-w-[110px]">
+                      {activeAiShortText}
                     </span>
                   </button>
 
@@ -3034,7 +3096,7 @@ function MaestroWorkspace() {
                     className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-100 hover:bg-white/[0.07] cursor-pointer transition-colors"
                   >
                     <span className="inline-flex items-center gap-2.5">
-                      <Package className="w-3.5 h-3.5 text-purple-300 shrink-0" />
+                      <MaestroBuildsIcon size={14} className="text-purple-300 shrink-0" />
                       <span>{t('header.toolsBuilds')}</span>
                     </span>
                   </button>
@@ -3048,7 +3110,7 @@ function MaestroWorkspace() {
                     className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-100 hover:bg-white/[0.07] cursor-pointer transition-colors"
                   >
                     <span className="inline-flex items-center gap-2.5">
-                      <Link2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <MaestroBridgeIcon size={14} className="text-sky-400 shrink-0" />
                       <span>{t('header.toolsBridge')}</span>
                     </span>
                     {bridgeSnapshot.peers.length > 0 && (
@@ -3059,50 +3121,8 @@ function MaestroWorkspace() {
                   </button>
                 </div>
 
-                {/* Secondary Workspace Actions (zero features lost) */}
-                <div className="pt-2 border-t border-white/10 space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsToolsMenuOpen(false);
-                      setIsDirectoryOpen((prev) => {
-                        const next = !prev;
-                        if (next) setIsCopilotOpen(false);
-                        return next;
-                      });
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] cursor-pointer transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <FolderTree className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-                      <span>{t('directory.title')}</span>
-                    </span>
-                    {isDirectoryOpen && (
-                      <span className="font-mono-tabular text-[10px] text-emerald-400">ON</span>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsToolsMenuOpen(false);
-                      setIsCopilotOpen((prev) => {
-                        const next = !prev;
-                        if (next) setIsDirectoryOpen(false);
-                        return next;
-                      });
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] cursor-pointer transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <Sparkles className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-                      <span>{t('header.copilotBtn')}</span>
-                    </span>
-                    {isCopilotOpen && (
-                      <span className="font-mono-tabular text-[10px] text-emerald-400">ON</span>
-                    )}
-                  </button>
-
+                {/* Secondary Workspace Actions & Orchestra Suite */}
+                <div className="pt-2 border-t border-white/[0.08] space-y-1">
                   {!projectData.isStudyMode && projectData.isComptaMode && (
                     <button
                       type="button"
@@ -3113,7 +3133,7 @@ function MaestroWorkspace() {
                       }}
                       className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-emerald-300 hover:bg-emerald-400/10 cursor-pointer transition-colors"
                     >
-                      <Calculator className="w-3.5 h-3.5 shrink-0" />
+                      <MaestroComptaIcon size={14} className="shrink-0" />
                       <span>{t('header.comptaBtn')}</span>
                     </button>
                   )}
@@ -3126,7 +3146,7 @@ function MaestroWorkspace() {
                     }}
                     className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] cursor-pointer transition-colors"
                   >
-                    <Cpu className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <MaestroSparkIcon size={14} className="text-emerald-400 shrink-0" />
                     <span>{t('console.title')}</span>
                   </button>
 
@@ -3154,38 +3174,49 @@ function MaestroWorkspace() {
                     }}
                     className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] cursor-pointer transition-colors"
                   >
-                    <FolderPlus className="w-3.5 h-3.5 text-zinc-300 shrink-0" />
+                    <MaestroPortalIcon size={14} className="text-zinc-300 shrink-0" />
                     <span>{t('header.toolsPortal')}</span>
                   </button>
 
-                  {(undoCount > 0 || isModified) && (
-                    <div className="flex items-center gap-1.5 pt-1">
-                      {undoCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsToolsMenuOpen(false);
-                            handleUndo();
-                          }}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] text-sky-300 border border-sky-400/30 bg-sky-400/10 hover:bg-sky-400/20 cursor-pointer"
-                        >
-                          <Undo2 className="w-3 h-3" />
-                          <span>{t('crud.undo')}</span>
-                        </button>
-                      )}
-                      {isModified && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsToolsMenuOpen(false);
-                            handleResetToBase();
-                          }}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] text-amber-300 border border-amber-400/30 bg-amber-400/10 hover:bg-amber-400/20 cursor-pointer"
-                        >
-                          <RotateCcw className="w-3 h-3" />
-                          <span>{t('header.resetShort')}</span>
-                        </button>
-                      )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      openTutorialModal('start');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#F5F7FF] hover:bg-white/[0.08] cursor-pointer transition-colors"
+                  >
+                    <MaestroTutorialIcon size={14} className="text-[#C7D2E6] shrink-0" />
+                    <span>{t('landingGate.tutorialBtn')}</span>
+                  </button>
+
+                  <a
+                    href={PARTITION_STUDIO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setIsToolsMenuOpen(false)}
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-[#F5F7FF] hover:bg-white/[0.08] transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <MaestroPartitionIcon size={14} className="text-[#C7D2E6] shrink-0" />
+                      <span>{t('landingGate.partitionLink')}</span>
+                    </span>
+                    <ArrowUpRight className="w-3 h-3 text-zinc-400 shrink-0" />
+                  </a>
+
+                  {isModified && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsToolsMenuOpen(false);
+                          handleResetToBase();
+                        }}
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] text-amber-300 border border-amber-400/30 bg-amber-400/10 hover:bg-amber-400/20 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>{t('header.resetShort')}</span>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -3197,7 +3228,7 @@ function MaestroWorkspace() {
 
       {/* Toast */}
       {toastMsg && (
-        <div className="fixed top-[76px] left-1/2 -translate-x-1/2 z-70 px-4 py-2 rounded-lg bg-[#090a10] border border-white/30 font-mono-tabular text-xs text-white shadow-xl pointer-events-none">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-70 px-4 py-2 rounded-lg bg-[#090a10] border border-white/30 font-mono-tabular text-xs text-white shadow-xl pointer-events-none">
           {toastMsg}
         </div>
       )}
@@ -3223,7 +3254,31 @@ function MaestroWorkspace() {
         />
       )}
 
-      {/* AI Copilot Drawer */}
+      {/* Sculptural Floating Mozart AI Companion Trigger */}
+      {!isWorkspaceOpen && !isCopilotOpen && !isDirectoryOpen && (
+        <button
+          type="button"
+          onClick={() => {
+            setIsDirectoryOpen(false);
+            setIsCopilotOpen(true);
+          }}
+          title={t('mozart.openTooltip')}
+          aria-label="Mozart"
+          className="fixed left-4 bottom-[76px] z-25 inline-flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-2xl bg-[#05070E]/90 hover:bg-[#0B0F1B] border border-white/10 hover:border-white/25 backdrop-blur-xl shadow-2xl cursor-pointer transition-all duration-200 group"
+        >
+          <MozartAvatar size="sm" />
+          <div className="flex flex-col items-start leading-tight">
+            <span className="text-xs font-semibold text-[#F5F7FF] group-hover:text-white">
+              Mozart
+            </span>
+            <span className="font-mono-tabular text-[9px] text-[#C7D2E6]">
+              {activeAiShortText}
+            </span>
+          </div>
+        </button>
+      )}
+
+      {/* AI Copilot Drawer (Mozart) */}
       <CopilotDrawer
         isOpen={isCopilotOpen}
         themeKey={themeKey}
@@ -3307,13 +3362,13 @@ function MaestroWorkspace() {
 
           <button
             type="button"
-            onClick={handleCenterOnCore}
-            title={t('center.label')}
-            aria-label={t('center.label')}
-            className="pointer-events-auto inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-medium bg-[#07080d]/92 border border-white/12 text-zinc-100 hover:bg-white/10 hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
+            onClick={handleGalaxyRecenter}
+            title={t('galaxy.recenterTooltip')}
+            aria-label={t('galaxy.recenterBtn')}
+            className="pointer-events-auto inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-medium bg-[#07080d]/92 border border-white/[0.08] text-zinc-100 hover:bg-white/10 hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
           >
-            <LocateFixed className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-            <span className="hidden lg:inline">{t('center.label')}</span>
+            <MaestroRecenterIcon size={14} className="theme-accent-text shrink-0" />
+            <span className="hidden lg:inline">{t('galaxy.recenterBtn')}</span>
           </button>
         </div>
       )}
@@ -3450,11 +3505,27 @@ function MaestroWorkspace() {
         onError={showToast}
       />
 
-      {/* Cosmic Interactive Splash Gate (above Landing Portal at launch or when clicking logo) */}
-      <SplashGate
+      {/* Orchestra Suite Editorial Landing Gate */}
+      <LandingGate
         isOpen={!isGateUnlocked}
         effectsEnabled={effectsEnabled}
         onUnlock={unlockMaestroGate}
+        onOpenTutorial={() => openTutorialModal('start')}
+      />
+
+      {/* Pedagogical Tutorial & API Keys Guide Modal */}
+      <TutorialModal
+        isOpen={isTutorialOpen}
+        initialTab={tutorialInitialTab}
+        onClose={() => setIsTutorialOpen(false)}
+        onOpenMozartByok={() => {
+          if (!isGateUnlocked) {
+            unlockMaestroGate();
+          }
+          setIsDirectoryOpen(false);
+          setIsCopilotOpen(true);
+          openConnectorsModal('ai');
+        }}
       />
     </div>
   );
@@ -3615,21 +3686,21 @@ function NewFolderModal({
                       id: 'study',
                       label: t('newFolder.typeStudy'),
                       desc: t('newFolder.typeStudyDesc'),
-                      icon: GraduationCap,
+                      icon: MaestroStudyIcon,
                       color: 'text-purple-300',
                     },
                     {
                       id: 'compta',
                       label: t('newFolder.typeCompta'),
                       desc: t('newFolder.typeComptaDesc'),
-                      icon: Calculator,
+                      icon: MaestroComptaIcon,
                       color: 'text-emerald-300',
                     },
                     {
                       id: 'ai',
                       label: t('newFolder.typeAi'),
                       desc: t('newFolder.typeAiDesc'),
-                      icon: Sparkles,
+                      icon: MaestroSparkIcon,
                       color: 'text-amber-300',
                     },
                   ] as const
@@ -3776,7 +3847,7 @@ function MaestroBridgeModal({
         <div className="px-5 py-4 border-b border-white/10 bg-[#05060b] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-sky-400/15 border border-sky-400/40 flex items-center justify-center shrink-0">
-              <Link2 className="w-4 h-4 text-sky-300" />
+              <MaestroBridgeIcon size={16} className="text-sky-300" />
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-semibold text-white truncate">
@@ -4085,7 +4156,7 @@ function AiPlanetCreatorModal({
         <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg border border-purple-400/40 bg-purple-400/15 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-purple-300" />
+              <MaestroSparkIcon size={16} className="text-purple-300" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-white">
@@ -4136,7 +4207,7 @@ function AiPlanetCreatorModal({
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <MaestroSparkIcon size={14} />
                   <span>{t('aiPlanetSimple.createBtn')}</span>
                 </>
               )}

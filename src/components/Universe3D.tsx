@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type {
   LangCode,
@@ -27,6 +28,7 @@ interface Universe3DProps {
   isWorkspaceOpen: boolean;
   scanPulseSignal: { colorHex: number; id: number } | null;
   centerSignal?: number;
+  galaxyFitSignal?: number;
   onSelect: (
     type: SelectionState['type'],
     poleIdx: number,
@@ -45,6 +47,7 @@ interface LabelEntry {
   el: HTMLButtonElement;
   obj: THREE.Object3D;
   offsetY: number;
+  nodeKey: string;
   isControl?: boolean;
   depth?: number;
   poleIdx?: number;
@@ -52,6 +55,8 @@ interface LabelEntry {
 
 interface SubMeshEntry {
   orbGroup: THREE.Group;
+  glowSprite: THREE.Sprite;
+  baseRadius: number;
   pathKey: string;
   subPath: number[];
 }
@@ -64,6 +69,7 @@ interface PoleGroupEntry {
   isNeutralThemeBound: boolean;
   orbShaderMat: THREE.ShaderMaterial;
   orbGlowSprite: THREE.Sprite;
+  baseRadius: number;
   accentRingMat: THREE.MeshBasicMaterial | null;
   subMeshes: SubMeshEntry[];
 }
@@ -90,6 +96,18 @@ interface DiveState {
   triggeredDone: boolean;
 }
 
+interface CameraGlideState {
+  active: boolean;
+  elapsed: number;
+  duration: number;
+  startPos: THREE.Vector3;
+  targetPos: THREE.Vector3;
+  startLook: THREE.Vector3;
+  targetLook: THREE.Vector3;
+  startFov: number;
+  targetFov: number;
+}
+
 const EDGE_SEGMENTS = 28;
 const EDGE_PULSE_COUNT = 3;
 
@@ -101,16 +119,20 @@ const _desiredCamPos = new THREE.Vector3();
 const _desiredCamLook = new THREE.Vector3();
 const _scaleVec = new THREE.Vector3();
 const _tempLabelV = new THREE.Vector3();
-const _defaultCamPos = new THREE.Vector3(-1.1, 1.4, 13.0);
+const _camForward = new THREE.Vector3();
+const _camRight = new THREE.Vector3();
+const _moveVec = new THREE.Vector3();
+
+const _defaultCamPos = new THREE.Vector3(-1.1, 1.8, 13.5);
 const _defaultCamLook = new THREE.Vector3(-1.4, 0, 0);
-const _camOffsetPole = new THREE.Vector3(0.8, 0.9, 6.2);
-const _camLookPole = new THREE.Vector3(0.9, 0, 0);
-const _camOffsetSub = new THREE.Vector3(0.7, 0.7, 5.2);
-const _camLookSub = new THREE.Vector3(0.8, 0, 0);
-const _camOffsetDeepSub = new THREE.Vector3(0.45, 0.45, 3.2);
+const _camOffsetPole = new THREE.Vector3(0.8, 1.0, 6.2);
+const _camLookPole = new THREE.Vector3(0.85, 0, 0);
+const _camOffsetSub = new THREE.Vector3(0.7, 0.75, 5.2);
+const _camLookSub = new THREE.Vector3(0.75, 0, 0);
+const _camOffsetDeepSub = new THREE.Vector3(0.45, 0.48, 3.3);
 const _camLookDeepSub = new THREE.Vector3(0.45, 0, 0);
 
-// Pre-allocated vectors for 650ms subjective POV dive & Bezier edges (zero GC in render loop)
+// Pre-allocated vectors for 650ms subjective POV dive, Bezier edges & Galaxy bounding box
 const _diveStartPos = new THREE.Vector3();
 const _diveStartLook = new THREE.Vector3();
 const _diveTargetWorld = new THREE.Vector3();
@@ -120,6 +142,10 @@ const _edgeA = new THREE.Vector3();
 const _edgeB = new THREE.Vector3();
 const _edgeMid = new THREE.Vector3();
 const _edgePt = new THREE.Vector3();
+const _galaxyBox = new THREE.Box3();
+const _galaxyCenter = new THREE.Vector3();
+const _galaxySize = new THREE.Vector3();
+const _galaxyPosTemp = new THREE.Vector3();
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -134,6 +160,14 @@ function detectSoftwareWebGL(): boolean {
   } catch {
     return true;
   }
+}
+
+function isTypingInField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (target.isContentEditable) return true;
+  return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'));
 }
 
 function disposeObjectTree(
@@ -202,6 +236,13 @@ function getHierarchySignature(data: ProjectData, currentLang: LangCode): string
   });
 }
 
+function getSelectionNodeKey(sel: SelectionState): string {
+  if (sel.type === 'control' || sel.poleIdx < 0) return 'control';
+  if (sel.type === 'pole') return `pole:${sel.poleIdx}`;
+  const path = resolveSubPath(sel);
+  return `sub:${sel.poleIdx}:${path.join('.')}`;
+}
+
 export function Universe3D({
   projectData,
   selection,
@@ -215,6 +256,7 @@ export function Universe3D({
   isWorkspaceOpen,
   scanPulseSignal,
   centerSignal = 0,
+  galaxyFitSignal = 0,
   onSelect,
   onSphereOpen,
 }: Universe3DProps) {
@@ -234,6 +276,7 @@ export function Universe3D({
   const isWorkspaceOpenRef = useRef(isWorkspaceOpen);
   const onSelectRef = useRef(onSelect);
   const onSphereOpenRef = useRef(onSphereOpen);
+  const didMountFocusRef = useRef(false);
 
   selectionRef.current = selection;
   viewModeRef.current = viewMode;
@@ -253,8 +296,10 @@ export function Universe3D({
     updateControlLabel: (currentLang: LangCode) => void;
     applyTheme: (activeTheme: AppThemeKey) => void;
     applyAppearance: (mode: AppearanceMode) => void;
+    focusSelection: (sel: SelectionState) => void;
     cancelDiveAndResetFov: () => void;
     centerOnCore: () => void;
+    centerOnGalaxy: () => void;
     setRenderingActive: (active: boolean) => void;
   } | null>(null);
 
@@ -276,7 +321,7 @@ export function Universe3D({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
+    renderer.toneMappingExposure = 1.32;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.domElement.style.display = viewModeRef.current === '3d' ? 'block' : 'none';
@@ -293,9 +338,10 @@ export function Universe3D({
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
     const scene = new THREE.Scene();
-    const initBgHex = appearanceModeRef.current === 'paper' ? 0xefece4 : 0x0b0e14;
+    const isInitSunset = appearanceModeRef.current === 'sunset';
+    const initBgHex = isInitSunset ? 0x261a33 : 0x020307;
     scene.background = new THREE.Color(initBgHex);
-    scene.fog = new THREE.FogExp2(initBgHex, 0.012);
+    scene.fog = new THREE.FogExp2(isInitSunset ? 0x4b2b3d : 0x020307, isInitSunset ? 0.00028 : 0.00022);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -309,115 +355,311 @@ export function Universe3D({
       baseFov,
       window.innerWidth / window.innerHeight,
       0.1,
-      220
+      25000
     );
     camera.position.copy(_defaultCamPos);
-    const currentCamLook = _defaultCamLook.clone();
 
-    // 3-point lighting rig
+    // Full 360° OrbitControls with smooth inertia & massive galactic zoom-out
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minPolarAngle = 0;
+    controls.maxPolarAngle = Math.PI;
+    controls.minAzimuthAngle = -Infinity;
+    controls.maxAzimuthAngle = Infinity;
+    controls.enablePan = true;
+    controls.screenSpacePanning = true;
+    controls.minDistance = 1.2;
+    controls.maxDistance = 6000;
+    controls.zoomSpeed = 1.15;
+    controls.rotateSpeed = 0.78;
+    controls.panSpeed = 0.95;
+    controls.target.copy(_defaultCamLook);
+    controls.update();
+
+    // Sunset Golden Hour Sky Dome Shader (Deep Twilight Blue #161B33 -> Soft Violet #3B2647 -> Horizon Amber/Peach #8C4A3C / #D98A5F)
+    const sunsetSunDirection = new THREE.Vector3(0.76, 0.09, -0.64).normalize();
+    const skyDomeGeo = new THREE.SphereGeometry(18000, 40, 28);
+    const skyDomeMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: {
+        uZenith: { value: new THREE.Color(0x161b33) },
+        uMid: { value: new THREE.Color(0x3b2647) },
+        uHorizon: { value: new THREE.Color(0x8c4a3c) },
+        uGlow: { value: new THREE.Color(0xd98a5f) },
+        uNadir: { value: new THREE.Color(0x1b1223) },
+        uSunDir: { value: sunsetSunDirection.clone() },
+      },
+      vertexShader: `
+        varying vec3 vLocalDir;
+        void main() {
+          vLocalDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uZenith;
+        uniform vec3 uMid;
+        uniform vec3 uHorizon;
+        uniform vec3 uGlow;
+        uniform vec3 uNadir;
+        uniform vec3 uSunDir;
+        varying vec3 vLocalDir;
+        void main() {
+          vec3 dir = normalize(vLocalDir);
+          float h = dir.y;
+          vec3 skyCol = uHorizon;
+          if (h >= 0.0) {
+            float midMix = smoothstep(0.0, 0.34, h);
+            float topMix = smoothstep(0.28, 0.86, h);
+            skyCol = mix(uHorizon, uMid, midMix);
+            skyCol = mix(skyCol, uZenith, topMix);
+          } else {
+            float lowMix = smoothstep(0.0, -0.45, h);
+            skyCol = mix(uHorizon, uNadir, lowMix);
+          }
+          float horizonBand = exp(-abs(h - 0.015) * 6.0);
+          float sunFacing = pow(max(dot(dir, uSunDir), 0.0), 6.0);
+          float sunCore = pow(max(dot(dir, uSunDir), 0.0), 28.0);
+          skyCol = mix(skyCol, uGlow, horizonBand * (0.28 + sunFacing * 0.55));
+          skyCol += vec3(1.0, 0.70, 0.42) * sunCore * 0.28;
+          gl_FragColor = vec4(skyCol, 1.0);
+        }
+      `,
+    });
+    const skyDome = new THREE.Mesh(skyDomeGeo, skyDomeMat);
+    skyDome.renderOrder = -100;
+    skyDome.frustumCulled = false;
+    skyDome.visible = isInitSunset;
+    scene.add(skyDome);
+
+    // Atmospheric & Studio Lighting Rig (supports Cosmic Night & Golden Hour Sunset)
     const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x09090b, 0.65);
     scene.add(hemiLight);
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.0);
     keyLight.position.set(6, 12, 8);
     scene.add(keyLight);
+    const sunsetSunLight = new THREE.DirectionalLight(0xffb36b, 0);
+    sunsetSunLight.position.copy(sunsetSunDirection).multiplyScalar(160);
+    scene.add(sunsetSunLight);
+
     const initialTheme = THEMES[themeKeyRef.current] || THEMES.white;
-    const blueRim = new THREE.PointLight(initialTheme.rimHex, 4.2, 26);
+    const blueRim = new THREE.PointLight(initialTheme.rimHex, 4.2, 42);
     blueRim.position.set(-5, -2, 4);
     scene.add(blueRim);
 
-    // Procedural Nebula & Star Textures
+    // Procedural Galactic Black-Silver / Deep Indigo Nebula & Star Textures
     const nebCanvas = document.createElement('canvas');
     nebCanvas.width = 256;
     nebCanvas.height = 256;
     const nCtx = nebCanvas.getContext('2d')!;
     const nGrad = nCtx.createRadialGradient(128, 128, 6, 128, 128, 124);
-    nGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
-    nGrad.addColorStop(0.45, 'rgba(180, 205, 240, 0.05)');
+    nGrad.addColorStop(0, 'rgba(176, 198, 240, 0.11)');
+    nGrad.addColorStop(0.45, 'rgba(72, 92, 152, 0.04)');
     nGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     nCtx.fillStyle = nGrad;
     nCtx.fillRect(0, 0, 256, 256);
     const nebTex = new THREE.CanvasTexture(nebCanvas);
     nebTex.colorSpace = THREE.SRGBColorSpace;
 
-    for (let i = 0; i < 18; i++) {
+    const nebulaSprites: Array<{ sprite: THREE.Sprite; baseOpacity: number }> = [];
+    for (let i = 0; i < 20; i++) {
+      const baseOpacity = 0.18 + Math.random() * 0.18;
       const spriteMat = new THREE.SpriteMaterial({
         map: nebTex,
         transparent: true,
-        opacity: 0.32 + Math.random() * 0.22,
+        opacity: baseOpacity,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
       const sprite = new THREE.Sprite(spriteMat);
       sprite.position.set(
-        (Math.random() - 0.5) * 48,
-        (Math.random() - 0.5) * 30,
-        -20 - Math.random() * 18
+        (Math.random() - 0.5) * 140,
+        (Math.random() - 0.5) * 90,
+        -30 - Math.random() * 80
       );
-      const s = 15 + Math.random() * 18;
+      const s = 24 + Math.random() * 34;
       sprite.scale.set(s, s, 1);
       scene.add(sprite);
+      nebulaSprites.push({ sprite, baseOpacity });
     }
 
+    // Pure circular radial-gradient star texture (zero square pixels, zero cross artifacts)
     const starCanvas = document.createElement('canvas');
     starCanvas.width = 128;
     starCanvas.height = 128;
     const sCtx = starCanvas.getContext('2d')!;
     const sGrad = sCtx.createRadialGradient(64, 64, 0, 64, 64, 64);
     sGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    sGrad.addColorStop(0.18, 'rgba(255, 255, 255, 0.85)');
-    sGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.15)');
+    sGrad.addColorStop(0.14, 'rgba(245, 247, 255, 0.94)');
+    sGrad.addColorStop(0.36, 'rgba(199, 210, 230, 0.38)');
+    sGrad.addColorStop(0.7, 'rgba(148, 168, 216, 0.06)');
     sGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
     sCtx.fillStyle = sGrad;
     sCtx.fillRect(0, 0, 128, 128);
-    sCtx.fillStyle = 'rgba(255,255,255,0.7)';
-    sCtx.fillRect(63, 10, 2, 108);
-    sCtx.fillRect(10, 63, 108, 2);
     const starTex = new THREE.CanvasTexture(starCanvas);
     starTex.colorSpace = THREE.SRGBColorSpace;
+    starTex.generateMipmaps = true;
+    starTex.minFilter = THREE.LinearMipmapLinearFilter;
+    starTex.magFilter = THREE.LinearFilter;
 
-    const fineGeo = new THREE.BufferGeometry();
-    const finePos: number[] = [];
-    for (let i = 0; i < 2400; i++) {
-      finePos.push(
-        (Math.random() - 0.5) * 95,
-        (Math.random() - 0.5) * 65,
-        -5 - Math.random() * 55
-      );
-    }
-    fineGeo.setAttribute('position', new THREE.Float32BufferAttribute(finePos, 3));
-    const fineStars = new THREE.Points(
-      fineGeo,
-      new THREE.PointsMaterial({
-        color: 0xffffff,
-        size: 0.11,
-        transparent: true,
-        opacity: 0.72,
-      })
-    );
-    scene.add(fineStars);
+    // 3-Layer Depth Starfield: (1) fine stellar dust, (2) medium halo stars, (3) rare twinkling stars
+    const starPalette = [
+      new THREE.Color(0xffffff),
+      new THREE.Color(0xf5f7ff),
+      new THREE.Color(0xc7d2e6),
+      new THREE.Color(0xdbeafe),
+    ];
 
-    const brightGeo = new THREE.BufferGeometry();
-    const brightPos: number[] = [];
-    for (let i = 0; i < 240; i++) {
-      brightPos.push(
-        (Math.random() - 0.5) * 80,
-        (Math.random() - 0.5) * 52,
-        -4 - Math.random() * 45
+    // Layer 1: Fine stellar dust (far background)
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos: number[] = [];
+    const dustColors: number[] = [];
+    for (let i = 0; i < 2600; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const r = i < 900 ? 28 + Math.random() * 180 : 210 + Math.random() * 7600;
+      dustPos.push(
+        Math.sin(phi) * Math.cos(theta) * r,
+        Math.cos(phi) * r * 0.76,
+        Math.sin(phi) * Math.sin(theta) * r
       );
+      const col = starPalette[i % starPalette.length];
+      dustColors.push(col.r, col.g, col.b);
     }
-    brightGeo.setAttribute('position', new THREE.Float32BufferAttribute(brightPos, 3));
-    const brightStars = new THREE.Points(
-      brightGeo,
-      new THREE.PointsMaterial({
-        map: starTex,
-        size: 0.62,
-        transparent: true,
-        opacity: 0.9,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    scene.add(brightStars);
+    dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute('color', new THREE.Float32BufferAttribute(dustColors, 3));
+    const dustMat = new THREE.PointsMaterial({
+      map: starTex,
+      size: 3.4,
+      sizeAttenuation: false,
+      vertexColors: true,
+      transparent: true,
+      alphaTest: 0.004,
+      opacity: isInitSunset ? 0.36 : 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const dustStars = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustStars);
+
+    // Layer 2: Medium stars with soft circular halo (mid depth)
+    const mediumGeo = new THREE.BufferGeometry();
+    const mediumPos: number[] = [];
+    const mediumColors: number[] = [];
+    for (let i = 0; i < 650; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const r = i < 280 ? 24 + Math.random() * 130 : 155 + Math.random() * 5200;
+      mediumPos.push(
+        Math.sin(phi) * Math.cos(theta) * r,
+        Math.cos(phi) * r * 0.75,
+        Math.sin(phi) * Math.sin(theta) * r
+      );
+      const col = starPalette[(i * 3) % starPalette.length];
+      mediumColors.push(col.r, col.g, col.b);
+    }
+    mediumGeo.setAttribute('position', new THREE.Float32BufferAttribute(mediumPos, 3));
+    mediumGeo.setAttribute('color', new THREE.Float32BufferAttribute(mediumColors, 3));
+    const mediumMat = new THREE.PointsMaterial({
+      map: starTex,
+      size: 6.2,
+      sizeAttenuation: false,
+      vertexColors: true,
+      transparent: true,
+      alphaTest: 0.004,
+      opacity: isInitSunset ? 0.48 : 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const mediumStars = new THREE.Points(mediumGeo, mediumMat);
+    scene.add(mediumStars);
+
+    // Layer 3: Rare bright stars with subtle organic asynchronous twinkling
+    const twinkleCount = 160;
+    const twinkleGeo = new THREE.BufferGeometry();
+    const twinklePos = new Float32Array(twinkleCount * 3);
+    const twinkleColor = new Float32Array(twinkleCount * 3);
+    const twinkleSize = new Float32Array(twinkleCount);
+    const twinklePhase = new Float32Array(twinkleCount);
+    const twinkleSpeed = new Float32Array(twinkleCount);
+    for (let i = 0; i < twinkleCount; i++) {
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const r = i < 90 ? 22 + Math.random() * 110 : 140 + Math.random() * 3800;
+      twinklePos[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
+      twinklePos[i * 3 + 1] = Math.cos(phi) * r * 0.74;
+      twinklePos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r;
+      const col = starPalette[i % starPalette.length];
+      twinkleColor[i * 3] = col.r;
+      twinkleColor[i * 3 + 1] = col.g;
+      twinkleColor[i * 3 + 2] = col.b;
+      twinkleSize[i] = 7.5 + Math.random() * 6.5;
+      twinklePhase[i] = Math.random() * Math.PI * 2;
+      twinkleSpeed[i] = 0.8 + Math.random() * 1.9;
+    }
+    twinkleGeo.setAttribute('position', new THREE.BufferAttribute(twinklePos, 3));
+    twinkleGeo.setAttribute('aColor', new THREE.BufferAttribute(twinkleColor, 3));
+    twinkleGeo.setAttribute('aSize', new THREE.BufferAttribute(twinkleSize, 1));
+    twinkleGeo.setAttribute('aPhase', new THREE.BufferAttribute(twinklePhase, 1));
+    twinkleGeo.setAttribute('aSpeed', new THREE.BufferAttribute(twinkleSpeed, 1));
+
+    const twinkleMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTex: { value: starTex },
+        uTime: { value: 0 },
+        uOpacity: { value: isInitSunset ? 0.56 : 0.92 },
+        uTint: { value: new THREE.Color(isInitSunset ? 0xffe4cc : 0xffffff) },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      },
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        attribute float aPhase;
+        attribute float aSpeed;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vTwinkle;
+        void main() {
+          float wave = 0.72 + 0.28 * sin(uTime * aSpeed + aPhase);
+          vTwinkle = wave;
+          vColor = aColor;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * uPixelRatio * (0.88 + 0.22 * wave);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uTex;
+        uniform float uOpacity;
+        uniform vec3 uTint;
+        varying vec3 vColor;
+        varying float vTwinkle;
+        void main() {
+          vec4 tex = texture2D(uTex, gl_PointCoord);
+          if (tex.a < 0.01) discard;
+          gl_FragColor = vec4(vColor * uTint * tex.rgb, tex.a * uOpacity * vTwinkle);
+        }
+      `,
+    });
+    const twinkleStars = new THREE.Points(twinkleGeo, twinkleMat);
+    scene.add(twinkleStars);
+
+    const planetShaderUniforms = {
+      sunDir: sunsetSunDirection.clone(),
+      sunColor: new THREE.Color(0xffb36b),
+      skyColor: new THREE.Color(0x6d77c2),
+      groundColor: new THREE.Color(0x8c4a3c),
+    };
+    const allOrbMaterials: Array<{
+      shaderMat: THREE.ShaderMaterial;
+      glowSprite: THREE.Sprite;
+    }> = [];
 
     function createBrightStarOrb(
       radius: number,
@@ -431,16 +673,25 @@ export function Universe3D({
       }
     ) {
       const orbGroup = new THREE.Group();
+      const isSunset = appearanceModeRef.current === 'sunset';
+
       const shaderMat = new THREE.ShaderMaterial({
         uniforms: {
           uTint: { value: new THREE.Color(tintHex) },
           uIntensity: { value: intensity },
+          uSunset: { value: isSunset ? 1.0 : 0.0 },
+          uSunDir: { value: planetShaderUniforms.sunDir },
+          uSunColor: { value: planetShaderUniforms.sunColor },
+          uSkyColor: { value: planetShaderUniforms.skyColor },
+          uGroundColor: { value: planetShaderUniforms.groundColor },
         },
         vertexShader: `
           varying vec3 vNormal;
+          varying vec3 vWorldNormal;
           varying vec3 vViewPosition;
           void main() {
             vNormal = normalize(normalMatrix * normal);
+            vWorldNormal = normalize(mat3(modelMatrix) * normal);
             vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
             vViewPosition = -mvPosition.xyz;
             gl_Position = projectionMatrix * mvPosition;
@@ -449,20 +700,41 @@ export function Universe3D({
         fragmentShader: `
           uniform vec3 uTint;
           uniform float uIntensity;
+          uniform float uSunset;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunColor;
+          uniform vec3 uSkyColor;
+          uniform vec3 uGroundColor;
           varying vec3 vNormal;
+          varying vec3 vWorldNormal;
           varying vec3 vViewPosition;
           void main() {
             vec3 normal = normalize(vNormal);
             vec3 viewDir = normalize(vViewPosition);
             float ndotv = max(dot(normal, viewDir), 0.0);
-            vec3 col = mix(uTint, vec3(1.0, 1.0, 1.0), pow(ndotv, 1.45)) * uIntensity;
-            float alpha = clamp(pow(ndotv, 0.8) * 1.2, 0.0, 1.0);
-            gl_FragColor = vec4(col, alpha);
+
+            // Cosmic Night glow shading
+            vec3 nightCol = mix(uTint, vec3(1.0, 1.0, 1.0), pow(ndotv, 1.45)) * uIntensity;
+            float nightAlpha = clamp(pow(ndotv, 0.8) * 1.2, 0.0, 1.0);
+
+            // Sunset Golden Hour sculpted lighting (key #FFB36B + Hemisphere sky/ground)
+            vec3 wNorm = normalize(vWorldNormal);
+            float diff = max(dot(wNorm, normalize(uSunDir)), 0.0);
+            float hemiMix = wNorm.y * 0.5 + 0.5;
+            vec3 hemiFill = mix(uGroundColor, uSkyColor, hemiMix);
+            vec3 shadedBase = uTint * (0.28 + diff * 0.82) + hemiFill * (uTint * 0.35 + 0.08);
+            vec3 sunHighlight = uSunColor * pow(diff, 2.0) * 0.85;
+            float rim = pow(1.0 - ndotv, 2.3);
+            vec3 sunsetCol = shadedBase + sunHighlight + mix(uTint, uSunColor, 0.55) * rim * 0.65;
+
+            vec3 finalCol = mix(nightCol, sunsetCol, uSunset);
+            float finalAlpha = mix(nightAlpha, 1.0, uSunset);
+            gl_FragColor = vec4(finalCol, finalAlpha);
           }
         `,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
+        transparent: !isSunset,
+        blending: isSunset ? THREE.NormalBlending : THREE.AdditiveBlending,
+        depthWrite: isSunset,
       });
 
       const hitMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 32), shaderMat);
@@ -473,7 +745,7 @@ export function Universe3D({
         map: starTex,
         color: tintHex,
         transparent: true,
-        opacity: 0.9,
+        opacity: isSunset ? 0.62 : 0.9,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -481,6 +753,7 @@ export function Universe3D({
       glowSprite.scale.set(radius * 5.2, radius * 5.2, 1);
       orbGroup.add(glowSprite);
 
+      allOrbMaterials.push({ shaderMat, glowSprite });
       return { group: orbGroup, hitMesh, shaderMat, glowSprite };
     }
 
@@ -656,6 +929,8 @@ export function Universe3D({
     const edgeGroupRoot = new THREE.Group();
     universe.add(edgeGroupRoot);
     let scanPulseTimer = 0;
+    let hoveredNodeKey: string | null = null;
+    let hoveredDomLabelKey: string | null = null;
 
     const dive: DiveState = {
       active: false,
@@ -668,17 +943,16 @@ export function Universe3D({
       triggeredDone: false,
     };
 
-    const recenterAnim = {
+    const camGlide: CameraGlideState = {
       active: false,
       elapsed: 0,
-      duration: 0.7,
+      duration: 0.65,
       startPos: new THREE.Vector3(),
+      targetPos: _defaultCamPos.clone(),
       startLook: new THREE.Vector3(),
-      startRotX: 0,
-      startRotY: 0,
-      targetRotY: 0,
-      startZoom: 1,
+      targetLook: _defaultCamLook.clone(),
       startFov: baseFov,
+      targetFov: baseFov,
     };
 
     function setFlashVisual(opacity: number, scale: number) {
@@ -686,6 +960,63 @@ export function Universe3D({
       if (!el) return;
       el.style.opacity = String(opacity);
       el.style.transform = `scale(${scale})`;
+    }
+
+    function startCameraGlide(
+      targetPos: THREE.Vector3,
+      targetLook: THREE.Vector3,
+      duration = 0.65
+    ) {
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReducedMotion) {
+        camGlide.active = false;
+        camera.position.copy(targetPos);
+        controls.target.copy(targetLook);
+        camera.fov = baseFov;
+        camera.updateProjectionMatrix();
+        controls.update();
+        return;
+      }
+      camGlide.startPos.copy(camera.position);
+      camGlide.targetPos.copy(targetPos);
+      camGlide.startLook.copy(controls.target);
+      camGlide.targetLook.copy(targetLook);
+      camGlide.startFov = camera.fov;
+      camGlide.targetFov = baseFov;
+      camGlide.elapsed = 0;
+      camGlide.duration = duration;
+      camGlide.active = true;
+    }
+
+    function computeDesiredCameraForSelection(sel: SelectionState) {
+      if (sel.type === 'pole' && sel.poleIdx >= 0 && poleGroups[sel.poleIdx]) {
+        poleGroups[sel.poleIdx].group.getWorldPosition(_targetWorldPos);
+        _desiredCamPos.copy(_targetWorldPos).add(_camOffsetPole);
+        _desiredCamLook.copy(_targetWorldPos).add(_camLookPole);
+        return;
+      }
+      if (sel.type === 'sub' && sel.poleIdx >= 0) {
+        const path = resolveSubPath(sel);
+        const key = `${sel.poleIdx}:${path.join('.')}`;
+        const subGroup =
+          subNodeByKey.get(key) ||
+          poleGroups[sel.poleIdx]?.subMeshes[sel.subIdx]?.orbGroup;
+        if (subGroup) {
+          subGroup.getWorldPosition(_targetWorldPos);
+          const isDeep = path.length >= 2;
+          _desiredCamPos
+            .copy(_targetWorldPos)
+            .add(isDeep ? _camOffsetDeepSub : _camOffsetSub);
+          _desiredCamLook
+            .copy(_targetWorldPos)
+            .add(isDeep ? _camLookDeepSub : _camLookSub);
+          return;
+        }
+      }
+      _desiredCamPos.copy(_defaultCamPos);
+      _desiredCamLook.copy(_defaultCamLook);
     }
 
     function handleSphereInteraction(
@@ -734,9 +1065,9 @@ export function Universe3D({
         return;
       }
 
-      recenterAnim.active = false;
+      camGlide.active = false;
       _diveStartPos.copy(camera.position);
-      _diveStartLook.copy(currentCamLook);
+      _diveStartLook.copy(controls.target);
       dive.active = true;
       dive.elapsed = 0;
       dive.duration = 0.65;
@@ -773,25 +1104,80 @@ export function Universe3D({
     }
 
     function applyAppearanceToScene(mode: AppearanceMode) {
-      const isPaper = mode === 'paper';
-      const bgHex = isPaper ? 0xefece4 : 0x0b0e14;
-      scene.background = new THREE.Color(bgHex);
-      scene.fog = new THREE.FogExp2(bgHex, 0.012);
-      const fineMat = fineStars.material as THREE.PointsMaterial;
-      const brightMat = brightStars.material as THREE.PointsMaterial;
-      if (isPaper) {
-        fineMat.color.setHex(0x64748b);
-        fineMat.opacity = 0.25;
-        brightMat.opacity = 0.14;
+      const isSunset = mode === 'sunset';
+      skyDome.visible = isSunset;
+
+      if (isSunset) {
+        // Golden Hour Sunset atmosphere (never white background!)
+        scene.background = new THREE.Color(0x261a33);
+        scene.fog = new THREE.FogExp2(0x4b2b3d, 0.00028);
+
+        hemiLight.color.setHex(0x6d77c2);
+        hemiLight.groundColor.setHex(0x8c4a3c);
+        hemiLight.intensity = 1.25;
+
+        keyLight.color.setHex(0xffdfc2);
+        keyLight.intensity = 1.05;
+        keyLight.position.set(-18, 32, 22);
+
+        sunsetSunLight.color.setHex(0xffb36b);
+        sunsetSunLight.intensity = 2.95;
+
+        dustMat.color.setHex(0xffe0c4);
+        dustMat.opacity = 0.36;
+        mediumMat.color.setHex(0xffe6d0);
+        mediumMat.opacity = 0.48;
+        twinkleMat.uniforms.uTint.value.setHex(0xffe4cc);
+        twinkleMat.uniforms.uOpacity.value = 0.56;
+
+        nebulaSprites.forEach((n) => {
+          n.sprite.material.opacity = n.baseOpacity * 0.42;
+          n.sprite.material.color.setHex(0xf4a27e);
+        });
       } else {
-        fineMat.color.setHex(0xffffff);
-        fineMat.opacity = 0.72;
-        brightMat.opacity = 0.9;
+        // Cosmic Night atmosphere (#020307 deep black galaxy)
+        scene.background = new THREE.Color(0x020307);
+        scene.fog = new THREE.FogExp2(0x020307, 0.00022);
+
+        hemiLight.color.setHex(0xdbeafe);
+        hemiLight.groundColor.setHex(0x020307);
+        hemiLight.intensity = 0.65;
+
+        keyLight.color.setHex(0xf5f7ff);
+        keyLight.intensity = 2.0;
+        keyLight.position.set(6, 12, 8);
+
+        sunsetSunLight.intensity = 0;
+
+        dustMat.color.setHex(0xffffff);
+        dustMat.opacity = 0.65;
+        mediumMat.color.setHex(0xffffff);
+        mediumMat.opacity = 0.85;
+        twinkleMat.uniforms.uTint.value.setHex(0xffffff);
+        twinkleMat.uniforms.uOpacity.value = 0.95;
+
+        nebulaSprites.forEach((n) => {
+          n.sprite.material.opacity = n.baseOpacity;
+          n.sprite.material.color.setHex(0xdbeafe);
+        });
+      }
+
+      for (let i = 0; i < allOrbMaterials.length; i++) {
+        const entry = allOrbMaterials[i];
+        entry.shaderMat.uniforms.uSunset.value = isSunset ? 1.0 : 0.0;
+        entry.shaderMat.transparent = !isSunset;
+        entry.shaderMat.blending = isSunset
+          ? THREE.NormalBlending
+          : THREE.AdditiveBlending;
+        entry.shaderMat.depthWrite = isSunset;
+        entry.shaderMat.needsUpdate = true;
+        entry.glowSprite.material.opacity = isSunset ? 0.58 : 0.9;
       }
     }
 
     const sharedTextures = new Set<THREE.Texture>([
       nebTex,
+      starTex,
       envTarget.texture,
     ]);
     let lastHierarchySignature = '';
@@ -823,9 +1209,18 @@ export function Universe3D({
       disposeObjectTree(edgeGroupRoot, sharedTextures);
       interactiveMeshes = [controlOrb.hitMesh];
 
+      // Reset orb materials list preserving controlOrb
+      allOrbMaterials.length = 0;
+      allOrbMaterials.push({
+        shaderMat: controlOrb.shaderMat,
+        glowSprite: controlOrb.glowSprite,
+      });
+
       const labelsLayer = labelsRef.current;
       labelItems.forEach((item) => {
         item.el.onclick = null;
+        item.el.onmouseenter = null;
+        item.el.onmouseleave = null;
         item.el.remove();
       });
       labelItems = [];
@@ -840,11 +1235,18 @@ export function Universe3D({
           'maestro-3d-label absolute -translate-x-1/2 -translate-y-1/2 text-[13px] font-medium tracking-wider text-[#E8ECF4] whitespace-nowrap pointer-events-auto cursor-pointer drop-shadow-[0_0_12px_rgba(0,0,0,0.95)] transition-transform duration-150 hover:scale-105 bg-transparent border-0';
         coreLbl.innerText = translateKey(currentLang, 'scene.controlLabel');
         coreLbl.onclick = () => handleSphereInteraction('control', -1, -1);
+        coreLbl.onmouseenter = () => {
+          hoveredDomLabelKey = 'control';
+        };
+        coreLbl.onmouseleave = () => {
+          if (hoveredDomLabelKey === 'control') hoveredDomLabelKey = null;
+        };
         labelsLayer.appendChild(coreLbl);
         labelItems.push({
           el: coreLbl,
           obj: controlOrb.group,
           offsetY: -0.95,
+          nodeKey: 'control',
           isControl: true,
           depth: 0,
         });
@@ -875,6 +1277,7 @@ export function Universe3D({
         subs.forEach((sub, sIdx) => {
           const path = [...prefixPath, sIdx];
           const pathKey = `${pIdx}:${path.join('.')}`;
+          const nodeKey = `sub:${pathKey}`;
           const angle =
             (sIdx / Math.max(subs.length, 1)) * Math.PI * 2 + depth * 0.45;
           const sx = Math.cos(angle) * orbitR;
@@ -908,6 +1311,8 @@ export function Universe3D({
           nodeObjById.set(sub.id, subOrb.group);
           subMeshesCollector.push({
             orbGroup: subOrb.group,
+            glowSprite: subOrb.glowSprite,
+            baseRadius: orbR,
             pathKey,
             subPath: path,
           });
@@ -952,11 +1357,18 @@ export function Universe3D({
             subLbl.innerText = sub.name;
             subLbl.onclick = () =>
               handleSphereInteraction('sub', pIdx, path[0], path);
+            subLbl.onmouseenter = () => {
+              hoveredDomLabelKey = nodeKey;
+            };
+            subLbl.onmouseleave = () => {
+              if (hoveredDomLabelKey === nodeKey) hoveredDomLabelKey = null;
+            };
             labelsLayer.appendChild(subLbl);
             labelItems.push({
               el: subLbl,
               obj: subOrb.group,
               offsetY: lblOffset,
+              nodeKey,
               depth,
               poleIdx: pIdx,
             });
@@ -976,11 +1388,24 @@ export function Universe3D({
       };
 
       const total = data.poles.length;
+      const useSpiralGalaxy = total > 8;
       data.poles.forEach((pole, pIdx) => {
-        const angle = (pIdx / Math.max(total, 1)) * Math.PI * 2 - Math.PI * 0.75;
-        const px = Math.cos(angle) * 4.15;
-        const py = Math.sin(angle) * 2.25;
-        const pz = Math.sin(angle * 2) * 0.85;
+        let px = 0;
+        let py = 0;
+        let pz = 0;
+        if (!useSpiralGalaxy) {
+          const angle = (pIdx / Math.max(total, 1)) * Math.PI * 2 - Math.PI * 0.75;
+          px = Math.cos(angle) * 4.15;
+          py = Math.sin(angle) * 2.25;
+          pz = Math.sin(angle * 2) * 0.85;
+        } else {
+          // Unlimited spiral / Fibonacci galactic placement to accommodate hundreds of planets cleanly
+          const spiralR = 4.6 + Math.sqrt(pIdx + 1) * 3.7;
+          const theta = pIdx * 2.3999632297;
+          px = Math.cos(theta) * spiralR;
+          pz = Math.sin(theta) * spiralR * 0.86;
+          py = Math.sin(pIdx * 0.78) * (1.8 + Math.min(28, Math.sqrt(total) * 1.4));
+        }
 
         const group = new THREE.Group();
         group.position.set(px, py, pz);
@@ -1014,7 +1439,8 @@ export function Universe3D({
                   ? 0x6ee7b7
                   : th.hex;
 
-        const poleOrb = createBrightStarOrb(0.42, pTint, 2.0, {
+        const poleRadius = 0.42;
+        const poleOrb = createBrightStarOrb(poleRadius, pTint, 2.0, {
           type: 'pole',
           poleIdx: pIdx,
           subIdx: -1,
@@ -1027,17 +1453,25 @@ export function Universe3D({
         group.add(planetaryRings);
 
         if (labelsLayer) {
+          const nodeKey = `pole:${pIdx}`;
           const poleLbl = document.createElement('button');
           poleLbl.type = 'button';
           poleLbl.className =
             'maestro-3d-label absolute -translate-x-1/2 -translate-y-1/2 text-[13px] font-medium tracking-wide text-[#E8ECF4] whitespace-nowrap pointer-events-auto cursor-pointer drop-shadow-[0_0_12px_rgba(0,0,0,0.95)] transition-transform duration-150 hover:scale-105 bg-transparent border-0';
           poleLbl.innerText = pole.name;
           poleLbl.onclick = () => handleSphereInteraction('pole', pIdx, -1);
+          poleLbl.onmouseenter = () => {
+            hoveredDomLabelKey = nodeKey;
+          };
+          poleLbl.onmouseleave = () => {
+            if (hoveredDomLabelKey === nodeKey) hoveredDomLabelKey = null;
+          };
           labelsLayer.appendChild(poleLbl);
           labelItems.push({
             el: poleLbl,
             obj: poleOrb.group,
             offsetY: -0.68,
+            nodeKey,
             depth: 0,
             poleIdx: pIdx,
           });
@@ -1054,6 +1488,7 @@ export function Universe3D({
           isNeutralThemeBound,
           orbShaderMat: poleOrb.shaderMat,
           orbGlowSprite: poleOrb.glowSprite,
+          baseRadius: poleRadius,
           accentRingMat: ringSys.accentRingMat,
           subMeshes,
         });
@@ -1114,6 +1549,53 @@ export function Universe3D({
       });
     }
 
+    function centerOnGalaxy() {
+      dive.active = false;
+      dive.triggeredDone = false;
+      setFlashVisual(0, 0.7);
+
+      _galaxyBox.makeEmpty();
+      controlOrb.group.getWorldPosition(_galaxyPosTemp);
+      _galaxyBox.expandByPoint(_galaxyPosTemp);
+
+      for (let i = 0; i < poleGroups.length; i++) {
+        const pg = poleGroups[i];
+        pg.group.getWorldPosition(_galaxyPosTemp);
+        _galaxyBox.expandByPoint(_galaxyPosTemp);
+        for (let s = 0; s < pg.subMeshes.length; s++) {
+          pg.subMeshes[s].orbGroup.getWorldPosition(_galaxyPosTemp);
+          _galaxyBox.expandByPoint(_galaxyPosTemp);
+        }
+      }
+
+      if (_galaxyBox.isEmpty()) {
+        startCameraGlide(_defaultCamPos, _defaultCamLook, 0.72);
+      } else {
+        _galaxyBox.getCenter(_galaxyCenter);
+        _galaxyBox.getSize(_galaxySize);
+        const radius = Math.max(4.6, _galaxySize.length() * 0.52);
+        const vFov = THREE.MathUtils.degToRad(baseFov);
+        const hFov = 2 * Math.atan(Math.tan(vFov * 0.5) * camera.aspect);
+        const halfFov = Math.min(vFov, hFov) * 0.5;
+        const fitDistance = THREE.MathUtils.clamp(
+          (radius / Math.max(0.15, Math.sin(halfFov))) * 1.24,
+          13.5,
+          5600
+        );
+
+        const viewDir = new THREE.Vector3(0.06, 0.26, 0.96).normalize();
+        const targetPos = _galaxyCenter.clone().addScaledVector(viewDir, fitDistance);
+        const targetLook = _galaxyCenter.clone();
+        if (poleGroups.length <= 8) {
+          targetLook.x += 0.35;
+        }
+        startCameraGlide(targetPos, targetLook, 0.75);
+      }
+
+      scanPulseTimer = 1.0;
+      setBeamColor((THEMES[themeKeyRef.current] || THEMES.white).hex);
+    }
+
     sceneApiRef.current = {
       rebuildHierarchy,
       triggerScanPulse: (colorHex: number) => {
@@ -1129,6 +1611,11 @@ export function Universe3D({
       },
       applyTheme: applyThemeToScene,
       applyAppearance: applyAppearanceToScene,
+      focusSelection: (sel: SelectionState) => {
+        if (dive.active) return;
+        computeDesiredCameraForSelection(sel);
+        startCameraGlide(_desiredCamPos, _desiredCamLook, 0.65);
+      },
       cancelDiveAndResetFov: () => {
         dive.active = false;
         setFlashVisual(0, 0.7);
@@ -1137,42 +1624,11 @@ export function Universe3D({
         dive.active = false;
         dive.triggeredDone = false;
         setFlashVisual(0, 0.7);
-        dragging = false;
-
-        const targetRotY = Math.round(universe.rotation.y / (Math.PI * 2)) * (Math.PI * 2);
-        const prefersReducedMotion =
-          typeof window !== 'undefined' &&
-          window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-        if (prefersReducedMotion) {
-          recenterAnim.active = false;
-          camera.position.copy(_defaultCamPos);
-          currentCamLook.copy(_defaultCamLook);
-          camera.lookAt(currentCamLook);
-          rotX = 0;
-          rotY = targetRotY;
-          universe.rotation.x = 0;
-          universe.rotation.y = targetRotY;
-          zoomFactor = 1.0;
-          camera.fov = baseFov;
-          camera.updateProjectionMatrix();
-        } else {
-          recenterAnim.startPos.copy(camera.position);
-          recenterAnim.startLook.copy(currentCamLook);
-          recenterAnim.startRotX = universe.rotation.x;
-          recenterAnim.startRotY = universe.rotation.y;
-          recenterAnim.targetRotY = targetRotY;
-          recenterAnim.startZoom = zoomFactor;
-          recenterAnim.startFov = camera.fov;
-          recenterAnim.elapsed = 0;
-          recenterAnim.active = true;
-          rotX = 0;
-          rotY = targetRotY;
-        }
-
+        startCameraGlide(_defaultCamPos, _defaultCamLook, 0.7);
         scanPulseTimer = 1.0;
         setBeamColor((THEMES[themeKeyRef.current] || THEMES.white).hex);
       },
+      centerOnGalaxy,
       setRenderingActive: (active: boolean) => {
         if (!active) {
           isPaused = true;
@@ -1199,13 +1655,19 @@ export function Universe3D({
       renderer.compile(scene, camera);
     }
 
-    let dragging = false;
-    const prev = { x: 0, y: 0 };
-    let rotY = 0;
-    let rotX = 0;
-    let zoomFactor = 1.0;
+    const onControlsStart = () => {
+      camGlide.active = false;
+      dive.active = false;
+      if (document.activeElement instanceof HTMLButtonElement) {
+        document.activeElement.blur();
+      }
+    };
+    controls.addEventListener('start', onControlsStart);
+
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
+    const pointerDownPos = { x: 0, y: 0, active: false };
+    let lastHoverCheck = 0;
 
     const onPointerDown = (e: PointerEvent) => {
       if (
@@ -1214,12 +1676,36 @@ export function Universe3D({
         isWorkspaceOpenRef.current ||
         dive.active
       ) {
+        pointerDownPos.active = false;
         return;
       }
-      recenterAnim.active = false;
-      dragging = true;
-      prev.x = e.clientX;
-      prev.y = e.clientY;
+      if (document.activeElement instanceof HTMLButtonElement) {
+        document.activeElement.blur();
+      }
+      if (e.button === 0) {
+        pointerDownPos.x = e.clientX;
+        pointerDownPos.y = e.clientY;
+        pointerDownPos.active = true;
+      }
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (!pointerDownPos.active) return;
+      pointerDownPos.active = false;
+      if (
+        e.target !== renderer.domElement ||
+        viewModeRef.current !== '3d' ||
+        isWorkspaceOpenRef.current ||
+        dive.active
+      ) {
+        return;
+      }
+      const distMoved = Math.hypot(
+        e.clientX - pointerDownPos.x,
+        e.clientY - pointerDownPos.y
+      );
+      if (distMoved > 6) return;
+
       mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
       mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(mouse, camera);
@@ -1232,35 +1718,126 @@ export function Universe3D({
           subPath?: number[];
         };
         if (d && d.type) {
-          dragging = false;
           handleSphereInteraction(d.type, d.poleIdx, d.subIdx, d.subPath);
         }
       }
     };
 
+    const starParallax = { targetX: 0, targetY: 0, currentX: 0, currentY: 0 };
+    let starDriftYaw = 0;
+
+    const onWindowMouseParallax = (e: PointerEvent) => {
+      if (window.innerWidth <= 0 || window.innerHeight <= 0) return;
+      starParallax.targetX = (e.clientX / window.innerWidth) * 2 - 1;
+      starParallax.targetY = -(e.clientY / window.innerHeight) * 2 + 1;
+    };
+    window.addEventListener('pointermove', onWindowMouseParallax, { passive: true });
+
     const onPointerMove = (e: PointerEvent) => {
-      if (!dragging) return;
-      rotY += (e.clientX - prev.x) * 0.006;
-      rotX = Math.max(-0.5, Math.min(0.5, rotX + (e.clientY - prev.y) * 0.004));
-      prev.x = e.clientX;
-      prev.y = e.clientY;
-    };
-
-    const onPointerUp = () => {
-      dragging = false;
-    };
-
-    const onWheel = (e: WheelEvent) => {
       if (
+        e.target !== renderer.domElement ||
         viewModeRef.current !== '3d' ||
         isWorkspaceOpenRef.current ||
         dive.active
       ) {
+        if (hoveredNodeKey !== null) {
+          hoveredNodeKey = null;
+          renderer.domElement.style.cursor = 'grab';
+        }
         return;
       }
-      e.preventDefault();
-      recenterAnim.active = false;
-      zoomFactor = Math.max(0.55, Math.min(1.85, zoomFactor + e.deltaY * 0.0009));
+      const now = performance.now();
+      if (now - lastHoverCheck < 40) return;
+      lastHoverCheck = now;
+
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes);
+      if (hits.length > 0) {
+        const d = hits[0].object.userData as {
+          type: SelectionState['type'];
+          poleIdx: number;
+          subIdx: number;
+          subPath?: number[];
+        };
+        if (d?.type === 'control') {
+          hoveredNodeKey = 'control';
+        } else if (d?.type === 'pole') {
+          hoveredNodeKey = `pole:${d.poleIdx}`;
+        } else if (d?.type === 'sub') {
+          const path = d.subPath && d.subPath.length > 0 ? d.subPath : [d.subIdx];
+          hoveredNodeKey = `sub:${d.poleIdx}:${path.join('.')}`;
+        }
+        renderer.domElement.style.cursor = 'pointer';
+      } else {
+        hoveredNodeKey = null;
+        renderer.domElement.style.cursor = 'grab';
+      }
+    };
+
+    // Free keyboard navigation: Z/Q/S/D, W/A/S/D, Arrow keys, Space (up), Shift (down)
+    const pressedKeys = new Set<string>();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        viewModeRef.current !== '3d' ||
+        isWorkspaceOpenRef.current ||
+        dive.active ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        isTypingInField(e.target)
+      ) {
+        return;
+      }
+      const code = e.code;
+      const isNavKey =
+        code === 'KeyW' ||
+        code === 'KeyA' ||
+        code === 'KeyS' ||
+        code === 'KeyD' ||
+        code === 'KeyZ' ||
+        code === 'KeyQ' ||
+        code === 'ArrowUp' ||
+        code === 'ArrowDown' ||
+        code === 'ArrowLeft' ||
+        code === 'ArrowRight' ||
+        code === 'ShiftLeft' ||
+        code === 'ShiftRight' ||
+        code === 'Space';
+      if (!isNavKey) return;
+
+      if (code === 'Space') {
+        const active = document.activeElement;
+        if (
+          active instanceof HTMLElement &&
+          active !== document.body &&
+          active !== renderer.domElement &&
+          (active.tagName === 'BUTTON' || active.tagName === 'A')
+        ) {
+          return;
+        }
+        e.preventDefault();
+      } else if (
+        code === 'ArrowUp' ||
+        code === 'ArrowDown' ||
+        code === 'ArrowLeft' ||
+        code === 'ArrowRight'
+      ) {
+        e.preventDefault();
+      }
+
+      pressedKeys.add(code);
+      camGlide.active = false;
+    };
+
+    const onKeyUp = (e: KeyboardEvent) => {
+      pressedKeys.delete(e.code);
+    };
+
+    const clearKeys = () => {
+      pressedKeys.clear();
+      pointerDownPos.active = false;
     };
 
     const onResize = () => {
@@ -1272,54 +1849,141 @@ export function Universe3D({
     };
 
     window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', onPointerUp);
-    window.addEventListener('blur', onPointerUp);
+    window.addEventListener('pointercancel', clearKeys);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', clearKeys);
     window.addEventListener('resize', onResize);
-    renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
 
     const clock = new THREE.Clock();
     let frameId = 0;
     let disposed = false;
     let isPaused = viewModeRef.current !== '3d';
 
+    // Screen-space collision rectangles for clean LOD when hundreds of planets are shown
+    const placedBoxes: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+
     function updateProjectedLabels() {
       const w = window.innerWidth;
       const h = window.innerHeight;
       const rightReserve = w < 1280 ? 375 : w < 1536 ? 415 : 455;
       const sel = selectionRef.current;
-      for (let i = 0; i < labelItems.length; i++) {
-        const item = labelItems[i];
+      const selectedKey = getSelectionNodeKey(sel);
+      const activeHoverKey = hoveredDomLabelKey || hoveredNodeKey;
+      const camDistToTarget = camera.position.distanceTo(controls.target);
+      const declutterMainPlanets = poleGroups.length > 14 || camDistToTarget > 400;
+      placedBoxes.length = 0;
+
+      // Priority pass: Control, hovered, selected, main poles (depth 0), then sub-spheres (depth >= 1)
+      const ordered = [...labelItems].sort((a, b) => {
+        const aPri =
+          a.nodeKey === activeHoverKey || a.nodeKey === selectedKey
+            ? 0
+            : a.isControl
+              ? 1
+              : (a.depth ?? 0) === 0
+                ? 2
+                : 3 + (a.depth ?? 1);
+        const bPri =
+          b.nodeKey === activeHoverKey || b.nodeKey === selectedKey
+            ? 0
+            : b.isControl
+              ? 1
+              : (b.depth ?? 0) === 0
+                ? 2
+                : 3 + (b.depth ?? 1);
+        return aPri - bPri;
+      });
+
+      for (let i = 0; i < ordered.length; i++) {
+        const item = ordered[i];
         const depth = item.depth ?? 0;
-        const deepHidden =
-          depth >= 2 && zoomFactor > 0.88 && sel.poleIdx !== item.poleIdx;
-        if (deepHidden) {
+        const isHighlighted =
+          item.nodeKey === activeHoverKey || item.nodeKey === selectedKey;
+
+        item.obj.getWorldPosition(_tempLabelV);
+        const nodeDist = _tempLabelV.distanceTo(camera.position);
+        const effectiveDist = Math.max(camDistToTarget, nodeDist);
+
+        // Close-range nested moon declutter
+        if (
+          !isHighlighted &&
+          depth >= 2 &&
+          camDistToTarget > 12 &&
+          sel.poleIdx !== item.poleIdx
+        ) {
           item.el.style.opacity = '0';
           item.el.style.pointerEvents = 'none';
           continue;
         }
-        item.obj.getWorldPosition(_tempLabelV);
+
+        // Far-zoom LOD: progressively hide sub-sphere labels when distance > 400
+        let lodAlpha = 1;
+        if (depth >= 1 && !isHighlighted) {
+          if (effectiveDist > 400) {
+            if (depth >= 2) {
+              lodAlpha = 0;
+            } else {
+              lodAlpha = Math.max(0, 1 - (effectiveDist - 400) / 140);
+            }
+          }
+        }
+
+        if (lodAlpha <= 0.03) {
+          item.el.style.opacity = '0';
+          item.el.style.pointerEvents = 'none';
+          continue;
+        }
+
         _tempLabelV.y += item.offsetY;
         _tempLabelV.project(camera);
         const x = (_tempLabelV.x * 0.5 + 0.5) * w;
         const y = (-(_tempLabelV.y * 0.5) + 0.5) * h;
+
         if (
           dive.active ||
           x > w - rightReserve ||
           x < 24 ||
           y < 74 ||
           y > h - 78 ||
-          _tempLabelV.z > 1
+          _tempLabelV.z > 1 ||
+          _tempLabelV.z < -1
         ) {
           item.el.style.opacity = '0';
           item.el.style.pointerEvents = 'none';
-        } else {
-          item.el.style.opacity = '1';
-          item.el.style.pointerEvents = 'auto';
-          item.el.style.left = `${x}px`;
-          item.el.style.top = `${y}px`;
+          continue;
         }
+
+        // Screen-space overlap suppression in dense/distant galaxy views (never hides hovered/selected/control)
+        if (declutterMainPlanets && !isHighlighted && !item.isControl) {
+          const boxW = depth === 0 ? 104 : 84;
+          const boxH = 22;
+          const x1 = x - boxW * 0.5;
+          const x2 = x + boxW * 0.5;
+          const y1 = y - boxH * 0.5;
+          const y2 = y + boxH * 0.5;
+          let overlaps = false;
+          for (let b = 0; b < placedBoxes.length; b++) {
+            const pb = placedBoxes[b];
+            if (x1 < pb.x2 && x2 > pb.x1 && y1 < pb.y2 && y2 > pb.y1) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (overlaps) {
+            item.el.style.opacity = '0';
+            item.el.style.pointerEvents = 'none';
+            continue;
+          }
+          placedBoxes.push({ x1, y1, x2, y2 });
+        }
+
+        item.el.style.opacity = String(lodAlpha);
+        item.el.style.pointerEvents = lodAlpha > 0.25 ? 'auto' : 'none';
+        item.el.style.left = `${x}px`;
+        item.el.style.top = `${y}px`;
       }
     }
 
@@ -1353,26 +2017,64 @@ export function Universe3D({
       const elapsed = clock.elapsedTime;
       const sel = selectionRef.current;
 
-      if (!recenterAnim.active) {
-        if (!dragging && sel.type === 'control' && !dive.active) {
-          rotY += dt * 0.09;
+      // Apply free keyboard flight (W/A/S/D, Z/Q/S/D, Arrow keys, Space/Shift)
+      if (!dive.active && pressedKeys.size > 0) {
+        const forwardInput =
+          (pressedKeys.has('KeyW') || pressedKeys.has('KeyZ') || pressedKeys.has('ArrowUp') ? 1 : 0) -
+          (pressedKeys.has('KeyS') || pressedKeys.has('ArrowDown') ? 1 : 0);
+        const strafeInput =
+          (pressedKeys.has('KeyD') || pressedKeys.has('ArrowRight') ? 1 : 0) -
+          (pressedKeys.has('KeyA') || pressedKeys.has('KeyQ') || pressedKeys.has('ArrowLeft') ? 1 : 0);
+        const verticalInput =
+          (pressedKeys.has('Space') ? 1 : 0) -
+          (pressedKeys.has('ShiftLeft') || pressedKeys.has('ShiftRight') ? 1 : 0);
+
+        if (forwardInput !== 0 || strafeInput !== 0 || verticalInput !== 0) {
+          camGlide.active = false;
+          const camDist = camera.position.distanceTo(controls.target);
+          const speed = Math.max(8, Math.min(1800, camDist * 0.9)) * dt;
+          camera.getWorldDirection(_camForward);
+          _camRight.crossVectors(_camForward, camera.up).normalize();
+          _moveVec
+            .set(0, 0, 0)
+            .addScaledVector(_camForward, forwardInput)
+            .addScaledVector(_camRight, strafeInput)
+            .addScaledVector(camera.up, verticalInput);
+          if (_moveVec.lengthSq() > 0.0001) {
+            _moveVec.normalize().multiplyScalar(speed);
+            camera.position.add(_moveVec);
+            controls.target.add(_moveVec);
+          }
         }
-        universe.rotation.y = THREE.MathUtils.damp(universe.rotation.y, rotY, 4.5, dt);
-        universe.rotation.x = THREE.MathUtils.damp(universe.rotation.x, rotX, 4.5, dt);
       }
 
       centralAtomOrbits.rotation.y += dt * 0.12;
       centralAtomOrbits.rotation.z -= dt * 0.06;
-      fineStars.rotation.y += dt * 0.012;
-      brightStars.rotation.y += dt * 0.02;
+
+      // 3-layer starfield drift + smooth mouse-move parallax inertia (lerp)
+      const pLerp = 1 - Math.exp(-3.4 * dt);
+      starParallax.currentX += (starParallax.targetX - starParallax.currentX) * pLerp;
+      starParallax.currentY += (starParallax.targetY - starParallax.currentY) * pLerp;
+      starDriftYaw += dt * 0.0035;
+
+      dustStars.rotation.y = starDriftYaw * 0.8 + starParallax.currentX * 0.016;
+      dustStars.rotation.x = starParallax.currentY * 0.012;
+      mediumStars.rotation.y = starDriftYaw * 1.25 + starParallax.currentX * 0.032;
+      mediumStars.rotation.x = starParallax.currentY * 0.024;
+      twinkleStars.rotation.y = starDriftYaw * 1.65 + starParallax.currentX * 0.056;
+      twinkleStars.rotation.x = starParallax.currentY * 0.04;
+      twinkleMat.uniforms.uTime.value = elapsed;
 
       controlOrb.shaderMat.uniforms.uIntensity.value = 2.0 + Math.sin(elapsed * 2.4) * 0.25;
 
       _targetLocalPos.set(0, 0, 0);
       controlOrb.group.getWorldPosition(_targetWorldPos);
       _hoverOffset.set(0, 2.2, 0.75);
-      _desiredCamPos.copy(_defaultCamPos);
-      _desiredCamLook.copy(_defaultCamLook);
+
+      const camDistToTarget = camera.position.distanceTo(controls.target);
+      const starBoost = camDistToTarget > 60 ? Math.min(26, (camDistToTarget - 60) * 0.022) : 0;
+      const coreGlowScale = 0.68 * (5.2 + starBoost);
+      controlOrb.glowSprite.scale.set(coreGlowScale, coreGlowScale, 1);
 
       const activeSubPath = resolveSubPath(sel);
       const activeSubKey =
@@ -1389,6 +2091,10 @@ export function Universe3D({
         _scaleVec.set(pScale, pScale, pScale);
         pg.poleOrbGroup.scale.lerp(_scaleVec, 1 - Math.exp(-5 * dt));
 
+        // Keep distant planets shining brightly as navigable stars when zoomed out far
+        const poleGlowScale = pg.baseRadius * (5.2 + starBoost);
+        pg.orbGlowSprite.scale.set(poleGlowScale, poleGlowScale, 1);
+
         const rScale = isPoleActive ? 1.35 : 0.85;
         _scaleVec.set(rScale, rScale, 1);
         pg.planetaryRings.scale.lerp(_scaleVec, 1 - Math.exp(-5 * dt));
@@ -1397,8 +2103,6 @@ export function Universe3D({
           _targetLocalPos.copy(pg.group.position);
           pg.group.getWorldPosition(_targetWorldPos);
           _hoverOffset.set(0, 1.5, 0.9);
-          _desiredCamPos.copy(_targetWorldPos).add(_camOffsetPole);
-          _desiredCamLook.copy(_targetWorldPos).add(_camLookPole);
         }
 
         for (let sIdx = 0; sIdx < pg.subMeshes.length; sIdx++) {
@@ -1409,18 +2113,15 @@ export function Universe3D({
           _scaleVec.set(sScale, sScale, sScale);
           sm.orbGroup.scale.lerp(_scaleVec, 1 - Math.exp(-6 * dt));
 
+          const subGlowScale = sm.baseRadius * (5.2 + starBoost * 0.45);
+          sm.glowSprite.scale.set(subGlowScale, subGlowScale, 1);
+
           if (isSubSelected) {
             sm.orbGroup.getWorldPosition(_targetWorldPos);
             _targetLocalPos.copy(_targetWorldPos);
             universe.worldToLocal(_targetLocalPos);
             const isDeep = sm.subPath.length >= 2;
             _hoverOffset.set(0, isDeep ? 0.65 : 0.95, isDeep ? 0.55 : 0.75);
-            _desiredCamPos
-              .copy(_targetWorldPos)
-              .add(isDeep ? _camOffsetDeepSub : _camOffsetSub);
-            _desiredCamLook
-              .copy(_targetWorldPos)
-              .add(isDeep ? _camLookDeepSub : _camLookSub);
           }
         }
       }
@@ -1479,7 +2180,7 @@ export function Universe3D({
       if (dive.active) {
         dive.elapsed += dt;
         const u = Math.min(1, dive.elapsed / dive.duration);
-        const accelEase = u * u * u; // accelerating plunge straight toward orb center
+        const accelEase = u * u * u;
 
         const targetObj =
           dive.type === 'sub'
@@ -1497,12 +2198,12 @@ export function Universe3D({
           }
           _diveEndPos.copy(_diveTargetWorld).addScaledVector(_diveDir, 0.35);
           camera.position.lerpVectors(_diveStartPos, _diveEndPos, accelEase);
-          currentCamLook.lerpVectors(
+          controls.target.lerpVectors(
             _diveStartLook,
             _diveTargetWorld,
             Math.min(1, u * 1.45)
           );
-          camera.lookAt(currentCamLook);
+          camera.lookAt(controls.target);
 
           const targetFov = baseFov + 14 * accelEase;
           if (Math.abs(camera.fov - targetFov) > 0.05) {
@@ -1528,57 +2229,39 @@ export function Universe3D({
             dive.subPath
           );
         }
-      } else if (recenterAnim.active) {
-        recenterAnim.elapsed += dt;
-        const u = Math.min(1, recenterAnim.elapsed / recenterAnim.duration);
-        const ease = 1 - Math.pow(1 - u, 3); // 700ms easeOutCubic smooth return to core
+      } else if (camGlide.active) {
+        camGlide.elapsed += dt;
+        const u = Math.min(1, camGlide.elapsed / camGlide.duration);
+        const ease = 1 - Math.pow(1 - u, 3);
 
-        camera.position.lerpVectors(recenterAnim.startPos, _defaultCamPos, ease);
-        currentCamLook.lerpVectors(recenterAnim.startLook, _defaultCamLook, ease);
-        camera.lookAt(currentCamLook);
+        camera.position.lerpVectors(camGlide.startPos, camGlide.targetPos, ease);
+        controls.target.lerpVectors(camGlide.startLook, camGlide.targetLook, ease);
 
-        rotX = THREE.MathUtils.lerp(recenterAnim.startRotX, 0, ease);
-        rotY = THREE.MathUtils.lerp(recenterAnim.startRotY, recenterAnim.targetRotY, ease);
-        universe.rotation.x = rotX;
-        universe.rotation.y = rotY;
-        zoomFactor = THREE.MathUtils.lerp(recenterAnim.startZoom, 1.0, ease);
-
-        const targetFov = THREE.MathUtils.lerp(recenterAnim.startFov, baseFov, ease);
+        const targetFov = THREE.MathUtils.lerp(camGlide.startFov, camGlide.targetFov, ease);
         if (Math.abs(camera.fov - targetFov) > 0.02) {
           camera.fov = targetFov;
           camera.updateProjectionMatrix();
         }
+        controls.update();
 
         if (u >= 1) {
-          recenterAnim.active = false;
-          camera.position.copy(_defaultCamPos);
-          currentCamLook.copy(_defaultCamLook);
-          camera.lookAt(currentCamLook);
-          rotX = 0;
-          rotY = recenterAnim.targetRotY;
-          universe.rotation.x = 0;
-          universe.rotation.y = recenterAnim.targetRotY;
-          zoomFactor = 1.0;
-          camera.fov = baseFov;
+          camGlide.active = false;
+          camera.position.copy(camGlide.targetPos);
+          controls.target.copy(camGlide.targetLook);
+          camera.fov = camGlide.targetFov;
           camera.updateProjectionMatrix();
+          controls.update();
         }
       } else {
-        if (Math.abs(zoomFactor - 1.0) > 0.001) {
-          _desiredCamPos
-            .sub(_desiredCamLook)
-            .multiplyScalar(zoomFactor)
-            .add(_desiredCamLook);
-        }
-        const camLambda = 1 - Math.exp(-3.2 * dt);
-        camera.position.lerp(_desiredCamPos, camLambda);
-        currentCamLook.lerp(_desiredCamLook, camLambda);
-        camera.lookAt(currentCamLook);
-
         if (Math.abs(camera.fov - baseFov) > 0.05) {
           camera.fov = THREE.MathUtils.damp(camera.fov, baseFov, 6, dt);
           camera.updateProjectionMatrix();
         }
+        controls.update();
       }
+
+      // Keep sky dome centered on camera so horizon stays crisp at any position/zoom
+      skyDome.position.copy(camera.position);
 
       robotSystem.update({
         dt,
@@ -1629,23 +2312,30 @@ export function Universe3D({
       disposed = true;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
+      controls.removeEventListener('start', onControlsStart);
+      controls.dispose();
       window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', onPointerUp);
-      window.removeEventListener('blur', onPointerUp);
+      window.removeEventListener('pointercancel', clearKeys);
+      window.removeEventListener('pointermove', onWindowMouseParallax);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', clearKeys);
       window.removeEventListener('resize', onResize);
-      renderer.domElement.removeEventListener('wheel', onWheel);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
 
       labelItems.forEach((item) => {
         item.el.onclick = null;
+        item.el.onmouseenter = null;
+        item.el.onmouseleave = null;
         item.el.remove();
       });
       labelItems = [];
       poleGroups = [];
       edgeVisuals = [];
+      allOrbMaterials.length = 0;
       subNodeByKey.clear();
       nodeObjById.clear();
       interactiveMeshes = [];
@@ -1681,6 +2371,17 @@ export function Universe3D({
   }, [appearanceMode]);
 
   useEffect(() => {
+    if (!didMountFocusRef.current) {
+      didMountFocusRef.current = true;
+      return;
+    }
+    if (!isWorkspaceOpen) {
+      sceneApiRef.current?.focusSelection(selection);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection.type, selection.poleIdx, selection.subIdx, selection.subPath?.join('.')]);
+
+  useEffect(() => {
     if (!isWorkspaceOpen) {
       sceneApiRef.current?.cancelDiveAndResetFov();
     }
@@ -1702,9 +2403,15 @@ export function Universe3D({
     }
   }, [centerSignal]);
 
+  useEffect(() => {
+    if (galaxyFitSignal > 0) {
+      sceneApiRef.current?.centerOnGalaxy();
+    }
+  }, [galaxyFitSignal]);
+
   if (webglFallback) {
     return (
-      <div className="fixed inset-0 bg-gradient-to-br from-[#020308] via-[#070a14] to-[#020306] flex items-center justify-center pointer-events-none">
+      <div className="fixed inset-0 bg-gradient-to-br from-[#020307] via-[#05070E] to-[#020307] flex items-center justify-center pointer-events-none">
         <div className="text-center max-w-md px-6 text-zinc-400 text-xs">
           {translateKey(lang, 'scene.webglSuspended')}
         </div>

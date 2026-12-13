@@ -1441,9 +1441,15 @@ export function DocumentStudioApp() {
                               <span>
                                 {g.causeName} → {g.effectName} (lag={g.lag})
                               </span>
-                              <span>
-                                F={g.fStat.toFixed(3)} · p={g.pValue.toFixed(4)}{' '}
-                                {g.causalityAt5 ? '✓' : '—'}
+                              <span className="inline-flex items-center gap-1.5">
+                                <span>
+                                  F={g.fStat.toFixed(3)} · p={g.pValue.toFixed(4)}
+                                </span>
+                                {g.causalityAt5 ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-500 inline" />
+                                ) : (
+                                  <span>—</span>
+                                )}
                               </span>
                             </div>
                           ))}

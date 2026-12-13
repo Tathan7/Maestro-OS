@@ -1,395 +1,267 @@
-import { useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
-import { useI18n } from '../i18n/translations';
+import { useId } from 'react';
 
-interface MaestroLogoProps {
+export interface MaestroLogoProps {
+  size?: 'sm' | 'lg';
   variant?: 'compact' | 'hero' | 'splash';
   effectsEnabled?: boolean;
   hoverBoost?: boolean;
+  showWordmark?: boolean;
   onLogoClick?: () => void;
   clickTitle?: string;
   className?: string;
 }
 
-const CUSTOM_LOGO_STORAGE_KEY = 'maestro_custom_logo_dataurl';
-const PRIMARY_MAESTRO_ASSET = '/assets/maestro-emblem.png';
-const SECONDARY_MAESTRO_ASSET = '/assets/aistudio/image_73d538cd.png';
-const TERTIARY_MAESTRO_ASSET = '/assets/aistudio/image_2d8d0f57.png';
-
-const HERO_STARS: Array<{
-  top: string;
-  left: string;
-  size: number;
-  dur: string;
-  delay: string;
-}> = [
-  { top: '16%', left: '7%', size: 1.5, dur: '3.2s', delay: '0s' },
-  { top: '78%', left: '12%', size: 1, dur: '4.1s', delay: '0.9s' },
-  { top: '22%', left: '34%', size: 1.5, dur: '3.6s', delay: '1.6s' },
-  { top: '14%', left: '62%', size: 1, dur: '4.5s', delay: '0.4s' },
-  { top: '82%', left: '76%', size: 1.5, dur: '3.8s', delay: '2.1s' },
-  { top: '24%', left: '93%', size: 2, dur: '4.2s', delay: '1.1s' },
-];
-
-const COMPACT_STARS: Array<{
-  top: string;
-  left: string;
-  size: number;
-  dur: string;
-  delay: string;
-}> = [
-  { top: '18%', left: '8%', size: 1, dur: '3.6s', delay: '0s' },
-  { top: '76%', left: '22%', size: 1.2, dur: '4.4s', delay: '1.2s' },
-  { top: '20%', left: '88%', size: 1, dur: '3.9s', delay: '0.6s' },
-];
-
-type FallbackStage = 'custom' | 'primary' | 'secondary' | 'tertiary' | 'svg';
-
-/**
- * Logo officiel MAESTRO OS :
- * - Emblème purifié & centré (/assets/maestro-emblem.png) sans aucun artefact textuel ("M"),
- *   isolé dans un cercle aux bords fondus (masque radial + mix-blend-mode: lighten).
- * - Fallbacks en cascade puis emblème géométrique minimaliste anneau + baguette.
- * - Effet Galaxie & éclat à la pointe de la baguette contrôlés par `effectsEnabled`.
- * - Cliquable via `onLogoClick` pour revenir vers l'écran de garde sans effacer le projet.
- */
 export function MaestroLogo({
+  size,
   variant = 'compact',
   effectsEnabled = true,
   hoverBoost = false,
+  showWordmark,
   onLogoClick,
   clickTitle,
   className = '',
 }: MaestroLogoProps) {
-  const { t } = useI18n();
-  const isHero = variant === 'hero';
-  const isSplash = variant === 'splash';
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const uid = useId().replace(/:/g, '');
+  const resolvedSize: 'sm' | 'lg' =
+    size ?? (variant === 'splash' ? 'lg' : 'sm');
+  const isLarge = resolvedSize === 'lg';
+  const isHeroCard = variant === 'hero' && !isLarge;
+  const shouldShowWordmark =
+    showWordmark ?? (variant === 'compact' || variant === 'hero');
 
-  const [customSrc, setCustomSrc] = useState<string | null>(() => {
-    try {
-      const saved = localStorage.getItem(CUSTOM_LOGO_STORAGE_KEY);
-      return saved || null;
-    } catch {
-      return null;
-    }
-  });
+  const svgDim = isLarge ? 104 : isHeroCard ? 36 : 28;
+  const strokeWidth = isLarge ? 1.2 : 1.4;
 
-  const [stage, setStage] = useState<FallbackStage>(() =>
-    customSrc ? 'custom' : 'primary'
-  );
+  // Point on the unrotated Saturn ring (cx=32, cy=32, rx=25.5, ry=8.2) at theta=-0.32 rad
+  // When placed inside rotate(-24 32 32), this lands cleanly on the upper-right rim (~53.1, 19.8)
+  const flareX = 56.2;
+  const flareY = 29.42;
 
-  const activeImgSrc =
-    stage === 'custom' && customSrc
-      ? customSrc
-      : stage === 'primary'
-        ? PRIMARY_MAESTRO_ASSET
-        : stage === 'secondary'
-          ? SECONDARY_MAESTRO_ASSET
-          : stage === 'tertiary'
-            ? TERTIARY_MAESTRO_ASSET
-            : null;
-
-  function handleImageError() {
-    setStage((prev) => {
-      if (prev === 'custom') return 'primary';
-      if (prev === 'primary') return 'secondary';
-      if (prev === 'secondary') return 'tertiary';
-      return 'svg';
-    });
-  }
-
-  function handleCustomLogoUpload(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        try {
-          localStorage.setItem(CUSTOM_LOGO_STORAGE_KEY, reader.result);
-        } catch {
-          // Ignore quota error
-        }
-        setCustomSrc(reader.result);
-        setStage('custom');
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  }
-
-  const stars = isHero || isSplash ? HERO_STARS : COMPACT_STARS;
-  const interactive = Boolean(onLogoClick);
-
-  const containerSizeClass = isSplash
-    ? 'flex-col justify-center gap-4 sm:gap-5 px-4 sm:px-8 py-4 sm:py-6 rounded-full bg-transparent max-w-full'
-    : isHero
-      ? 'h-[76px] gap-4 sm:gap-6 px-6 rounded-2xl border border-white/10 bg-[#000000]'
-      : 'h-[34px] gap-2.5 px-2.5 rounded-lg bg-[#000000]';
-
-  const emblemBoxClass = isSplash
-    ? 'w-[172px] h-[172px] sm:w-[216px] sm:h-[216px]'
-    : isHero
-      ? 'w-[62px] h-[62px]'
-      : 'w-[30px] h-[30px]';
-
-  const circleMaskStyle: CSSProperties = {
-    WebkitMaskImage:
-      'radial-gradient(circle at 50% 50%, #000000 54%, rgba(0,0,0,0.72) 73%, transparent 96%)',
-    maskImage:
-      'radial-gradient(circle at 50% 50%, #000000 54%, rgba(0,0,0,0.72) 73%, transparent 96%)',
-  };
-
-  const imgObjectStyle: CSSProperties =
-    stage === 'secondary'
-      ? {
-          mixBlendMode: 'lighten',
-          objectFit: 'cover',
-          objectPosition: '18% center',
-          transform: 'scale(1.18)',
-        }
-      : {
-          mixBlendMode: 'lighten',
-          objectFit: 'contain',
-          objectPosition: 'center center',
-        };
-
-  return (
+  const emblemSvg = (
     <div
-      role={interactive ? 'button' : undefined}
-      tabIndex={interactive ? 0 : undefined}
-      title={clickTitle}
-      aria-label={clickTitle || 'MAESTRO OS'}
-      onClick={onLogoClick}
-      onKeyDown={
-        interactive
-          ? (ev) => {
-              if (ev.key === 'Enter' || ev.key === ' ') {
-                ev.preventDefault();
-                onLogoClick?.();
-              }
-            }
-          : undefined
-      }
-      className={`relative overflow-visible inline-flex items-center select-none ${containerSizeClass} ${
-        interactive ? 'cursor-pointer transition-transform duration-300' : ''
-      } ${className}`}
+      className={`relative shrink-0 inline-flex items-center justify-center ${
+        isLarge ? 'w-[104px] h-[104px]' : isHeroCard ? 'w-9 h-9' : 'w-7 h-7'
+      }`}
     >
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleCustomLogoUpload}
-      />
-
-      {/* Micro-étoiles minimalistes (désactivées en mode Simple & Épuré) */}
-      {effectsEnabled &&
-        !isSplash &&
-        stars.map((star, idx) => {
-          const starStyle: CSSProperties = {
-            top: star.top,
-            left: star.left,
-            width: `${star.size}px`,
-            height: `${star.size}px`,
-            ['--twinkle-dur' as string]: star.dur,
-            ['--twinkle-delay' as string]: star.delay,
-          };
-          return (
-            <span
-              key={idx}
-              aria-hidden="true"
-              style={starStyle}
-              className="maestro-logo-star absolute rounded-full pointer-events-none z-0"
-            />
-          );
-        })}
-
-      {/* Balayage lumineux diagonal discret */}
-      {effectsEnabled && !isSplash && (
+      {/* Subtle stellar silver-platinum aura behind large eclipse */}
+      {isLarge && effectsEnabled && (
         <span
           aria-hidden="true"
-          className="maestro-logo-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 z-20 mix-blend-screen"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(255,255,255,0.20) 0%, rgba(199,210,230,0.10) 42%, transparent 72%)',
+          }}
+          className={`pointer-events-none absolute -inset-7 rounded-full blur-xl transition-transform duration-500 ${
+            hoverBoost ? 'scale-115 opacity-95' : 'maestro-logo-rim opacity-80'
+          }`}
         />
       )}
 
-      {/* Emblème circulaire isolé aux bords fondus + halo argenté + liseré orbital */}
-      <div
-        className={`relative z-10 flex items-center justify-center shrink-0 ${emblemBoxClass}`}
+      <svg
+        viewBox="0 0 64 64"
+        width={svgDim}
+        height={svgDim}
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        className="relative z-10 overflow-visible"
       >
-        {effectsEnabled && (
-          <>
-            <span
-              aria-hidden="true"
-              style={
-                isSplash
-                  ? {
-                      background:
-                        'radial-gradient(circle at center, rgba(255,255,255,0.28) 0%, rgba(228,228,231,0.12) 48%, transparent 74%)',
-                      opacity: hoverBoost ? 1 : 0.72,
-                      transform: hoverBoost ? 'scale(1.16)' : 'scale(1)',
-                      transition: 'opacity 320ms ease, transform 320ms ease',
-                    }
-                  : undefined
-              }
-              className={`pointer-events-none absolute rounded-full ${
-                isSplash
-                  ? 'w-[240px] h-[240px] sm:w-[280px] sm:h-[280px]'
-                  : isHero
-                    ? 'maestro-logo-rim w-[64px] h-[64px]'
-                    : 'maestro-logo-rim w-[32px] h-[32px]'
-              }`}
-            />
-            {/* Liseré circulaire lumineux argenté entourant le Maestro */}
-            <span
-              aria-hidden="true"
-              style={{
-                borderColor: isSplash
-                  ? hoverBoost
-                    ? 'rgba(244,244,245,0.42)'
-                    : 'rgba(228,228,231,0.22)'
-                  : undefined,
-                boxShadow: isSplash && hoverBoost
-                  ? '0 0 24px rgba(255,255,255,0.25), inset 0 0 18px rgba(255,255,255,0.08)'
-                  : undefined,
-                transition: 'border-color 300ms ease, box-shadow 300ms ease',
-              }}
-              className={`pointer-events-none absolute rounded-full border ${
-                isSplash
-                  ? 'w-[172px] h-[172px] sm:w-[214px] sm:h-[214px]'
-                  : isHero
-                    ? 'w-[58px] h-[58px] border-white/15'
-                    : 'w-[28px] h-[28px] border-white/15'
-              }`}
-            />
-            {!isSplash && (
-              <span
-                aria-hidden="true"
-                style={{ transform: 'rotate(-16deg)' }}
-                className={`maestro-logo-orbit pointer-events-none absolute rounded-full ${
-                  isHero ? 'w-[68px] h-[24px]' : 'w-[34px] h-[13px]'
-                }`}
-              />
-            )}
-          </>
-        )}
+        <defs>
+          <radialGradient id={`eclipseCore_${uid}`} cx="42%" cy="38%" r="65%">
+            <stop offset="0%" stopColor="#0A0E1B" />
+            <stop offset="68%" stopColor="#03050B" />
+            <stop offset="100%" stopColor="#020307" />
+          </radialGradient>
+          <radialGradient id={`eclipseCorona_${uid}`} cx="50%" cy="50%" r="50%">
+            <stop offset="48%" stopColor="#FFFFFF" stopOpacity="0.32" />
+            <stop offset="72%" stopColor="#C7D2E6" stopOpacity="0.10" />
+            <stop offset="100%" stopColor="#020307" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id={`starFlareHalo_${uid}`} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+            <stop offset="35%" stopColor="#C7D2E6" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="#C7D2E6" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient
+            id={`ringFrontGrad_${uid}`}
+            x1="6"
+            y1="32"
+            x2="58"
+            y2="32"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#C7D2E6" stopOpacity="0.55" />
+            <stop offset="45%" stopColor="#FFFFFF" stopOpacity="0.96" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.92" />
+          </linearGradient>
+          <filter
+            id={`eclipseGlow_${uid}`}
+            x="-60%"
+            y="-60%"
+            width="220%"
+            height="220%"
+          >
+            <feGaussianBlur stdDeviation="1.45" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
 
-        {/* Éclat stellaire à l'extrémité exacte de la baguette pointant vers les étoiles */}
-        {isSplash && effectsEnabled && (
-          <span
-            aria-hidden="true"
-            style={{
-              boxShadow: hoverBoost
-                ? '0 0 20px 5px rgba(255,255,255,0.98), 0 0 42px 10px rgba(228,228,231,0.62)'
-                : '0 0 9px 2px rgba(255,255,255,0.72)',
-              transform: hoverBoost ? 'scale(1.55)' : 'scale(1)',
-            }}
-            className="pointer-events-none absolute top-[41.5%] right-[12%] z-20 w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white transition-all duration-300"
-          />
-        )}
+        {/* Soft outer corona around central eclipse core */}
+        <circle
+          cx="32"
+          cy="32"
+          r={isLarge ? 20 : 18}
+          fill={`url(#eclipseCorona_${uid})`}
+        />
 
-        {activeImgSrc === null ? (
-          /* Fallback géométrique minimaliste (anneau orbital argenté + baguette lumineuse diagonale) */
-          <span
-            role="button"
-            tabIndex={0}
-            title={t('logo.uploadFallback')}
-            onClick={(ev) => {
-              ev.stopPropagation();
-              if (onLogoClick) {
-                onLogoClick();
-              } else {
-                fileInputRef.current?.click();
-              }
-            }}
-            onKeyDown={(ev) => {
-              if (ev.key === 'Enter' || ev.key === ' ') {
-                ev.stopPropagation();
-                if (onLogoClick) {
-                  onLogoClick();
-                } else {
-                  fileInputRef.current?.click();
+        {/* Back arc of inclined Saturn orbital ring (occluded by central eclipse core) */}
+        <g transform="rotate(-24 32 32)">
+          <g
+            className={isLarge && effectsEnabled ? 'maestro-eclipse-ring' : undefined}
+            style={{ transformOrigin: '32px 32px' }}
+          >
+            <path
+              d="M 6.5 32 A 25.5 8.2 0 0 1 57.5 32"
+              stroke="rgba(255, 255, 255, 0.36)"
+              strokeWidth={strokeWidth}
+              strokeLinecap="round"
+            />
+          </g>
+        </g>
+
+        {/* Central Eclipse Core / Galactic Black Hole */}
+        <circle
+          cx="32"
+          cy="32"
+          r="11.2"
+          fill={`url(#eclipseCore_${uid})`}
+          stroke="rgba(255, 255, 255, 0.90)"
+          strokeWidth={strokeWidth}
+          filter={effectsEnabled ? `url(#eclipseGlow_${uid})` : undefined}
+        />
+
+        {/* Subtle inner platinum crescent reflection on upper-right rim */}
+        <path
+          d="M 27.2 22.1 A 11.2 11.2 0 0 1 42.1 27.4"
+          stroke="#FFFFFF"
+          strokeOpacity="0.88"
+          strokeWidth={isLarge ? 1.5 : 1.7}
+          strokeLinecap="round"
+        />
+
+        {/* Front arc of inclined Saturn orbital ring + 4-branch star flare on upper-right edge */}
+        <g transform="rotate(-24 32 32)">
+          <g
+            className={isLarge && effectsEnabled ? 'maestro-eclipse-ring' : undefined}
+            style={{ transformOrigin: '32px 32px' }}
+          >
+            <path
+              d="M 57.5 32 A 25.5 8.2 0 0 1 6.5 32"
+              stroke={`url(#ringFrontGrad_${uid})`}
+              strokeWidth={strokeWidth}
+              strokeLinecap="round"
+              filter={effectsEnabled ? `url(#eclipseGlow_${uid})` : undefined}
+            />
+
+            {/* Bright 4-branch star flare anchored on the upper-right edge of the orbital ring */}
+            <g transform={`translate(${flareX} ${flareY}) rotate(24)`}>
+              <g
+                className={
+                  effectsEnabled ? 'maestro-constellation-star' : undefined
                 }
-              }
-            }}
-            className={`relative z-10 inline-flex items-center justify-center shrink-0 cursor-pointer rounded-full hover:bg-white/[0.06] transition-colors ${
-              isSplash
-                ? 'w-[128px] h-[128px]'
-                : isHero
-                  ? 'w-[54px] h-[54px]'
-                  : 'w-[28px] h-[28px]'
-            }`}
-          >
-            <svg
-              viewBox="0 0 28 28"
-              aria-hidden="true"
-              className={
-                isSplash
-                  ? 'w-[86px] h-[86px] overflow-visible'
-                  : 'w-[28px] h-[28px] overflow-visible'
-              }
-            >
-              <circle
-                cx="14"
-                cy="14"
-                r="9.5"
-                fill="none"
-                stroke="#E4E4E7"
-                strokeOpacity="0.65"
-                strokeWidth="1.1"
-              />
-              <line
-                x1="5.5"
-                y1="22.5"
-                x2="23.5"
-                y2="4.5"
-                stroke="#FFFFFF"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-              <circle cx="23.5" cy="4.5" r="2.2" fill="#FFFFFF" />
-            </svg>
-          </span>
-        ) : (
-          /* Cercle transparent aux bords fondus sans cadre carré brut */
-          <div
-            style={circleMaskStyle}
-            className={`relative z-10 overflow-hidden rounded-full shrink-0 ${
-              isSplash
-                ? 'w-[172px] h-[172px] sm:w-[214px] sm:h-[214px]'
-                : isHero
-                  ? 'w-[58px] h-[58px]'
-                  : 'w-[28px] h-[28px]'
-            }`}
-          >
-            <img
-              src={activeImgSrc}
-              alt="MAESTRO OS"
-              onError={handleImageError}
-              style={imgObjectStyle}
-              className="w-full h-full block pointer-events-none"
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Typographie CSS haute précision en majuscules espacées blanc pur */}
-      <span
-        style={{
-          fontFamily: "'Plus Jakarta Sans', 'DM Sans', sans-serif",
-          fontWeight: 300,
-          letterSpacing: isSplash ? '0.46em' : '0.35em',
-          wordSpacing: isSplash ? '0.55em' : undefined,
-        }}
-        className={`relative z-10 uppercase text-[#FFFFFF] whitespace-nowrap leading-none ${
-          isSplash
-            ? 'text-lg sm:text-2xl md:text-3xl text-center pl-[0.46em]'
-            : isHero
-              ? 'text-xl sm:text-3xl pl-[0.15em]'
-              : 'text-[11px] sm:text-xs pl-[0.1em]'
-        }`}
-      >
-        MAESTRO OS
-      </span>
+                style={{
+                  transformOrigin: '0px 0px',
+                  animationDuration: hoverBoost ? '1.5s' : '2.8s',
+                }}
+              >
+                <circle
+                  cx="0"
+                  cy="0"
+                  r={isLarge ? 7.4 : 6.2}
+                  fill={`url(#starFlareHalo_${uid})`}
+                />
+                {/* Crisp 4-point tapered diamond star rays */}
+                <path
+                  d="M 0 -6.8 L 0.95 -0.95 L 6.8 0 L 0.95 0.95 L 0 6.8 L -0.95 0.95 L -6.8 0 L -0.95 -0.95 Z"
+                  fill="#FFFFFF"
+                  filter={effectsEnabled ? `url(#eclipseGlow_${uid})` : undefined}
+                />
+                <circle cx="0" cy="0" r={isLarge ? 1.55 : 1.75} fill="#FFFFFF" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
     </div>
   );
+
+  if (isLarge) {
+    const inner = (
+      <div className="flex flex-col items-center gap-3 select-none">
+        {emblemSvg}
+      </div>
+    );
+
+    if (onLogoClick) {
+      return (
+        <button
+          type="button"
+          onClick={onLogoClick}
+          title={clickTitle}
+          aria-label={clickTitle || 'Maestro OS'}
+          className={`group cursor-pointer bg-transparent border-0 p-2 focus:outline-none ${className}`}
+        >
+          {inner}
+        </button>
+      );
+    }
+
+    return <div className={className}>{inner}</div>;
+  }
+
+  const content = (
+    <div className="inline-flex items-center gap-2.5 select-none">
+      {emblemSvg}
+      {shouldShowWordmark && (
+        <div className="flex flex-col leading-none text-left">
+          <div className="flex items-center gap-1.5">
+            <span
+              className={`font-display font-semibold tracking-[0.18em] text-[#F5F7FF] ${
+                isHeroCard ? 'text-sm sm:text-base' : 'text-[13px]'
+              }`}
+            >
+              MAESTRO
+            </span>
+            <span className="font-mono-tabular text-[9px] font-semibold tracking-[0.14em] px-1.5 py-0.5 rounded bg-white/[0.08] border border-white/20 text-[#C7D2E6]">
+              OS
+            </span>
+          </div>
+          {isHeroCard && (
+            <span className="font-mono-tabular text-[9px] tracking-[0.22em] text-[#C7D2E6]/75 uppercase mt-1">
+              Orchestra Suite
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  if (onLogoClick) {
+    return (
+      <button
+        type="button"
+        onClick={onLogoClick}
+        title={clickTitle}
+        aria-label={clickTitle || 'Maestro OS'}
+        className={`group inline-flex items-center px-1.5 py-0.5 rounded-lg cursor-pointer transition-opacity focus:outline-none ${className}`}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={`inline-flex items-center px-1.5 py-0.5 ${className}`}>{content}</div>;
 }

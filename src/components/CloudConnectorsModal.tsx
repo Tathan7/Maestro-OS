@@ -5,13 +5,11 @@ import {
   CheckCircle2,
   ChevronDown,
   Cloud,
-  Cpu,
   Eye,
   EyeOff,
   Folder,
   FolderOpen,
   HardDrive,
-  KeyRound,
   Link2,
   Loader2,
   LogOut,
@@ -19,19 +17,25 @@ import {
   RotateCcw,
   Search,
   Server,
-  Sparkles,
-  Terminal,
   X,
   Zap,
 } from 'lucide-react';
+import {
+  MaestroCodeIcon,
+  MaestroConnectorsIcon,
+  MaestroKeyIcon,
+  MaestroSparkIcon,
+} from './MaestroIcons';
 import type { AiProviderConfig, AiProviderId } from '../types/maestro';
 import type { NormalizedDocument } from '../utils/fileExtractor';
 import {
   AI_PROVIDER_CATALOG,
   detectLocalLmStudio,
   detectLocalOllama,
+  fetchGroqModels,
   getActiveAiEngineSummary,
   getDefaultAiConfig,
+  getExpectedKeyFormat,
   getLmStudioDetectionState,
   getOllamaDetectionState,
   hasUserCloudKey,
@@ -41,7 +45,9 @@ import {
   subscribeLmStudioDetection,
   subscribeOllamaDetection,
   testActiveAiEngine,
+  validateCloudApiKey,
   type ActiveAiLiveTestResult,
+  type ApiKeyValidationResult,
   type LmStudioDetectionState,
   type OllamaDetectionState,
 } from '../utils/aiProviderConfig';
@@ -189,6 +195,13 @@ export function CloudConnectorsModal({
   const [testingLive, setTestingLive] = useState(false);
   const [liveTestResult, setLiveTestResult] = useState<ActiveAiLiveTestResult | null>(
     null
+  );
+  const [validatingCloudKey, setValidatingCloudKey] = useState(false);
+  const [cloudValidation, setCloudValidation] =
+    useState<ApiKeyValidationResult | null>(null);
+  const [loadingGroqModels, setLoadingGroqModels] = useState(false);
+  const [groqModels, setGroqModels] = useState<Array<{ id: string; label: string }>>(
+    () => AI_PROVIDER_CATALOG.groq.models
   );
 
   const driveConfig = getDriveConfigDiagnostics();
@@ -604,19 +617,78 @@ export function CloudConnectorsModal({
       setCloudApiKey(aiConfig.apiKey || '');
     }
     setCloudSavedNotice(false);
+    setCloudValidation(null);
   }
 
   function handleSaveCloudAi() {
+    const trimmedKey = cloudApiKey.trim();
+    setCloudApiKey(trimmedKey);
     const saved = saveAiConfig({
       ...aiConfig,
       provider: cloudProvider,
       model: cloudModel.trim() || AI_PROVIDER_CATALOG[cloudProvider].defaultModel,
-      apiKey: cloudApiKey,
+      apiKey: trimmedKey,
     });
     setAiConfig(saved);
     setCloudSavedNotice(true);
     setLiveTestResult(null);
     onAiConfigUpdated?.(saved);
+  }
+
+  async function handleValidateCloudKey() {
+    const trimmedKey = cloudApiKey.trim();
+    setCloudApiKey(trimmedKey);
+    setValidatingCloudKey(true);
+    setCloudValidation(null);
+    try {
+      const res = await validateCloudApiKey({
+        provider: cloudProvider,
+        apiKey: trimmedKey,
+        model: cloudModel,
+        lang,
+      });
+      setCloudValidation(res);
+      if (res.ok) {
+        const saved = saveAiConfig({
+          ...aiConfig,
+          provider: cloudProvider,
+          model: res.model,
+          apiKey: trimmedKey,
+        });
+        setAiConfig(saved);
+        setCloudSavedNotice(true);
+        onAiConfigUpdated?.(saved);
+      }
+    } finally {
+      setValidatingCloudKey(false);
+    }
+  }
+
+  async function handleLoadGroqModels() {
+    const trimmedKey = cloudApiKey.trim();
+    setCloudApiKey(trimmedKey);
+    setLoadingGroqModels(true);
+    setCloudValidation(null);
+    try {
+      const res = await fetchGroqModels(trimmedKey, lang);
+      setGroqModels(res.models);
+      if (res.ok && res.models.length > 0 && !res.models.some((m) => m.id === cloudModel)) {
+        setCloudModel(res.models[0].id);
+      }
+      if (!res.ok && res.error) {
+        setCloudValidation({
+          ok: false,
+          statusCode: res.statusCode,
+          latencyMs: 1,
+          provider: 'groq',
+          model: cloudModel,
+          headline: t('byok.failBadge'),
+          detail: res.error,
+        });
+      }
+    } finally {
+      setLoadingGroqModels(false);
+    }
   }
 
   function handleActivateLocalProvider(provider: 'ollama' | 'lmstudio', model: string) {
@@ -745,7 +817,7 @@ export function CloudConnectorsModal({
                 : 'border-transparent text-zinc-400 hover:text-white'
             }`}
           >
-            <Cpu className="w-3.5 h-3.5 text-emerald-400" />
+            <MaestroConnectorsIcon size={14} className="text-emerald-400" />
             <span>{t('connectors.tabAi')}</span>
             <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] px-2 py-0.5 rounded bg-white/10 text-zinc-200">
               <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
@@ -1123,7 +1195,7 @@ export function CloudConnectorsModal({
                                 {isFolder ? (
                                   <Folder className="w-4 h-4 text-amber-400 shrink-0" />
                                 ) : (
-                                  <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                  <MaestroSparkIcon size={14} className="text-sky-400 shrink-0" />
                                 )}
                                 <button
                                   type="button"
@@ -1562,7 +1634,7 @@ export function CloudConnectorsModal({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <KeyRound className="w-4 h-4 text-sky-400" />
+                      <MaestroKeyIcon size={16} className="text-sky-400" />
                       <h3 className="text-sm font-semibold text-white">
                         {t('aiHub.card2Title')}
                       </h3>
@@ -1615,15 +1687,17 @@ export function CloudConnectorsModal({
                         type={showKey ? 'text' : 'password'}
                         value={cloudApiKey}
                         onChange={(e) => {
-                          setCloudApiKey(e.target.value);
+                          setCloudApiKey(e.target.value.trim());
                           setCloudSavedNotice(false);
+                          setCloudValidation(null);
                         }}
-                        placeholder={t('connectors.apiKeyPh')}
+                        placeholder={`${t('connectors.apiKeyPh')} (${getExpectedKeyFormat(cloudProvider)})`}
                         autoComplete="off"
                         className="w-full bg-black/55 border border-white/15 rounded-xl pl-3.5 pr-10 py-2.5 font-mono-tabular text-xs text-white placeholder:text-zinc-500 outline-none focus:border-sky-400"
                       />
                       <button
                         type="button"
+                        aria-label={showKey ? t('byok.hideKey') : t('byok.showKey')}
                         onClick={() => setShowKey((s) => !s)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
                       >
@@ -1637,42 +1711,86 @@ export function CloudConnectorsModal({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                      {t('connectors.modelLabel')}
-                    </label>
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <label className="block text-xs font-medium text-zinc-300">
+                        {t('connectors.modelLabel')}
+                      </label>
+                      {cloudProvider === 'groq' && (
+                        <button
+                          type="button"
+                          disabled={loadingGroqModels || !cloudApiKey.trim()}
+                          onClick={() => void handleLoadGroqModels()}
+                          className="inline-flex items-center gap-1 text-[10px] font-mono-tabular text-sky-300 hover:text-sky-200 disabled:opacity-40 cursor-pointer"
+                        >
+                          <RefreshCw className={`w-3 h-3 ${loadingGroqModels ? 'animate-spin' : ''}`} />
+                          <span>{t('byok.loadGroqModels')}</span>
+                        </button>
+                      )}
+                    </div>
                     <select
                       value={
-                        activeCloudCatalog.models.some((m) => m.id === cloudModel)
+                        (cloudProvider === 'groq' ? groqModels : activeCloudCatalog.models).some(
+                          (m) => m.id === cloudModel
+                        )
                           ? cloudModel
                           : activeCloudCatalog.defaultModel
                       }
                       onChange={(e) => {
                         setCloudModel(e.target.value);
                         setCloudSavedNotice(false);
+                        setCloudValidation(null);
                       }}
                       className="w-full bg-black/55 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none focus:border-sky-400"
                     >
-                      {activeCloudCatalog.models.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.label}
-                        </option>
-                      ))}
+                      {(cloudProvider === 'groq' ? groqModels : activeCloudCatalog.models).map(
+                        (m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.label}
+                          </option>
+                        )
+                      )}
                     </select>
                   </div>
                 </div>
+
+                {cloudValidation && (
+                  <div
+                    className={`rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${
+                      cloudValidation.ok
+                        ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-100'
+                        : 'border-rose-500/40 bg-rose-500/12 text-rose-100'
+                    }`}
+                  >
+                    <span className="font-semibold">{cloudValidation.headline}</span>
+                    <span className="text-[11px] opacity-90">{cloudValidation.detail}</span>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <p className="text-[11px] text-zinc-500">
                     {t('connectors.keyStorageHint')}
                   </p>
 
-                  <div className="flex items-center gap-3">
-                    {cloudSavedNotice && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {cloudSavedNotice && !cloudValidation && (
                       <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{t('connectors.aiSaved')}</span>
                       </span>
                     )}
+                    <button
+                      type="button"
+                      disabled={!cloudApiKey.trim() || validatingCloudKey}
+                      onClick={() => void handleValidateCloudKey()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-white/20 bg-white/[0.06] hover:bg-white/12 text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                    >
+                      {validatingCloudKey ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Zap className="w-3.5 h-3.5 text-emerald-300" />
+                      )}
+                      <span>{t('byok.testValidateBtn')}</span>
+                    </button>
                     <button
                       type="button"
                       disabled={!cloudApiKey.trim()}
@@ -1772,7 +1890,7 @@ export function CloudConnectorsModal({
                           }}
                           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs border border-white/15 bg-white/[0.04] hover:bg-white/10 text-zinc-300 cursor-pointer"
                         >
-                          <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+                          <MaestroCodeIcon size={14} className="text-emerald-400" />
                           <span>{t('console.openBtn')}</span>
                         </button>
                       ) : (

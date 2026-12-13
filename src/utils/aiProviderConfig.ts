@@ -106,14 +106,14 @@ export const AI_PROVIDER_CATALOG: Record<AiProviderId, AiProviderCatalogEntry> =
   groq: {
     id: 'groq',
     group: 'cloud',
-    label: 'Groq LPU (Llama / Mixtral)',
+    label: 'Groq LPU',
     shortLabel: 'Groq',
     badge: 'GROQ',
-    defaultModel: 'llama-3.3-70b-versatile',
+    defaultModel: 'openai/gpt-oss-120b',
     models: [
-      { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B Versatile' },
-      { id: 'mixtral-8x7b-32768', label: 'Mixtral 8x7B 32K' },
-      { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B Instant' },
+      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (Recommandé)' },
+      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B (Ultra-rapide)' },
+      { id: 'qwen/qwen3.8-27b', label: 'Qwen 3.8 27B' },
     ],
     requiresKey: true,
   },
@@ -1535,6 +1535,34 @@ export async function runSmartAI(
           model: json.model || cfg.model,
         };
       }
+      // Direct Groq browser fallback if backend proxy is unavailable or bypassed in standalone builds
+      if (cfg.provider === 'groq') {
+        const cleanKey = sanitizeApiKey(cfg.apiKey);
+        if (cleanKey) {
+          const text = await callOpenAiCompatibleChat(
+            GROQ_CHAT_COMPLETIONS_URL,
+            messages,
+            {
+              model: cfg.model || AI_PROVIDER_CATALOG.groq.defaultModel,
+              apiKey: cleanKey,
+              temperature: temp,
+              onChunk: options?.onChunk,
+              signal: options?.signal,
+            }
+          );
+          finishAiLog(logId, {
+            status: 'success',
+            rawOutput: text,
+            durationMs: Math.round(performance.now() - startedAt),
+          });
+          return {
+            text,
+            tier: 'cloud',
+            providerLabel: `GROQ (${cfg.model})`,
+            model: cfg.model,
+          };
+        }
+      }
       finishAiLog(logId, {
         status: 'fallback',
         durationMs: Math.round(performance.now() - startedAt),
@@ -1542,6 +1570,37 @@ export async function runSmartAI(
         executionPath: 'autonomous-local',
       });
     } catch (err) {
+      if (cfg.provider === 'groq') {
+        try {
+          const cleanKey = sanitizeApiKey(cfg.apiKey);
+          if (cleanKey) {
+            const text = await callOpenAiCompatibleChat(
+              GROQ_CHAT_COMPLETIONS_URL,
+              messages,
+              {
+                model: cfg.model || AI_PROVIDER_CATALOG.groq.defaultModel,
+                apiKey: cleanKey,
+                temperature: temp,
+                onChunk: options?.onChunk,
+                signal: options?.signal,
+              }
+            );
+            finishAiLog(logId, {
+              status: 'success',
+              rawOutput: text,
+              durationMs: Math.round(performance.now() - startedAt),
+            });
+            return {
+              text,
+              tier: 'cloud',
+              providerLabel: `GROQ (${cfg.model})`,
+              model: cfg.model,
+            };
+          }
+        } catch {
+          // Fall through to local cascade
+        }
+      }
       finishAiLog(logId, {
         status: 'fallback',
         durationMs: Math.round(performance.now() - startedAt),
@@ -2000,3 +2059,350 @@ export async function streamBrowserOllamaChat(
     throw err;
   }
 }
+
+/* ========================================================================== */
+/* VALIDATION RÉELLE DES CLÉS API (max_tokens: 5) & MODÈLES GROQ DYNAMIQUES    */
+/* ========================================================================== */
+export const GROQ_CHAT_COMPLETIONS_URL =
+  'https://api.groq.com/openai/v1/chat/completions';
+export const GROQ_MODELS_URL = 'https://api.groq.com/openai/v1/models';
+
+export interface ApiKeyValidationResult {
+  ok: boolean;
+  statusCode: number;
+  latencyMs: number;
+  provider: AiProviderId;
+  model: string;
+  headline: string;
+  detail: string;
+}
+
+export interface GroqModelsFetchResult {
+  ok: boolean;
+  statusCode: number;
+  models: Array<{ id: string; label: string }>;
+  error?: string;
+}
+
+export function getExpectedKeyFormat(provider: AiProviderId): string {
+  switch (provider) {
+    case 'groq':
+      return 'gsk_...';
+    case 'gemini':
+      return 'AIza...';
+    case 'openai':
+      return 'sk-...';
+    case 'anthropic':
+      return 'sk-ant-...';
+    case 'deepseek':
+      return 'sk-...';
+    case 'openrouter':
+      return 'sk-or-...';
+    case 'custom':
+      return 'nvapi-... / sk-...';
+    default:
+      return 'gsk_... / AIza... / nvapi-... / sk-...';
+  }
+}
+
+export function formatFriendlyApiError(
+  statusCode: number,
+  provider: AiProviderId,
+  lang: LangCode,
+  rawMsg?: string
+): string {
+  const expectedFmt = getExpectedKeyFormat(provider);
+  const lower = (rawMsg || '').toLowerCase();
+
+  if (statusCode === 401 || statusCode === 403 || lower.includes('401') || lower.includes('403') || lower.includes('invalid') || lower.includes('unauthorized')) {
+    if (lang === 'en') {
+      return `HTTP ${statusCode || 401} — Rejected API key. Check the expected format (${expectedFmt}).`;
+    }
+    if (lang === 'zh') {
+      return `HTTP ${statusCode || 401} — API 密钥无效或被拒绝。请检查格式 (${expectedFmt})。`;
+    }
+    return `HTTP ${statusCode || 401} — Clé refusée ou invalide. Format attendu : ${expectedFmt}.`;
+  }
+  if (statusCode === 404 || lower.includes('404') || lower.includes('model_not_found') || lower.includes('decommissioned')) {
+    if (lang === 'en') {
+      return `HTTP ${statusCode || 404} — Model unavailable or retired. Select an active model and retry.`;
+    }
+    if (lang === 'zh') {
+      return `HTTP ${statusCode || 404} — 所选模型不可用或已下线，请切换其他可用模型。`;
+    }
+    return `HTTP ${statusCode || 404} — Modèle indisponible ou expiré sur ce compte. Chargez ou changez de modèle.`;
+  }
+  if (statusCode === 429 || lower.includes('429') || lower.includes('rate') || lower.includes('quota')) {
+    if (lang === 'en') {
+      return `HTTP 429 — Quota or rate limit reached. Wait a moment or verify billing.`;
+    }
+    if (lang === 'zh') {
+      return `HTTP 429 — 已达到速率限制或配额上限，请稍后再试。`;
+    }
+    return `HTTP 429 — Limite de requêtes ou quota atteint sur ce compte.`;
+  }
+  if (statusCode === 0 || lower.includes('network') || lower.includes('failed to fetch')) {
+    if (lang === 'en') {
+      return `Network unreachable — verify your internet connection (expected key: ${expectedFmt}).`;
+    }
+    if (lang === 'zh') {
+      return `网络连接失败 — 请检查网络状态（密钥格式：${expectedFmt}）。`;
+    }
+    return `Réseau inaccessible — vérifiez votre connexion (format attendu : ${expectedFmt}).`;
+  }
+  if (lang === 'en') {
+    return `HTTP ${statusCode || 400} — Connection check failed (expected format: ${expectedFmt}).`;
+  }
+  if (lang === 'zh') {
+    return `HTTP ${statusCode || 400} — 连接校验失败（期望格式：${expectedFmt}）。`;
+  }
+  return `HTTP ${statusCode || 400} — Échec de validation (format attendu : ${expectedFmt}).`;
+}
+
+export async function fetchGroqModels(
+  rawApiKey: string,
+  lang: LangCode = 'fr'
+): Promise<GroqModelsFetchResult> {
+  const cleanKey = sanitizeApiKey(rawApiKey);
+  if (!cleanKey) {
+    return {
+      ok: false,
+      statusCode: 401,
+      models: AI_PROVIDER_CATALOG.groq.models,
+      error: formatFriendlyApiError(401, 'groq', lang),
+    };
+  }
+  try {
+    const resp = await fetch(GROQ_MODELS_URL, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${cleanKey}`,
+      },
+    });
+    if (!resp.ok) {
+      return {
+        ok: false,
+        statusCode: resp.status,
+        models: AI_PROVIDER_CATALOG.groq.models,
+        error: formatFriendlyApiError(resp.status, 'groq', lang),
+      };
+    }
+    const payload = (await resp.json().catch(() => null)) as {
+      data?: Array<{ id?: string; active?: boolean }>;
+    } | null;
+
+    const rawIds = (payload?.data || [])
+      .filter((m) => m && typeof m.id === 'string' && m.active !== false)
+      .map((m) => m.id!.trim())
+      .filter((id) => !/whisper|tts|playai|guard/i.test(id));
+
+    const priorityIds = [
+      'openai/gpt-oss-120b',
+      'openai/gpt-oss-20b',
+      'qwen/qwen3.8-27b',
+    ];
+    const uniqueIds = Array.from(new Set([...priorityIds.filter((id) => rawIds.includes(id) || id === 'openai/gpt-oss-120b'), ...rawIds]));
+    const formatted = uniqueIds.map((id) => {
+      const preset = AI_PROVIDER_CATALOG.groq.models.find((p) => p.id === id);
+      return {
+        id,
+        label: preset ? preset.label : id,
+      };
+    });
+    return {
+      ok: true,
+      statusCode: resp.status,
+      models: formatted.length > 0 ? formatted : AI_PROVIDER_CATALOG.groq.models,
+    };
+  } catch {
+    return {
+      ok: false,
+      statusCode: 0,
+      models: AI_PROVIDER_CATALOG.groq.models,
+      error: formatFriendlyApiError(0, 'groq', lang),
+    };
+  }
+}
+
+export async function validateCloudApiKey(params: {
+  provider: AiProviderId;
+  apiKey: string;
+  model?: string;
+  lang?: LangCode;
+}): Promise<ApiKeyValidationResult> {
+  const lang = params.lang || 'fr';
+  const cleanKey = sanitizeApiKey(params.apiKey);
+  const cat = AI_PROVIDER_CATALOG[params.provider] || AI_PROVIDER_CATALOG.groq;
+  const model = (params.model || cat.defaultModel).trim();
+  const startedAt = performance.now();
+
+  if (!cleanKey) {
+    return {
+      ok: false,
+      statusCode: 401,
+      latencyMs: 1,
+      provider: params.provider,
+      model,
+      headline:
+        lang === 'en'
+          ? 'Connection failed'
+          : lang === 'zh'
+            ? '连接失败'
+            : 'Échec de connexion',
+      detail: formatFriendlyApiError(401, params.provider, lang),
+    };
+  }
+
+  // Direct Groq endpoint test (max_tokens: 5)
+  if (params.provider === 'groq') {
+    try {
+      const resp = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${cleanKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [{ role: 'user', content: 'Ping' }],
+          max_tokens: 5,
+          temperature: 0,
+        }),
+      });
+      const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+      if (resp.ok) {
+        return {
+          ok: true,
+          statusCode: resp.status,
+          latencyMs,
+          provider: 'groq',
+          model,
+          headline:
+            lang === 'en'
+              ? 'Valid & connected key'
+              : lang === 'zh'
+                ? '密钥有效并已连接'
+                : 'Clé valide et connectée',
+          detail: `Groq · ${model} (${latencyMs} ms)`,
+        };
+      }
+      return {
+        ok: false,
+        statusCode: resp.status,
+        latencyMs,
+        provider: 'groq',
+        model,
+        headline:
+          lang === 'en'
+            ? 'Connection failed'
+            : lang === 'zh'
+              ? '连接失败'
+              : 'Échec de connexion',
+        detail: formatFriendlyApiError(resp.status, 'groq', lang),
+      };
+    } catch {
+      const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+      return {
+        ok: false,
+        statusCode: 0,
+        latencyMs,
+        provider: 'groq',
+        model,
+        headline:
+          lang === 'en'
+            ? 'Connection failed'
+            : lang === 'zh'
+              ? '连接失败'
+              : 'Échec de connexion',
+        detail: formatFriendlyApiError(0, 'groq', lang),
+      };
+    }
+  }
+
+  // Server proxy /api/ai/test-connection (with maxTokens: 5) for other cloud providers
+  try {
+    const resp = await fetch('/api/ai/test-connection', {
+      method: 'POST',
+      headers: buildAiRequestHeaders({
+        provider: params.provider,
+        model,
+        apiKey: cleanKey,
+        temperature: 0.2,
+      }),
+    });
+    const body = (await resp.json().catch(() => null)) as {
+      ok?: boolean;
+      statusCode?: number;
+      latencyMs?: number;
+      model?: string;
+      reason?: string;
+      error?: string;
+    } | null;
+    const latencyMs =
+      body?.latencyMs ?? Math.max(1, Math.round(performance.now() - startedAt));
+
+    if (resp.ok && body?.ok) {
+      return {
+        ok: true,
+        statusCode: 200,
+        latencyMs,
+        provider: params.provider,
+        model: body.model || model,
+        headline:
+          lang === 'en'
+            ? 'Valid & connected key'
+            : lang === 'zh'
+              ? '密钥有效并已连接'
+              : 'Clé valide et connectée',
+        detail: `${cat.shortLabel} · ${body.model || model} (${latencyMs} ms)`,
+      };
+    }
+
+    const inferredStatus =
+      body?.statusCode ||
+      (body?.reason === 'AUTH_INVALID'
+        ? 401
+        : body?.reason === 'QUOTA_EXCEEDED'
+          ? 429
+          : resp.ok
+            ? 401
+            : resp.status);
+
+    return {
+      ok: false,
+      statusCode: inferredStatus,
+      latencyMs,
+      provider: params.provider,
+      model,
+      headline:
+        lang === 'en'
+          ? 'Connection failed'
+          : lang === 'zh'
+            ? '连接失败'
+            : 'Échec de connexion',
+      detail: formatFriendlyApiError(
+        inferredStatus,
+        params.provider,
+        lang,
+        body?.error
+      ),
+    };
+  } catch {
+    const latencyMs = Math.max(1, Math.round(performance.now() - startedAt));
+    return {
+      ok: false,
+      statusCode: 0,
+      latencyMs,
+      provider: params.provider,
+      model,
+      headline:
+        lang === 'en'
+          ? 'Connection failed'
+          : lang === 'zh'
+            ? '连接失败'
+            : 'Échec de connexion',
+      detail: formatFriendlyApiError(0, params.provider, lang),
+    };
+  }
+}
+

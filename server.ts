@@ -82,7 +82,7 @@ interface ResolvedAiProvider {
 
 const DEFAULT_PROVIDER_MODELS: Record<ServerAiProvider, string> = {
   gemini: 'gemini-4-hydrogen',
-  groq: 'llama-3.3-70b-versatile',
+  groq: 'openai/gpt-oss-120b',
   openai: 'gpt-4o-mini',
   anthropic: 'claude-3-7-sonnet-latest',
   deepseek: 'deepseek-chat',
@@ -303,6 +303,7 @@ async function streamChatWithProvider(
     systemInstruction: string;
     history: Array<{ role: 'user' | 'assistant'; text: string }>;
     message: string;
+    maxTokens?: number;
     onChunk: (chunk: string) => void;
   }
 ): Promise<number> {
@@ -317,6 +318,7 @@ async function streamChatWithProvider(
       config: {
         systemInstruction: opts.systemInstruction,
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        ...(opts.maxTokens ? { maxOutputTokens: opts.maxTokens } : {}),
       },
     });
     const stream = await chat.sendMessageStream({ message: opts.message });
@@ -341,7 +343,7 @@ async function streamChatWithProvider(
       },
       body: JSON.stringify({
         model: spec.model,
-        max_tokens: 4096,
+        max_tokens: opts.maxTokens ?? 4096,
         stream: true,
         system: opts.systemInstruction,
         messages: [
@@ -413,6 +415,7 @@ async function streamChatWithProvider(
     body: JSON.stringify({
       model: spec.model,
       stream: true,
+      ...(opts.maxTokens ? { max_tokens: opts.maxTokens } : {}),
       messages: [
         { role: 'system', content: opts.systemInstruction },
         ...opts.history.map((m) => ({
@@ -842,15 +845,17 @@ async function startServer() {
     try {
       let reply = '';
       await streamChatWithProvider(spec, {
-        systemInstruction: 'Respond concisely with OK.',
+        systemInstruction: 'Reply OK.',
         history: [],
-        message: 'Ping — reply OK',
+        message: 'Ping',
+        maxTokens: 5,
         onChunk: (chunk) => {
           reply += chunk;
         },
       });
       res.json({
         ok: true,
+        statusCode: 200,
         provider: spec.provider,
         model: spec.model,
         latencyMs: Math.max(1, Date.now() - startedAt),
@@ -860,6 +865,7 @@ async function startServer() {
       const classified = classifyGeminiError(err);
       res.status(200).json({
         ok: false,
+        statusCode: classified.status,
         provider: spec.provider,
         model: spec.model,
         reason: classified.errorCode,

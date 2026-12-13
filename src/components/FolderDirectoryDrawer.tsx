@@ -201,7 +201,7 @@ export function FolderDirectoryDrawer({
         onClick={() => onToggleOpen(true)}
         title={t('directory.openTooltip')}
         aria-label={t('directory.title')}
-        className="maestro-surface-card fixed left-4 top-[76px] z-25 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#131822]/94 border border-white/[0.09] text-[#E8ECF4] hover:border-[var(--theme-border)] shadow-lg cursor-pointer transition-all"
+        className="maestro-surface-card fixed left-4 top-20 z-25 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 text-[#F5F7FF] hover:border-[var(--theme-border)] shadow-lg cursor-pointer transition-all"
       >
         <FolderTree className="w-3.5 h-3.5 theme-accent-text shrink-0" />
         <span className="font-mono-tabular text-[11px] font-semibold">
@@ -277,7 +277,7 @@ export function FolderDirectoryDrawer({
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setInlineRename(null);
                   }}
-                  className="w-full min-w-0 px-2 py-0.5 rounded-md bg-[#0B0E14] border border-[var(--theme-border)] text-xs text-white outline-none"
+                  className="w-full min-w-0 px-2 py-0.5 rounded-md bg-[#020307] border border-[var(--theme-border)] text-xs text-white outline-none"
                 />
                 <button
                   type="submit"
@@ -379,7 +379,7 @@ export function FolderDirectoryDrawer({
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setInlineAddTarget(null);
               }}
-              className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-[#0B0E14] border border-white/15 text-[11px] text-white placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
+              className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-[#020307] border border-white/15 text-[11px] text-white placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
             />
             <button
               type="submit"
@@ -417,10 +417,10 @@ export function FolderDirectoryDrawer({
     <aside
       id="folder-directory-drawer"
       aria-label={t('directory.title')}
-      className="maestro-surface-card fixed left-4 top-[76px] bottom-[74px] z-30 w-[300px] sm:w-[320px] max-w-[calc(100vw-32px)] rounded-2xl bg-[#131822]/96 border border-white/[0.08] shadow-2xl flex flex-col overflow-hidden select-text transition-colors"
+      className="maestro-surface-card fixed left-4 top-20 bottom-[74px] z-30 w-[300px] sm:w-[320px] max-w-[calc(100vw-32px)] rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col overflow-hidden select-text transition-colors"
     >
       {/* Header */}
-      <div className="px-4 py-3 border-b border-white/[0.08] bg-[#0B0E14]/65 flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 py-3 border-b border-white/[0.08] bg-[#020307]/65 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <FolderTree className="w-4 h-4 theme-accent-text shrink-0" />
           <div className="min-w-0">
@@ -463,7 +463,7 @@ export function FolderDirectoryDrawer({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('directory.searchPlaceholder')}
-            className="w-full rounded-xl bg-[#0B0E14]/85 border border-white/[0.09] pl-8 pr-7 py-1.5 text-xs text-[#E8ECF4] placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
+            className="w-full rounded-xl bg-[#020307]/85 border border-white/[0.09] pl-8 pr-7 py-1.5 text-xs text-[#E8ECF4] placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
           />
           {search && (
             <button
@@ -576,7 +576,7 @@ export function FolderDirectoryDrawer({
                             onKeyDown={(e) => {
                               if (e.key === 'Escape') setInlineRename(null);
                             }}
-                            className="w-full min-w-0 px-2 py-0.5 rounded-md bg-[#0B0E14] border border-[var(--theme-border)] text-xs text-white outline-none"
+                            className="w-full min-w-0 px-2 py-0.5 rounded-md bg-[#020307] border border-[var(--theme-border)] text-xs text-white outline-none"
                           />
                           <button
                             type="submit"
@@ -675,7 +675,7 @@ export function FolderDirectoryDrawer({
                         onKeyDown={(e) => {
                           if (e.key === 'Escape') setInlineAddTarget(null);
                         }}
-                        className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-[#0B0E14] border border-white/15 text-[11px] text-white placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
+                        className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-[#020307] border border-white/15 text-[11px] text-white placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
                       />
                       <button
                         type="submit"
@@ -714,7 +714,7 @@ export function FolderDirectoryDrawer({
       </div>
 
       {/* Footer Quick Hint */}
-      <div className="px-3.5 py-2 border-t border-white/[0.08] bg-[#0B0E14]/65 flex items-center justify-between gap-2 text-[10px] text-zinc-400 shrink-0">
+      <div className="px-3.5 py-2 border-t border-white/[0.08] bg-[#020307]/65 flex items-center justify-between gap-2 text-[10px] text-zinc-400 shrink-0">
         <span className="truncate">{t('directory.hintClick')}</span>
         <span className="font-mono-tabular shrink-0 opacity-70">⌘B</span>
       </div>

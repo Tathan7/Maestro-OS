@@ -5,8 +5,26 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { CheckCircle2, Loader2, RotateCcw, Send, Sparkles, X, Zap } from 'lucide-react';
+import {
+  Check,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  RefreshCw,
+  RotateCcw,
+  Send,
+  SlidersHorizontal,
+  X,
+  Zap,
+} from 'lucide-react';
+import {
+  MaestroCodeIcon,
+  MaestroKeyIcon,
+  MaestroMozartIcon,
+} from './MaestroIcons';
 import type {
+  AiProviderId,
   ComptaState,
   CopilotAction,
   CopilotMessage,
@@ -22,17 +40,24 @@ import {
 } from '../utils/autonomousCopilot';
 import { classifyAiError, formatAiErrorMessage } from '../utils/safeJson';
 import {
+  AI_PROVIDER_CATALOG,
   buildAiRequestHeaders,
+  fetchGroqModels,
   getActiveAiEngineSummary,
+  getExpectedKeyFormat,
   getLmStudioDetectionState,
   getOllamaDetectionState,
+  GROQ_CHAT_COMPLETIONS_URL,
   hasUserCloudKey,
-  isOllamaActive,
   loadAiConfig,
   runSmartAI,
+  sanitizeApiKey,
+  saveAiConfig,
   subscribeAiConfig,
   subscribeLmStudioDetection,
   subscribeOllamaDetection,
+  validateCloudApiKey,
+  type ApiKeyValidationResult,
 } from '../utils/aiProviderConfig';
 import {
   getWebLlmState,
@@ -47,6 +72,21 @@ import {
   getScopedLearningMemory,
 } from '../utils/learningMemory';
 import type { AppThemeKey } from '../utils/themes';
+import { MozartAvatar } from './MozartAvatar';
+
+export type MozartTierMode = 'local' | 'free' | 'byok';
+
+const MOZART_TIER_KEY = 'maestro_mozart_tier_v1';
+
+const BYOK_PROVIDERS: AiProviderId[] = [
+  'groq',
+  'gemini',
+  'openai',
+  'anthropic',
+  'deepseek',
+  'mistral',
+  'openrouter',
+];
 
 interface CopilotDrawerProps {
   isOpen: boolean;
@@ -114,7 +154,7 @@ function renderFormattedTextSegment(text: string, segPrefix: string): ReactNode 
           const content = line.replace(/^[-*•]\s+/, '');
           return (
             <div key={`${segPrefix}_li_${idx}`} className="flex items-start gap-2 pl-1">
-              <span className="text-sky-400 shrink-0">•</span>
+              <span className="text-[#C7D2E6] shrink-0">•</span>
               <span>{renderInlineFormatting(content, `${segPrefix}_li_${idx}`)}</span>
             </div>
           );
@@ -124,7 +164,7 @@ function renderFormattedTextSegment(text: string, segPrefix: string): ReactNode 
           if (match) {
             return (
               <div key={`${segPrefix}_ol_${idx}`} className="flex items-start gap-2 pl-1">
-                <span className="font-mono-tabular text-sky-400 shrink-0">
+                <span className="font-mono-tabular text-[#C7D2E6] shrink-0">
                   {match[1]}
                 </span>
                 <span>{renderInlineFormatting(match[2], `${segPrefix}_ol_${idx}`)}</span>
@@ -195,16 +235,62 @@ export function CopilotDrawer({
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [aiStatusVersion, setAiStatusVersion] = useState(0);
+
+  // 3-Tier Harmonized Architecture state
+  const [tierMode, setTierMode] = useState<MozartTierMode>(() => {
+    try {
+      const saved = localStorage.getItem(MOZART_TIER_KEY);
+      if (saved === 'local' || saved === 'free' || saved === 'byok') return saved;
+    } catch {
+      // Ignore storage read error
+    }
+    return hasUserCloudKey() ? 'byok' : 'free';
+  });
+  const [isByokPanelOpen, setIsByokPanelOpen] = useState(false);
+
+  const initialCfg = loadAiConfig();
+  const [byokProvider, setByokProvider] = useState<AiProviderId>(() =>
+    AI_PROVIDER_CATALOG[initialCfg.provider]?.group === 'cloud'
+      ? initialCfg.provider
+      : 'groq'
+  );
+  const [byokModel, setByokModel] = useState<string>(() =>
+    AI_PROVIDER_CATALOG[initialCfg.provider]?.group === 'cloud'
+      ? initialCfg.model
+      : AI_PROVIDER_CATALOG.groq.defaultModel
+  );
+  const [byokKey, setByokKey] = useState<string>(() =>
+    AI_PROVIDER_CATALOG[initialCfg.provider]?.group === 'cloud'
+      ? initialCfg.apiKey || ''
+      : ''
+  );
+  const [showByokKey, setShowByokKey] = useState(false);
+  const [validatingKey, setValidatingKey] = useState(false);
+  const [validationResult, setValidationResult] =
+    useState<ApiKeyValidationResult | null>(null);
+  const [loadingGroqModels, setLoadingGroqModels] = useState(false);
+  const [groqModels, setGroqModels] = useState<Array<{ id: string; label: string }>>(
+    () => AI_PROVIDER_CATALOG.groq.models
+  );
+
   const endRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const prevPersonaRef = useRef<CopilotPersonaId>(activePersona);
 
   useEffect(() => {
-    const bump = () => setAiStatusVersion((v) => v + 1);
-    const u1 = subscribeAiConfig(bump);
-    const u2 = subscribeWebLlmState(bump);
-    const u3 = subscribeOllamaDetection(bump);
-    const u4 = subscribeLmStudioDetection(bump);
+    const syncFromStore = () => {
+      setAiStatusVersion((v) => v + 1);
+      const latest = loadAiConfig();
+      if (AI_PROVIDER_CATALOG[latest.provider]?.group === 'cloud') {
+        setByokProvider(latest.provider);
+        setByokModel(latest.model);
+        setByokKey(latest.apiKey || '');
+      }
+    };
+    const u1 = subscribeAiConfig(syncFromStore);
+    const u2 = subscribeWebLlmState(() => setAiStatusVersion((v) => v + 1));
+    const u3 = subscribeOllamaDetection(() => setAiStatusVersion((v) => v + 1));
+    const u4 = subscribeLmStudioDetection(() => setAiStatusVersion((v) => v + 1));
     return () => {
       u1();
       u2();
@@ -216,6 +302,7 @@ export function CopilotDrawer({
   void aiStatusVersion;
   const activeAiSummary = getActiveAiEngineSummary(lang);
   const webLlmState = getWebLlmState();
+  const currentCfg = loadAiConfig();
 
   useEffect(() => {
     const switchedPersona = prevPersonaRef.current !== activePersona;
@@ -251,6 +338,102 @@ export function CopilotDrawer({
   }, []);
 
   if (!isOpen) return null;
+
+  function selectTier(next: MozartTierMode) {
+    setTierMode(next);
+    try {
+      localStorage.setItem(MOZART_TIER_KEY, next);
+    } catch {
+      // Ignore storage error
+    }
+    if (next === 'byok') {
+      setIsByokPanelOpen(true);
+    } else {
+      setIsByokPanelOpen(false);
+    }
+  }
+
+  function handleSelectByokProvider(provider: AiProviderId) {
+    const cat = AI_PROVIDER_CATALOG[provider];
+    setByokProvider(provider);
+    setByokModel(
+      currentCfg.provider === provider && currentCfg.model
+        ? currentCfg.model
+        : cat.defaultModel
+    );
+    if (currentCfg.provider === provider) {
+      setByokKey(currentCfg.apiKey || '');
+    }
+    setValidationResult(null);
+  }
+
+  async function handleLoadGroqModels() {
+    const clean = byokKey.trim();
+    setByokKey(clean);
+    setLoadingGroqModels(true);
+    setValidationResult(null);
+    try {
+      const res = await fetchGroqModels(clean, lang);
+      setGroqModels(res.models);
+      if (res.ok && res.models.length > 0 && !res.models.some((m) => m.id === byokModel)) {
+        setByokModel(res.models[0].id);
+      }
+      if (!res.ok && res.error) {
+        setValidationResult({
+          ok: false,
+          statusCode: res.statusCode,
+          latencyMs: 1,
+          provider: 'groq',
+          model: byokModel,
+          headline: t('byok.failBadge'),
+          detail: res.error,
+        });
+      }
+    } finally {
+      setLoadingGroqModels(false);
+    }
+  }
+
+  async function handleTestAndValidateKey() {
+    const clean = byokKey.trim();
+    setByokKey(clean);
+    setValidatingKey(true);
+    setValidationResult(null);
+    try {
+      const res = await validateCloudApiKey({
+        provider: byokProvider,
+        apiKey: clean,
+        model: byokModel,
+        lang,
+      });
+      setValidationResult(res);
+      if (res.ok) {
+        saveAiConfig({
+          ...loadAiConfig(),
+          provider: byokProvider,
+          model: res.model,
+          apiKey: clean,
+        });
+        selectTier('byok');
+      }
+    } finally {
+      setValidatingKey(false);
+    }
+  }
+
+  function handleSaveByokOnly() {
+    const clean = byokKey.trim();
+    setByokKey(clean);
+    if (!clean) return;
+    saveAiConfig({
+      ...loadAiConfig(),
+      provider: byokProvider,
+      model: byokModel.trim() || AI_PROVIDER_CATALOG[byokProvider].defaultModel,
+      apiKey: clean,
+    });
+    selectTier('byok');
+    setIsByokPanelOpen(false);
+  }
 
   const suggestions =
     activePersona === 'study'
@@ -371,6 +554,75 @@ export function CopilotDrawer({
     setMessages([{ id: 'welcome', sender: 'ai', text: t(welcomeKey) }]);
   }
 
+  async function tryDirectGroqStream(
+    q: string,
+    contextStr: string,
+    copilotHistory: CopilotMessage[],
+    signal: AbortSignal,
+    onToken: (acc: string) => void
+  ): Promise<string | null> {
+    const cfg = loadAiConfig();
+    const cleanKey = sanitizeApiKey(cfg.apiKey);
+    if (cfg.provider !== 'groq' || !cleanKey) return null;
+
+    const resp = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${cleanKey}`,
+      },
+      body: JSON.stringify({
+        model: cfg.model || AI_PROVIDER_CATALOG.groq.defaultModel,
+        stream: true,
+        temperature: cfg.temperature ?? 0.35,
+        messages: [
+          {
+            role: 'system',
+            content: `You are Mozart, the MAESTRO OS AI companion (${activePersona}). Respond in ${lang}.\nContext:\n${contextStr.slice(0, 18000)}`,
+          },
+          ...copilotHistory.map((m) => ({
+            role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
+            content: m.text,
+          })),
+          { role: 'user', content: q },
+        ],
+      }),
+    });
+
+    if (!resp.ok || !resp.body) return null;
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    let acc = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() ?? '';
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const dataStr = trimmed.slice(5).trim();
+        if (!dataStr || dataStr === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(dataStr) as {
+            choices?: Array<{ delta?: { content?: string } }>;
+          };
+          const piece = parsed.choices?.[0]?.delta?.content;
+          if (piece) {
+            acc += piece;
+            onToken(acc);
+          }
+        } catch {
+          // Ignore partial SSE chunk
+        }
+      }
+    }
+    return acc.trim() ? acc : null;
+  }
+
   async function sendQuestion(questionText: string) {
     const q = questionText.trim();
     if (!q || loading) return;
@@ -416,7 +668,40 @@ export function CopilotDrawer({
       );
 
     try {
-      // 1. Cas spécial : demande de résumé complet du cours en mode Révision
+      // Tier 1: Code Local (instant spatial commands, calculator & local rules — zero external AI call)
+      if (tierMode === 'local') {
+        const autonomous = await runAutonomousCopilot(
+          q,
+          projectData,
+          comptaState,
+          selection,
+          copilotHistory,
+          lang,
+          activePersona
+        );
+        let applied = 0;
+        if (autonomous.actions && autonomous.actions.length > 0) {
+          applied = onExecuteActions(autonomous.actions);
+        }
+        if (applied > 0) {
+          setAppliedActionsMap((prev) => ({ ...prev, [streamMsgId]: applied }));
+        }
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === streamMsgId
+              ? {
+                  ...m,
+                  text: autonomous.text,
+                  isAutonomous: true,
+                  suggestWebGpu: false,
+                }
+              : m
+          )
+        );
+        return;
+      }
+
+      // Study summary special flow
       if (isSummaryQuery && projectData.studyData) {
         let acc = '';
         const sumRes = await summarizeCourseWithSmartAI(
@@ -445,22 +730,21 @@ export function CopilotDrawer({
         return;
       }
 
-      const useDirectLocalCascade =
-        !hasUserCloudKey() || isOllamaActive() || !navigator.onLine;
+      const useFreeCascade =
+        tierMode === 'free' || !hasUserCloudKey() || !navigator.onLine;
 
-      // 2. Cascade directe (Ollama -> WebGPU WebLLM -> Copilote Autonome) quand pas de clé Cloud ou Ollama prioritaire
-      if (useDirectLocalCascade) {
+      // Tier 2: IA Gratuite (Ollama / LM Studio / WebGPU -> Autonomous local)
+      if (useFreeCascade) {
         const hasLocalLlm =
           !isExplicitUniverseCommand &&
           (getOllamaDetectionState().detected ||
             getLmStudioDetectionState().detected ||
-            isOllamaActive() ||
             isWebLlmReady());
 
         if (hasLocalLlm) {
           let accumulated = '';
           const smartSystem = [
-            `You are MAESTRO OS AI Copilot (${activePersona}). Respond in ${lang}.`,
+            `You are Mozart, the MAESTRO OS AI companion (${activePersona}). Respond in ${lang}.`,
             'When modifying the workspace, you may emit ```maestro-action``` JSON blocks if requested.',
             `Context:\n${buildContext().slice(0, 14000)}`,
           ].join('\n');
@@ -536,7 +820,7 @@ export function CopilotDrawer({
         return;
       }
 
-      // 3. Niveau 1 : Streaming SSE via clé API Cloud utilisateur (/api/copilot)
+      // Tier 3: Clés API (BYOK) streaming SSE (/api/copilot + direct Groq browser fallback)
       const cfg = loadAiConfig();
       const startedAt = performance.now();
       const contextStr = buildContext();
@@ -575,6 +859,46 @@ export function CopilotDrawer({
 
       const contentType = resp.headers.get('content-type') || '';
       if (!resp.ok || contentType.includes('application/json')) {
+        // Direct Groq fallback if backend proxy is unreachable or disabled
+        if (cfg.provider === 'groq') {
+          const directText = await tryDirectGroqStream(
+            q,
+            contextStr,
+            copilotHistory,
+            controller.signal,
+            (acc) => {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === streamMsgId ? { ...m, text: acc } : m
+                )
+              );
+            }
+          );
+          if (directText) {
+            const { cleanText, actions } = parseCopilotActionsFromText(directText);
+            if (actions.length > 0) {
+              const count = onExecuteActions(actions);
+              if (count > 0) {
+                setAppliedActionsMap((prev) => ({
+                  ...prev,
+                  [streamMsgId]: count,
+                }));
+              }
+            }
+            finishAiLog(copilotLogId, {
+              status: 'success',
+              rawOutput: cleanText,
+              durationMs: Math.round(performance.now() - startedAt),
+            });
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === streamMsgId ? { ...m, text: cleanText } : m
+              )
+            );
+            return;
+          }
+        }
+
         const data = (await resp.json().catch(() => ({}))) as {
           available?: boolean;
           reason?: string;
@@ -588,12 +912,11 @@ export function CopilotDrawer({
           !resp.ok ||
           data.error
         ) {
-          // Bascule transparente vers Niveau 2 (Ollama) ou Niveau 3 (WebGPU) avant Niveau 4
           if (getOllamaDetectionState().detected || isWebLlmReady()) {
             let accFallback = '';
             const localRes = await runSmartAI(
               q,
-              `You are MAESTRO OS AI Copilot (${activePersona}). Respond in ${lang}.\nContext:\n${contextStr.slice(0, 14000)}`,
+              `You are Mozart, the MAESTRO OS AI companion (${activePersona}). Respond in ${lang}.\nContext:\n${contextStr.slice(0, 14000)}`,
               {
                 history: copilotHistory.map((m) => ({
                   role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
@@ -656,7 +979,7 @@ export function CopilotDrawer({
             setAppliedActionsMap((prev) => ({ ...prev, [streamMsgId]: applied }));
           }
           finishAiLog(copilotLogId, {
-            status: isFallbackWarning ? 'fallback' : 'fallback',
+            status: 'fallback',
             rawOutput: autonomous.text,
             durationMs: Math.round(performance.now() - startedAt),
             errorMessage: data.error || data.reason,
@@ -806,7 +1129,6 @@ export function CopilotDrawer({
             )
           );
         } else {
-          // Also check local intent even if Gemini responded conversationally without emitting an action block
           const localCheck = await runAutonomousCopilot(
             q,
             projectData,
@@ -816,7 +1138,13 @@ export function CopilotDrawer({
             lang,
             activePersona
           );
-          if (localCheck.actions && localCheck.actions.length > 0 && /cré|ajoute|renom|supprim|compta|classi|3d|create|add|rename|delete|switch/i.test(q)) {
+          if (
+            localCheck.actions &&
+            localCheck.actions.length > 0 &&
+            /cré|ajoute|renom|supprim|compta|classi|3d|create|add|rename|delete|switch/i.test(
+              q
+            )
+          ) {
             const applied = onExecuteActions(localCheck.actions);
             if (applied > 0) {
               setAppliedActionsMap((prev) => ({ ...prev, [streamMsgId]: applied }));
@@ -865,46 +1193,73 @@ export function CopilotDrawer({
     void sendQuestion(input);
   }
 
+  // Crisp Engine Status Indicator (Local / Gratuit / Groq / Gemini / etc.)
+  const engineStatusLabel =
+    tierMode === 'local'
+      ? t('mozart.statusLocal')
+      : tierMode === 'byok' && hasUserCloudKey(currentCfg)
+        ? AI_PROVIDER_CATALOG[currentCfg.provider]?.shortLabel || 'BYOK'
+        : activeAiSummary.tier === 'ollama'
+          ? 'Ollama'
+          : activeAiSummary.tier === 'lmstudio'
+            ? 'LM Studio'
+            : activeAiSummary.tier === 'webllm'
+              ? 'WebGPU'
+              : t('mozart.statusFree');
+
+  const engineDotClass =
+    tierMode === 'byok' && hasUserCloudKey(currentCfg)
+      ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]'
+      : tierMode === 'free' &&
+          (isWebLlmReady() ||
+            getOllamaDetectionState().detected ||
+            getLmStudioDetectionState().detected)
+        ? 'bg-[#FFFFFF] shadow-[0_0_8px_rgba(245,247,255,0.85)]'
+        : 'bg-[#C7D2E6]/85 shadow-[0_0_6px_rgba(199,210,230,0.55)]';
+
+  const activeByokCatalog = AI_PROVIDER_CATALOG[byokProvider];
+  const byokModelOptions =
+    byokProvider === 'groq' ? groqModels : activeByokCatalog.models;
+
   return (
     <aside
       id="ai-copilot-drawer"
-      aria-label={roleLabel}
+      aria-label="Mozart — Maestro OS"
       style={{
         borderColor: 'var(--theme-border)',
-        boxShadow: '0 0 24px -6px var(--theme-glow), 0 20px 54px rgba(0,0,0,0.55)',
+        boxShadow: '0 0 28px -8px var(--theme-glow), 0 24px 60px rgba(0,0,0,0.72)',
       }}
-      className="maestro-surface-card fixed left-5 top-[76px] bottom-[74px] z-35 w-[min(410px,calc(100vw-32px))] lg:w-[370px] xl:w-[400px] rounded-2xl bg-[#131822]/96 border border-white/[0.08] flex flex-col overflow-hidden select-text transition-colors"
+      className="maestro-surface-card fixed left-5 top-20 bottom-[74px] z-35 w-[min(420px,calc(100vw-32px))] lg:w-[385px] xl:w-[415px] rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 flex flex-col overflow-hidden select-text transition-colors"
     >
-      <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#0B0E14]/65">
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            aria-hidden="true"
-            style={{
-              backgroundColor: 'var(--theme-main)',
-              boxShadow: '0 0 10px var(--theme-main)',
-            }}
-            className="w-2 h-2 rounded-full animate-pulse shrink-0"
-          />
-          <Sparkles className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-          <span
-            style={{
-              backgroundColor: 'var(--theme-soft)',
-              borderColor: 'var(--theme-border)',
-              color: 'var(--theme-bright)',
-            }}
-            className="px-2 py-0.5 rounded-md border font-mono-tabular text-[10px] font-semibold tracking-[0.11em] truncate transition-colors"
-          >
-            {roleLabel}
-          </span>
+      {/* Header with sculptural Mozart Avatar + crisp engine indicator */}
+      <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 bg-[#020307]/75">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <MozartAvatar isThinking={loading} size="md" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="font-display text-sm font-semibold tracking-tight text-[#F5F7FF]">
+                Mozart
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 font-mono-tabular text-[10px] font-semibold text-zinc-200">
+                <span className={`w-1.5 h-1.5 rounded-full ${engineDotClass}`} />
+                <span>{engineStatusLabel}</span>
+              </span>
+            </div>
+            <div className="font-mono-tabular text-[10px] tracking-[0.08em] text-[#C7D2E6]/75 truncate mt-0.5">
+              {roleLabel}
+            </div>
+          </div>
         </div>
+
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={handleResetChat}
+            title={t('copilot.newChat')}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-zinc-300 hover:text-white bg-white/[0.04] border border-white/12 hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>{t('copilot.newChat')}</span>
+            <span className="hidden sm:inline">{t('copilot.newChat')}</span>
           </button>
           <button
             type="button"
@@ -917,33 +1272,257 @@ export function CopilotDrawer({
         </div>
       </div>
 
-      {/* Live AI engine bar + 1-click switcher */}
-      <div className="px-4 py-1.5 border-b border-white/10 bg-white/[0.02] flex items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <span
-            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-              activeAiSummary.statusColor === 'green'
-                ? 'bg-emerald-400 shadow-[0_0_6px_#34d399]'
-                : activeAiSummary.statusColor === 'blue'
-                  ? 'bg-sky-400 shadow-[0_0_6px_#38bdf8]'
-                  : 'bg-amber-400 shadow-[0_0_6px_#fbbf24]'
-            }`}
-          />
-          <span className="text-zinc-400 truncate">
-            {t('aiHub.poweredBy', { engine: activeAiSummary.poweredByText })}
-          </span>
-        </div>
-        {onOpenAiConnectors && (
+      {/* 3-Tier Switcher: 1. Code Local | 2. IA Gratuite | 3. Clés API (BYOK) */}
+      <div className="px-3 py-2 border-b border-white/10 bg-[#020307]/55 space-y-2">
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/55 border border-white/10">
           <button
             type="button"
-            onClick={onOpenAiConnectors}
-            className="shrink-0 font-mono-tabular text-[10px] font-semibold px-2 py-0.5 rounded border border-white/15 bg-white/[0.05] hover:bg-white/12 hover:border-[var(--theme-border)] text-zinc-200 cursor-pointer transition-colors"
+            onClick={() => selectTier('local')}
+            className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-mono-tabular font-semibold cursor-pointer transition-all whitespace-nowrap ${
+              tierMode === 'local'
+                ? 'bg-white/[0.14] text-[#F5F7FF] border border-white/25 shadow-sm'
+                : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+            }`}
           >
-            {t('aiHub.changeAiBtn')}
+            <MaestroCodeIcon size={12} className="shrink-0" />
+            <span>{t('mozart.tier1')}</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => selectTier('free')}
+            className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-mono-tabular font-semibold cursor-pointer transition-all whitespace-nowrap ${
+              tierMode === 'free'
+                ? 'bg-[#C7D2E6]/18 text-[#F5F7FF] border border-[#C7D2E6]/40 shadow-sm'
+                : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+            }`}
+          >
+            <MaestroMozartIcon size={12} className="shrink-0 text-[#F5F7FF]" />
+            <span>{t('mozart.tier2')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (tierMode === 'byok') {
+                setIsByokPanelOpen((v) => !v);
+              } else {
+                selectTier('byok');
+              }
+            }}
+            className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-mono-tabular font-semibold cursor-pointer transition-all whitespace-nowrap ${
+              tierMode === 'byok'
+                ? 'bg-sky-500/20 text-sky-100 border border-sky-400/45 shadow-sm'
+                : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+            }`}
+          >
+            <MaestroKeyIcon size={12} className="shrink-0 text-sky-300" />
+            <span>{t('mozart.tier3')}</span>
+          </button>
+        </div>
+
+        {/* Tier 2 inline status bar (WebGPU / Ollama quick check) */}
+        {tierMode === 'free' && !isByokPanelOpen && (
+          <div className="flex items-center justify-between gap-2 px-1 text-[10px]">
+            <span className="text-zinc-400 truncate">
+              {isWebLlmReady()
+                ? `WebGPU · ${webLlmState.modelId}`
+                : getOllamaDetectionState().detected
+                  ? `Ollama · ${getOllamaDetectionState().selectedModel}`
+                  : t('mozart.freeReadyHint')}
+            </span>
+            {webLlmState.supported && !isWebLlmReady() && webLlmState.status !== 'loading' && (
+              <button
+                type="button"
+                onClick={() => void initWebLlmEngine()}
+                className="shrink-0 font-mono-tabular text-[10px] text-[#C7D2E6] hover:text-[#F5F7FF] cursor-pointer"
+              >
+                + WebGPU
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Tier 3 active summary line when collapsed */}
+        {tierMode === 'byok' && !isByokPanelOpen && (
+          <div className="flex items-center justify-between gap-2 px-1 text-[10px]">
+            <span className="text-zinc-400 truncate">
+              {hasUserCloudKey(currentCfg)
+                ? `${AI_PROVIDER_CATALOG[currentCfg.provider]?.shortLabel} · ${currentCfg.model}`
+                : t('mozart.byokMissingHint')}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsByokPanelOpen(true)}
+              className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 font-mono-tabular cursor-pointer shrink-0"
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              <span>{t('mozart.configureKeyBtn')}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Inline BYOK Configuration Panel (Tier 3: Groq, Gemini, OpenAI, etc.) */}
+        {isByokPanelOpen && (
+          <div className="rounded-xl border border-white/12 bg-black/55 p-3 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-zinc-300 font-semibold">
+                {t('mozart.byokPanelTitle')}
+              </span>
+              <div className="flex items-center gap-2">
+                {onOpenAiConnectors && (
+                  <button
+                    type="button"
+                    onClick={onOpenAiConnectors}
+                    className="text-[10px] text-zinc-400 hover:text-white underline cursor-pointer"
+                  >
+                    {t('mozart.allEnginesLink')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsByokPanelOpen(false)}
+                  aria-label={t('workspace.close')}
+                  className="text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Provider selector pills */}
+            <div className="flex flex-wrap gap-1">
+              {BYOK_PROVIDERS.map((pid) => {
+                const cat = AI_PROVIDER_CATALOG[pid];
+                const selected = byokProvider === pid;
+                return (
+                  <button
+                    key={pid}
+                    type="button"
+                    onClick={() => handleSelectByokProvider(pid)}
+                    className={`px-2 py-1 rounded-md text-[10px] font-medium border cursor-pointer transition-colors ${
+                      selected
+                        ? 'bg-sky-500/20 border-sky-400/60 text-white'
+                        : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {cat.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* API Key input with auto-trim & show/hide eye toggle */}
+            <div className="relative">
+              <input
+                type={showByokKey ? 'text' : 'password'}
+                value={byokKey}
+                onChange={(e) => {
+                  setByokKey(e.target.value.trim());
+                  setValidationResult(null);
+                }}
+                placeholder={`${t('connectors.apiKeyPh')} (${getExpectedKeyFormat(byokProvider)})`}
+                autoComplete="off"
+                className="w-full bg-[#020307] border border-white/15 rounded-lg pl-2.5 pr-8 py-1.5 font-mono-tabular text-[11px] text-white placeholder:text-zinc-500 outline-none focus:border-sky-400"
+              />
+              <button
+                type="button"
+                aria-label={showByokKey ? t('byok.hideKey') : t('byok.showKey')}
+                onClick={() => setShowByokKey((v) => !v)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+              >
+                {showByokKey ? (
+                  <EyeOff className="w-3.5 h-3.5" />
+                ) : (
+                  <Eye className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+
+            {/* Model picker + dynamic Groq model reload */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] text-zinc-400">
+                  {t('connectors.modelLabel')}
+                </span>
+                {byokProvider === 'groq' && (
+                  <button
+                    type="button"
+                    disabled={loadingGroqModels || !byokKey.trim()}
+                    onClick={() => void handleLoadGroqModels()}
+                    className="inline-flex items-center gap-1 text-[10px] font-mono-tabular text-sky-300 hover:text-sky-200 disabled:opacity-40 cursor-pointer"
+                  >
+                    <RefreshCw
+                      className={`w-2.5 h-2.5 ${loadingGroqModels ? 'animate-spin' : ''}`}
+                    />
+                    <span>{t('byok.loadGroqModels')}</span>
+                  </button>
+                )}
+              </div>
+              <select
+                value={
+                  byokModelOptions.some((m) => m.id === byokModel)
+                    ? byokModel
+                    : activeByokCatalog.defaultModel
+                }
+                onChange={(e) => {
+                  setByokModel(e.target.value);
+                  setValidationResult(null);
+                }}
+                className="w-full bg-[#020307] border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-sky-400"
+              >
+                {byokModelOptions.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Validation result banner */}
+            {validationResult && (
+              <div
+                className={`rounded-lg border px-2.5 py-2 text-[11px] space-y-0.5 ${
+                  validationResult.ok
+                    ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-100'
+                    : 'border-rose-500/40 bg-rose-500/12 text-rose-100'
+                }`}
+              >
+                <div className="font-semibold">{validationResult.headline}</div>
+                <div className="text-[10px] opacity-90">{validationResult.detail}</div>
+              </div>
+            )}
+
+            {/* Action buttons: Tester & Valider + Enregistrer */}
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <button
+                type="button"
+                disabled={!byokKey.trim() || validatingKey}
+                onClick={() => void handleTestAndValidateKey()}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white/[0.08] border border-white/20 text-white hover:bg-white/14 disabled:opacity-40 cursor-pointer"
+              >
+                {validatingKey ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <Zap className="w-3 h-3 text-[#F5F7FF]" />
+                )}
+                <span>{t('byok.testValidateBtn')}</span>
+              </button>
+              <button
+                type="button"
+                disabled={!byokKey.trim()}
+                onClick={handleSaveByokOnly}
+                className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500 text-zinc-950 hover:bg-sky-400 disabled:opacity-40 cursor-pointer"
+              >
+                <Check className="w-3 h-3" />
+                <span>{t('byok.useKeyBtn')}</span>
+              </button>
+            </div>
+          </div>
         )}
       </div>
 
+      {/* Chat Messages */}
       <div className="flex-1 p-4 overflow-y-auto flex flex-col gap-3">
         {messages.map((m) => {
           const isStreamingEmpty =
@@ -960,8 +1539,8 @@ export function CopilotDrawer({
               }`}
             >
               {isStreamingEmpty ? (
-                <div className="inline-flex items-center gap-2 text-zinc-400">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin theme-accent-text" />
+                <div className="inline-flex items-center gap-2 text-zinc-300">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F5F7FF]" />
                   <span>{t('copilot.thinking')}</span>
                 </div>
               ) : m.sender === 'ai' ? (
@@ -976,6 +1555,7 @@ export function CopilotDrawer({
                     </div>
                   ) : null}
                   {(m.suggestWebGpu || m.isAutonomous) &&
+                    tierMode === 'free' &&
                     !isWebLlmReady() &&
                     activeAiSummary.statusColor === 'amber' && (
                       <div className="mt-3 pt-2.5 border-t border-white/[0.08] space-y-2">
@@ -990,7 +1570,7 @@ export function CopilotDrawer({
                             </div>
                             <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                               <div
-                                className="h-full bg-sky-400 transition-all duration-300"
+                                className="h-full bg-[#C7D2E6] transition-all duration-300"
                                 style={{ width: `${webLlmState.progress}%` }}
                               />
                             </div>
@@ -999,9 +1579,9 @@ export function CopilotDrawer({
                           <button
                             type="button"
                             onClick={() => void initWebLlmEngine()}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-sky-500/15 border border-sky-400/45 text-sky-200 hover:bg-sky-500/25 cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-white/[0.08] border border-white/25 text-[#F5F7FF] hover:bg-white/[0.14] cursor-pointer transition-colors"
                           >
-                            <Zap className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                            <Zap className="w-3.5 h-3.5 text-[#F5F7FF] shrink-0" />
                             <span>{t('copilot.activateWebGpuBtn')}</span>
                           </button>
                         ) : (
@@ -1011,11 +1591,6 @@ export function CopilotDrawer({
                         )}
                       </div>
                     )}
-                  {m.isAutonomous && (
-                    <div className="mt-2.5 pt-2 border-t border-white/[0.08] text-[10px] font-mono-tabular text-zinc-400">
-                      {t('copilot.autonomousHint')}
-                    </div>
-                  )}
                 </>
               ) : (
                 m.text
@@ -1026,6 +1601,7 @@ export function CopilotDrawer({
         <div ref={endRef} />
       </div>
 
+      {/* Prompt suggestion chips */}
       <div className="px-4 py-2 border-t border-white/10 flex gap-1.5 overflow-x-auto">
         {suggestions.map((sug) => (
           <button

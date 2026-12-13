@@ -206,9 +206,11 @@ export function ClassicView({
   return (
     <section
       aria-label={t('classic.kicker')}
-      className="fixed top-[76px] left-5 right-[386px] xl:right-[426px] 2xl:right-[456px] bottom-[74px] z-[9] bg-[#07080d]/95 border border-white/10 rounded-xl p-6 xl:p-7 overflow-y-auto select-text"
+      className="fixed inset-0 md:right-[374px] lg:right-[386px] xl:right-[426px] 2xl:right-[456px] z-[9] overflow-y-auto overflow-x-hidden bg-transparent select-text"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-white/10">
+      <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-24 box-border">
+        <div className="rounded-2xl bg-black/55 backdrop-blur-xl border border-white/10 p-6 xl:p-7 shadow-2xl">
+          <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-white/10">
         <div>
           <p className="text-[11px] uppercase tracking-[0.16em] text-zinc-400">
             {t('classic.kicker')}
@@ -380,6 +382,8 @@ export function ClassicView({
             </div>
           );
         })}
+          </div>
+        </div>
       </div>
     </section>
   );

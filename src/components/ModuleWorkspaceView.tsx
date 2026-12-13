@@ -4,14 +4,13 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Calculator,
   CheckCircle2,
   CircleDashed,
-  Code2,
   GraduationCap,
   Presentation,
   Upload,
 } from 'lucide-react';
+import { MaestroCodeIcon, MaestroComptaIcon } from './MaestroIcons';
 import type {
   ComptaTab,
   ProjectData,
@@ -130,67 +129,74 @@ export function ModuleWorkspaceView({
       ? 'granger'
       : 'adf';
 
-  return (
-    <section
-      id="module-workspace-view"
-      aria-label={activePole.name}
-      className="maestro-surface-canvas fixed inset-x-0 top-[68px] bottom-0 z-25 bg-[#0B0E14] border-t border-white/[0.08] flex flex-col overflow-hidden transition-colors"
+  const workspaceNavBar = (
+    <div
+      className={
+        customModuleToRender
+          ? 'px-6 py-3 border-b border-white/10 bg-black/60 backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shrink-0'
+          : 'rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg'
+      }
     >
-      {/* Top Workspace Navigation Bar */}
-      <div className="px-6 py-3.5 border-b border-white/[0.08] bg-[#131822] flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={onBackTo3d}
-            className="theme-btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold hover:opacity-90 transition-all cursor-pointer whitespace-nowrap"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{t('workspace.back3d').replace(/^←\s*/, '')}</span>
-          </button>
+      <div className="flex flex-wrap items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={onBackTo3d}
+          className="theme-btn-primary inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold hover:opacity-90 transition-all cursor-pointer whitespace-nowrap"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{t('workspace.back3d').replace(/^←\s*/, '')}</span>
+        </button>
 
-          <div className="h-5 w-px bg-white/12 hidden sm:block" />
+        <div className="h-5 w-px bg-white/12 hidden sm:block" />
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-mono-tabular text-[10px] uppercase tracking-[0.14em] theme-accent-text">
-                {projectData.isStudyMode ? (
-                  <span className="inline-flex items-center gap-1">
-                    <GraduationCap className="w-3 h-3" />
-                    {t('workspace.studyBadge')}
-                  </span>
-                ) : (
-                  t('workspace.moduleView')
-                )}
-              </span>
-            </div>
-            <h1 className="text-sm sm:text-base font-semibold text-white truncate">
-              {activePole.name}
-              {activeSub && !isStudyModule ? ` · ${activeSub.name}` : ''}
-            </h1>
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-mono-tabular text-[10px] uppercase tracking-[0.14em] theme-accent-text">
+              {projectData.isStudyMode ? (
+                <span className="inline-flex items-center gap-1">
+                  <GraduationCap className="w-3 h-3" />
+                  {t('workspace.studyBadge')}
+                </span>
+              ) : (
+                t('workspace.moduleView')
+              )}
+            </span>
           </div>
-        </div>
-
-        {/* Horizontal switcher across orbiting poles / modules */}
-        <div className="flex items-center gap-1.5 overflow-x-auto max-w-full py-0.5">
-          {projectData.poles.map((p, idx) => (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onSelect('pole', idx, -1)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tabular whitespace-nowrap border cursor-pointer transition-all ${
-                idx === poleIdx
-                  ? 'theme-pill-active font-semibold'
-                  : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white'
-              }`}
-            >
-              {p.name}
-            </button>
-          ))}
+          <h1 className="text-sm sm:text-base font-semibold text-white truncate">
+            {activePole.name}
+            {activeSub && !isStudyModule ? ` · ${activeSub.name}` : ''}
+          </h1>
         </div>
       </div>
 
-      {/* Main Content */}
-      {customModuleToRender ? (
+      {/* Horizontal switcher across orbiting poles / modules */}
+      <div className="flex items-center gap-1.5 overflow-x-auto max-w-full py-0.5">
+        {projectData.poles.map((p, idx) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => onSelect('pole', idx, -1)}
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tabular whitespace-nowrap border cursor-pointer transition-all ${
+              idx === poleIdx
+                ? 'theme-pill-active font-semibold'
+                : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white'
+            }`}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
+  if (customModuleToRender) {
+    return (
+      <section
+        id="module-workspace-view"
+        aria-label={activePole.name}
+        className="fixed inset-0 z-25 pt-16 bg-transparent flex flex-col overflow-hidden transition-colors"
+      >
+        {workspaceNavBar}
         <CustomModuleView
           customModule={customModuleToRender}
           onSdkAddSphere={onSdkAddSphere}
@@ -204,20 +210,32 @@ export function ModuleWorkspaceView({
             )
           }
         />
-      ) : isStudyModule && projectData.studyData ? (
-        <StudyModulesView
-          activeModule={activePole.studyModule as StudyModuleId}
-          studyData={projectData.studyData}
-          isTranslating={isTranslatingStudy}
-          appearanceMode={appearanceMode}
-          onToggleAppearance={onToggleAppearance}
-          onUpdateStudyData={onUpdateStudyData}
-          onOpenAiConnectors={onOpenAiConnectors}
-        />
-      ) : (
-        <div className="flex-1 overflow-y-auto p-6 md:p-8 select-text">
-          <div className="max-w-5xl mx-auto space-y-6">
-            <div className="rounded-xl border border-white/12 bg-white/[0.02] p-5 flex flex-wrap items-center justify-between gap-4">
+      </section>
+    );
+  }
+
+  return (
+    <section
+      id="module-workspace-view"
+      aria-label={activePole.name}
+      className="fixed inset-0 z-25 overflow-y-auto overflow-x-hidden bg-transparent select-text transition-colors"
+    >
+      <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-12 box-border space-y-5">
+        {workspaceNavBar}
+
+        {isStudyModule && projectData.studyData ? (
+          <StudyModulesView
+            activeModule={activePole.studyModule as StudyModuleId}
+            studyData={projectData.studyData}
+            isTranslating={isTranslatingStudy}
+            appearanceMode={appearanceMode}
+            onToggleAppearance={onToggleAppearance}
+            onUpdateStudyData={onUpdateStudyData}
+            onOpenAiConnectors={onOpenAiConnectors}
+          />
+        ) : (
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
               <div>
                 <h2 className="text-lg font-semibold text-white">
                   {activePole.name}
@@ -238,7 +256,7 @@ export function ModuleWorkspaceView({
                     }
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-sky-300 bg-sky-400/12 border border-sky-400/40 hover:bg-sky-400/22 cursor-pointer"
                   >
-                    <Code2 className="w-3.5 h-3.5" />
+                    <MaestroCodeIcon size={14} />
                     <span>{t('codeStudio.editCode')}</span>
                   </button>
                 )}
@@ -250,7 +268,7 @@ export function ModuleWorkspaceView({
                     }
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-emerald-300 bg-emerald-400/15 border border-emerald-400/45 hover:bg-emerald-400/25 cursor-pointer"
                   >
-                    <Calculator className="w-3.5 h-3.5" />
+                    <MaestroComptaIcon size={14} />
                     <span>{t('inspector.openComptaDedicated')}</span>
                   </button>
                 )}
@@ -293,10 +311,10 @@ export function ModuleWorkspaceView({
                       key={sub.id}
                       type="button"
                       onClick={() => onSelect('sub', poleIdx, sIdx, [sIdx])}
-                      className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                      className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 backdrop-blur-xl ${
                         sIdx === subIdx
-                          ? 'border-white/45 bg-white/[0.06] text-white'
-                          : 'border-white/10 bg-white/[0.02] text-zinc-300 hover:border-white/30'
+                          ? 'border-white/45 bg-black/70 text-white'
+                          : 'border-white/10 bg-black/55 text-zinc-300 hover:border-white/30'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -321,7 +339,7 @@ export function ModuleWorkspaceView({
                 </div>
 
                 {activeSub && (
-                  <div className="rounded-xl border border-white/12 bg-white/[0.02] p-5 space-y-4">
+                  <div className="rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-5 space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         {activeSubPath.length > 1 && (
@@ -475,8 +493,8 @@ export function ModuleWorkspaceView({
               />
             )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }
