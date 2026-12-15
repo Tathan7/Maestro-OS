@@ -80,19 +80,19 @@ export function AiAdminConsoleDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={t('console.title')}
-      className="fixed inset-y-4 right-4 z-45 w-[min(780px,calc(100vw-32px))] rounded-2xl bg-[#07080e]/96 border border-white/15 shadow-2xl flex flex-col overflow-hidden"
+      className="fixed inset-y-4 right-4 z-55 w-[min(780px,calc(100vw-32px))] rounded-2xl bg-[#0F131C]/96 border border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
     >
       {/* Header */}
-      <div className="px-5 py-3.5 border-b border-white/10 bg-[#040509] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3.5 border-b border-white/[0.08] bg-[#121621] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-emerald-400/15 border border-emerald-400/40 flex items-center justify-center">
             <Terminal className="w-4 h-4 text-emerald-300" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-[#F1F5F9]">
               {t('console.title')}
             </h2>
-            <p className="text-[11px] text-zinc-400">{t('console.subtitle')}</p>
+            <p className="text-[11px] text-[#94A3B8]">{t('console.subtitle')}</p>
           </div>
         </div>
 

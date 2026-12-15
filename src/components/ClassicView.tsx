@@ -90,24 +90,24 @@ export function ClassicView({
     return (
       <div key={sub.id} className="space-y-1.5">
         {editingSubKey === subKey ? (
-          <div className="p-2.5 rounded-lg border border-sky-400/50 bg-black/60 space-y-1.5">
+          <div className="p-2.5 rounded-lg border border-sky-400/50 bg-[#0A0C12]/80 space-y-1.5">
             <input
               value={editSubName}
               onChange={(e) => setEditSubName(e.target.value)}
               placeholder={t('crud.subName')}
-              className="w-full bg-white/[0.05] border border-white/15 rounded px-2 py-1 text-xs text-white outline-none"
+              className="w-full bg-[#121621]/80 border border-white/[0.12] rounded px-2 py-1 text-xs text-[#E2E8F0] outline-none"
             />
             <input
               value={editSubDesc}
               onChange={(e) => setEditSubDesc(e.target.value)}
               placeholder={t('crud.subDesc')}
-              className="w-full bg-white/[0.05] border border-white/15 rounded px-2 py-1 text-[11px] text-zinc-200 outline-none"
+              className="w-full bg-[#121621]/80 border border-white/[0.12] rounded px-2 py-1 text-[11px] text-[#E2E8F0] outline-none"
             />
             <div className="flex justify-end gap-1.5">
               <button
                 type="button"
                 onClick={() => setEditingSubKey(null)}
-                className="px-2 py-0.5 rounded text-[10px] text-zinc-400 border border-white/12 cursor-pointer"
+                className="px-2 py-0.5 rounded text-[10px] text-[#94A3B8] border border-white/[0.10] cursor-pointer"
               >
                 {t('crud.cancel')}
               </button>
@@ -125,7 +125,7 @@ export function ClassicView({
                   }
                   setEditingSubKey(null);
                 }}
-                className="px-2 py-0.5 rounded text-[10px] font-semibold bg-white text-zinc-950 cursor-pointer"
+                className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#E2E8F0] text-[#0A0C12] cursor-pointer"
               >
                 {t('crud.save')}
               </button>
@@ -137,7 +137,7 @@ export function ClassicView({
             className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-left text-xs transition-all ${
               isSubSel
                 ? 'theme-pill-active'
-                : 'border-white/10 bg-black/40 text-zinc-200 hover:border-white/30 hover:text-white'
+                : 'border-white/[0.08] bg-[#0A0C12]/55 text-[#E2E8F0] hover:border-white/25 hover:text-[#F1F5F9]'
             }`}
           >
             <button
@@ -209,14 +209,14 @@ export function ClassicView({
       className="fixed inset-0 md:right-[374px] lg:right-[386px] xl:right-[426px] 2xl:right-[456px] z-[9] overflow-y-auto overflow-x-hidden bg-transparent select-text"
     >
       <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-24 box-border">
-        <div className="rounded-2xl bg-black/55 backdrop-blur-xl border border-white/10 p-6 xl:p-7 shadow-2xl">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-white/10">
+        <div className="maestro-surface-card rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] p-6 xl:p-7 shadow-2xl">
+          <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-white/[0.08]">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-zinc-400">
+          <p className="text-[11px] uppercase tracking-[0.16em] text-[#94A3B8]">
             {t('classic.kicker')}
           </p>
           <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
-            <h1 className="text-2xl font-semibold text-white tracking-tight text-balance">
+            <h1 className="text-2xl font-semibold text-[#F1F5F9] tracking-tight text-balance">
               {projectData.title}
             </h1>
             {edgeCount > 0 && (
@@ -239,12 +239,12 @@ export function ClassicView({
             </button>
           )}
           <div className="text-right">
-            <p className="text-[11px] uppercase tracking-[0.12em] text-zinc-400">
+            <p className="text-[11px] uppercase tracking-[0.12em] text-[#94A3B8]">
               {t('classic.progress')}
             </p>
-            <p className="font-mono-tabular text-2xl font-semibold text-white mt-0.5">
+            <p className="font-mono-tabular text-2xl font-semibold text-[#F1F5F9] mt-0.5">
               {pct}%{' '}
-              <span className="text-xs font-normal text-zinc-400">
+              <span className="text-xs font-normal text-[#94A3B8]">
                 ({verified}/{total} {t('classic.validated')})
               </span>
             </p>
@@ -254,11 +254,11 @@ export function ClassicView({
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 mt-6">
         {projectData.poles.length === 0 ? (
-          <div className="col-span-full rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-10 text-center">
-            <p className="text-sm font-medium text-white">
+          <div className="col-span-full rounded-xl border border-dashed border-white/[0.10] bg-white/[0.02] p-10 text-center">
+            <p className="text-sm font-medium text-[#F1F5F9]">
               {t('classic.emptyTitle')}
             </p>
-            <p className="text-xs text-zinc-400 mt-1.5 max-w-md mx-auto">
+            <p className="text-xs text-[#94A3B8] mt-1.5 max-w-md mx-auto">
               {t('classic.emptyDesc')}
             </p>
           </div>
@@ -273,29 +273,29 @@ export function ClassicView({
               className={`rounded-xl p-4 border transition-all flex flex-col justify-between ${
                 isPoleSel
                   ? 'theme-border-active bg-[var(--theme-soft)]'
-                  : 'border-white/10 bg-white/[0.02]'
+                  : 'border-white/[0.08] bg-white/[0.02]'
               }`}
             >
               <div>
                 {isEditingPole ? (
-                  <div className="mb-3 p-2.5 rounded-lg border border-sky-400/50 bg-black/60 space-y-2">
+                  <div className="mb-3 p-2.5 rounded-lg border border-sky-400/50 bg-[#0A0C12]/80 space-y-2">
                     <input
                       value={editPoleName}
                       onChange={(e) => setEditPoleName(e.target.value)}
                       placeholder={t('crud.poleName')}
-                      className="w-full bg-white/[0.05] border border-white/15 rounded px-2.5 py-1.5 text-xs text-white outline-none"
+                      className="w-full bg-[#121621]/80 border border-white/[0.12] rounded px-2.5 py-1.5 text-xs text-[#E2E8F0] outline-none"
                     />
                     <input
                       value={editPoleRole}
                       onChange={(e) => setEditPoleRole(e.target.value)}
                       placeholder={t('crud.poleRole')}
-                      className="w-full bg-white/[0.05] border border-white/15 rounded px-2.5 py-1.5 text-[11px] text-zinc-200 outline-none"
+                      className="w-full bg-[#121621]/80 border border-white/[0.12] rounded px-2.5 py-1.5 text-[11px] text-[#E2E8F0] outline-none"
                     />
                     <div className="flex justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => setEditingPoleIdx(null)}
-                        className="px-2 py-1 rounded text-[11px] text-zinc-400 hover:text-white border border-white/12 cursor-pointer"
+                        className="px-2 py-1 rounded text-[11px] text-[#94A3B8] hover:text-[#F1F5F9] border border-white/[0.10] cursor-pointer"
                       >
                         {t('crud.cancel')}
                       </button>
@@ -307,7 +307,7 @@ export function ClassicView({
                           }
                           setEditingPoleIdx(null);
                         }}
-                        className="px-2.5 py-1 rounded text-[11px] font-semibold bg-white text-zinc-950 hover:bg-zinc-200 cursor-pointer"
+                        className="px-2.5 py-1 rounded text-[11px] font-semibold bg-[#E2E8F0] text-[#0A0C12] hover:bg-[#F1F5F9] cursor-pointer"
                       >
                         {t('crud.save')}
                       </button>
@@ -324,10 +324,10 @@ export function ClassicView({
                         }}
                         className="flex-1 min-w-0 flex items-center justify-between text-left cursor-pointer"
                       >
-                        <span className="text-sm font-semibold text-white truncate">
+                        <span className="text-sm font-semibold text-[#F1F5F9] truncate">
                           {pole.name}
                         </span>
-                        <span className="font-mono-tabular text-xs text-zinc-400 ml-2 shrink-0">
+                        <span className="font-mono-tabular text-xs text-[#94A3B8] ml-2 shrink-0">
                           {poleCounts.total > 0
                             ? `${poleCounts.verified}/${poleCounts.total}`
                             : '→'}
@@ -343,7 +343,7 @@ export function ClassicView({
                               setEditPoleName(pole.name);
                               setEditPoleRole(pole.role);
                             }}
-                            className="p-1 rounded text-zinc-400 hover:text-sky-300 hover:bg-white/10 cursor-pointer"
+                            className="p-1 rounded text-[#94A3B8] hover:text-sky-300 hover:bg-white/10 cursor-pointer"
                           >
                             <Pencil className="w-3 h-3" />
                           </button>
@@ -351,14 +351,14 @@ export function ClassicView({
                             type="button"
                             title={t('crud.delete')}
                             onClick={() => onDeletePole(pIdx)}
-                            className="p-1 rounded text-zinc-400 hover:text-rose-400 hover:bg-white/10 cursor-pointer"
+                            className="p-1 rounded text-[#94A3B8] hover:text-rose-400 hover:bg-white/10 cursor-pointer"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
                         </div>
                       )}
                     </div>
-                    <p className="text-xs text-zinc-400 mt-1 mb-3 leading-relaxed">
+                    <p className="text-xs text-[#94A3B8] mt-1 mb-3 leading-relaxed">
                       {pole.role}
                     </p>
                   </>
@@ -374,7 +374,7 @@ export function ClassicView({
               <button
                 type="button"
                 onClick={() => onOpenModule('pole', pIdx, -1)}
-                className="mt-3 w-full py-2 rounded-lg text-[11px] font-semibold border border-white/15 bg-white/[0.04] hover:bg-white/15 text-zinc-200 cursor-pointer flex items-center justify-center gap-1.5"
+                className="mt-3 w-full py-2 rounded-lg text-[11px] font-semibold border border-white/[0.10] bg-white/[0.04] hover:bg-white/12 text-[#E2E8F0] cursor-pointer flex items-center justify-center gap-1.5"
               >
                 <span>{t('classic.openModule')}</span>
                 <ArrowRight className="w-3 h-3" />

@@ -36,6 +36,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
+import { ActiveQcmSimulator } from './ActiveQcmSimulator';
 import {
   MaestroConnectorsIcon,
   MaestroSparkIcon,
@@ -236,14 +237,14 @@ export function StudyModulesView({
         {/* Bandeau de diagnostic adaptatif + bouton Cours complet généré + sélecteur manuel */}
         <div
           id="study-diagnostic-banner"
-          className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5 shadow-lg leading-relaxed"
+          className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5 shadow-lg leading-relaxed"
         >
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="theme-pill-active font-mono-tabular text-[10px] font-semibold px-2 py-0.5 rounded border">
                 {t('study.diag.label')}
               </span>
-              <span className="text-xs font-medium text-white">
+              <span className="text-xs font-medium text-[#F1F5F9]">
                 {diagnosticSummary}
               </span>
               {isTranslating && (
@@ -344,7 +345,7 @@ export function StudyModulesView({
               </button>
             )}
 
-            <div className="flex flex-wrap items-center gap-1 bg-black/60 border border-white/10 rounded-lg p-1 max-w-full">
+            <div className="flex flex-wrap items-center gap-1 bg-[#0A0C12]/65 border border-white/[0.08] rounded-lg p-1 max-w-full">
               {switchingMode && (
                 <span className="inline-flex items-center gap-1.5 px-2 text-[11px] theme-accent-text">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -358,7 +359,7 @@ export function StudyModulesView({
                 className={`font-mono-tabular px-2.5 py-1.5 rounded-md text-[10px] font-semibold cursor-pointer whitespace-nowrap transition-colors disabled:opacity-50 ${
                   isProgramKnowledgeMode
                     ? 'theme-btn-primary'
-                    : 'text-zinc-400 hover:text-white'
+                    : 'text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
                 {t('study.diag.modeSyllabus')}
@@ -370,7 +371,7 @@ export function StudyModulesView({
                 className={`font-mono-tabular px-2.5 py-1.5 rounded-md text-[10px] font-semibold cursor-pointer whitespace-nowrap transition-colors disabled:opacity-40 ${
                   !isProgramKnowledgeMode
                     ? 'theme-btn-primary'
-                    : 'text-zinc-400 hover:text-white'
+                    : 'text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
                 {t('study.diag.modeFull')}
@@ -382,7 +383,7 @@ export function StudyModulesView({
         {/* Barre discrète Mémoire Adaptative IA */}
         <div
           id="study-memory-panel"
-          className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[11px]"
+          className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-[11px]"
         >
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] uppercase tracking-wider theme-accent-text font-semibold shrink-0">
@@ -390,7 +391,7 @@ export function StudyModulesView({
               {t('study.memory.title')}
             </span>
 
-            <span className="px-2 py-0.5 rounded bg-white/[0.06] border border-white/15 font-mono-tabular text-[10px] text-white">
+            <span className="px-2 py-0.5 rounded bg-white/[0.06] border border-white/[0.10] font-mono-tabular text-[10px] text-[#E2E8F0]">
               {t('study.memory.level')} : {t(`study.memory.diff.${memory.difficulty}`)}
             </span>
 
@@ -467,18 +468,18 @@ export function StudyModulesView({
             id="generated-course-reader-modal"
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
+            className="fixed inset-0 z-50 bg-[#0A0C12]/82 backdrop-blur-md flex items-center justify-center p-4 sm:p-6"
           >
-            <div className="w-full max-w-5xl max-h-[88vh] bg-[#020307] border theme-border-active rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-              <div className="px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#05070E]">
+            <div className="w-full max-w-5xl max-h-[88vh] bg-[#0F131C] border theme-border-active rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+              <div className="px-6 py-4 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-[#121621]/90">
                 <div>
                   <div className="flex items-center gap-2">
                     <BookOpen className="w-4 h-4 theme-accent-text shrink-0" />
-                    <h3 className="text-base font-semibold text-white">
+                    <h3 className="text-base font-semibold text-[#F1F5F9]">
                       {t('study.courseReader.title')} — {studyData.subject}
                     </h3>
                   </div>
-                  <p className="text-[11px] text-zinc-400 mt-0.5">
+                  <p className="text-[11px] text-[#94A3B8] mt-0.5">
                     {t('study.courseReader.subtitle')}
                   </p>
                 </div>
@@ -516,8 +517,8 @@ export function StudyModulesView({
               </div>
 
               {chapters.length > 0 && (
-                <div className="px-6 py-2.5 border-b border-white/10 bg-black/50 flex items-center gap-2 overflow-x-auto">
-                  <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-zinc-400 shrink-0 mr-1">
+                <div className="px-6 py-2.5 border-b border-white/[0.08] bg-[#0A0C12]/65 flex items-center gap-2 overflow-x-auto">
+                  <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#94A3B8] shrink-0 mr-1">
                     {t('study.courseReader.chapterNav')} :
                   </span>
                   <button
@@ -578,7 +579,7 @@ export function StudyModulesView({
           />
         )}
         {activeModule === 'study_qcm' && (
-          <QcmModule
+          <ActiveQcmSimulator
             studyData={studyData}
             lang={lang}
             onUpdateStudyData={onUpdateStudyData}
@@ -658,17 +659,17 @@ function ModuleBatchToolbar({
   );
 
   return (
-    <div className="rounded-xl border border-white/12 bg-black/45 p-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="rounded-xl border border-white/[0.08] bg-[#121621]/65 p-3 flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="flex items-center gap-2">
-          <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-zinc-400">
+          <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#94A3B8]">
             {t('study.controls.chapterLabel')} :
           </span>
           <select
             value={chapterId}
             disabled={generating}
             onChange={(e) => onChangeChapter(e.target.value as string | 'all')}
-            className="bg-[#090a10] border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-white/40 max-w-[260px]"
+            className="bg-[#0A0C12] border border-white/[0.12] rounded-lg px-2.5 py-1.5 text-xs text-[#E2E8F0] outline-none focus:border-white/35 max-w-[260px]"
           >
             <option value="all">{t('study.controls.allChapters')}</option>
             {chapters.map((ch, idx) => (
@@ -885,7 +886,7 @@ function SummaryModule({
       <div
         role="tablist"
         aria-label={t('study.format.selectorAria')}
-        className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-2 grid grid-cols-1 md:grid-cols-3 gap-2"
+        className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl p-2 grid grid-cols-1 md:grid-cols-3 gap-2"
       >
         {(
           [
@@ -1027,21 +1028,21 @@ function SummaryModule({
                   </p>
 
                   {/* Encadré À retenir en 10 secondes */}
-                  <div className="rounded-xl border border-white/[0.09] bg-black/30 px-3.5 py-2.5 space-y-1">
+                  <div className="rounded-xl border border-white/[0.08] bg-[#0A0C12]/55 px-3.5 py-2.5 space-y-1">
                     <div className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] uppercase tracking-wider font-semibold theme-accent-text">
                       <Zap className="w-3 h-3 shrink-0" />
                       <span>{t('study.format.tenSecLabel')}</span>
                     </div>
-                    <p className="text-xs font-medium text-white leading-relaxed">
+                    <p className="text-xs font-medium text-[#F1F5F9] leading-relaxed">
                       {block.tenSecondTakeaway}
                     </p>
                   </div>
 
                   {/* Analogie concrète */}
-                  <div className="flex items-start gap-2 text-[11px] text-zinc-300 leading-relaxed pt-0.5">
+                  <div className="flex items-start gap-2 text-[11px] text-[#E2E8F0] leading-relaxed pt-0.5">
                     <Lightbulb className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
                     <span>
-                      <strong className="text-white">{t('study.format.analogyLabel')} :</strong>{' '}
+                      <strong className="text-[#F1F5F9]">{t('study.format.analogyLabel')} :</strong>{' '}
                       {block.analogy}
                     </span>
                   </div>
@@ -1054,8 +1055,8 @@ function SummaryModule({
         {/* FORMAT 2 : Méthode Cornell (2 colonnes : Questions / Notes + Synthèse chapitre) */}
         {courseFormat === 'cornell' && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl px-4 py-2.5">
-              <span className="text-xs text-zinc-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl px-4 py-2.5">
+              <span className="text-xs text-[#E2E8F0]">
                 {t('study.format.cornellTip')}
               </span>
               <button
@@ -1067,7 +1068,7 @@ function SummaryModule({
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold border cursor-pointer transition-colors ${
                   cornellHideNotes
                     ? 'theme-pill-active'
-                    : 'border-white/12 bg-white/[0.04] text-zinc-200 hover:bg-white/10'
+                    : 'border-white/[0.10] bg-white/[0.04] text-[#E2E8F0] hover:bg-white/10'
                 }`}
               >
                 {cornellHideNotes ? (
@@ -1087,9 +1088,9 @@ function SummaryModule({
             {chapterSections.map((sec, sIdx) => (
               <section
                 key={sec.chapterId}
-                className="maestro-surface-card rounded-2xl border border-white/10 bg-[#05070E]/92 overflow-hidden shadow-lg"
+                className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl overflow-hidden shadow-lg"
               >
-                <div className="px-5 py-3.5 border-b border-white/10 bg-[#020307]/70 flex items-center justify-between gap-2">
+                <div className="px-5 py-3.5 border-b border-white/[0.08] bg-[#0A0C12]/65 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-mono-tabular text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-white/[0.06] text-zinc-300">
                       0{sIdx + 1}
@@ -1187,11 +1188,11 @@ function SummaryModule({
                 </div>
 
                 {/* Bottom Strip: Global Chapter Summary */}
-                <div className="px-5 py-4 border-t border-white/[0.08] bg-black/60 space-y-1">
+                <div className="px-5 py-4 border-t border-white/[0.08] bg-[#0A0C12]/65 space-y-1">
                   <div className="font-mono-tabular text-[10px] uppercase tracking-wider font-semibold theme-accent-text">
                     {t('study.format.cornellSummaryLabel')}
                   </div>
-                  <p className="text-xs text-white leading-relaxed">
+                  <p className="text-xs text-[#F1F5F9] leading-relaxed">
                     {sec.chapterSummary}
                   </p>
                 </div>
@@ -1206,7 +1207,7 @@ function SummaryModule({
             {chapterSections.map((sec, sIdx) => (
               <section
                 key={sec.chapterId}
-                className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-5 space-y-5 shadow-lg"
+                className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl p-5 space-y-5 shadow-lg"
               >
                 {/* Chapter Roman/Numbered Heading */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.08]">
@@ -1344,215 +1345,7 @@ function SummaryModule({
   );
 }
 
-/* ========================================================================== */
-/* 02. QCM INTERACTIF MASSIF & ADAPTATIF                                      */
-/* ========================================================================== */
-function QcmModule({
-  studyData,
-  lang,
-  onUpdateStudyData,
-  onMemoryUpdated,
-}: {
-  studyData: StudyDataset;
-  lang: LangCode;
-  onUpdateStudyData: (next: StudyDataset) => void;
-  onMemoryUpdated: () => void;
-}) {
-  const { t } = useI18n();
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [submitted, setSubmitted] = useState(false);
-  const [generating, setGenerating] = useState(false);
-  const [chapterId, setChapterId] = useState<'all' | string>('all');
-  const [volume, setVolume] = useState<10 | 20 | 30>(10);
 
-  const total = studyData.qcmQuestions.length;
-  const score = studyData.qcmQuestions.filter(
-    (q) => answers[q.id] === q.correctIndex
-  ).length;
-  const pct = total > 0 ? Math.round((score / total) * 100) : 0;
-
-  async function handleRenewQuestions() {
-    setGenerating(true);
-    try {
-      const next = await generateStudyModuleBatch({
-        studyData,
-        module: 'qcm',
-        chapterId,
-        count: volume,
-        lang,
-      });
-      setAnswers({});
-      setSubmitted(false);
-      onUpdateStudyData(next);
-    } finally {
-      setGenerating(false);
-    }
-  }
-
-  function handleValidateQcm() {
-    setSubmitted(true);
-    const weakItems: string[] = [];
-    const masteredItems: string[] = [];
-    for (const q of studyData.qcmQuestions) {
-      const label = q.chapterTitle || q.question.slice(0, 48);
-      if (answers[q.id] === q.correctIndex) {
-        masteredItems.push(label);
-      } else {
-        weakItems.push(label);
-      }
-    }
-    const targetChap =
-      chapterId === 'all'
-        ? undefined
-        : studyData.chapters?.find((c) => c.id === chapterId);
-    recordAssessmentOutcome({
-      subject: studyData.subject,
-      chapterId: targetChap?.id,
-      chapterTitle: targetChap?.title,
-      mode: 'qcm',
-      scorePct: pct,
-      weakItems,
-      masteredItems,
-    });
-    onMemoryUpdated();
-  }
-
-  return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold text-white">{t('study.02.name')}</h2>
-          <p className="text-xs text-zinc-400 mt-1">{t('study.02.role')}</p>
-        </div>
-
-        {!submitted && (
-          <button
-            type="button"
-            onClick={handleValidateQcm}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-white text-zinc-950 hover:bg-zinc-200 cursor-pointer"
-          >
-            <Check className="w-3.5 h-3.5" />
-            <span>{t('study.qcm.validate')}</span>
-          </button>
-        )}
-      </div>
-
-      <ModuleBatchToolbar
-        studyData={studyData}
-        chapterId={chapterId}
-        onChangeChapter={setChapterId}
-        volume={volume}
-        onChangeVolume={setVolume}
-        generating={generating}
-        onRenew={() => void handleRenewQuestions()}
-      />
-
-      {submitted && (
-        <div className="rounded-xl border border-sky-400/35 bg-sky-400/10 p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm font-semibold text-white font-mono-tabular">
-            <GraduationCap className="w-5 h-5 text-sky-400" />
-            <span>{t('study.qcm.score', { score, total, pct })}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setAnswers({});
-              setSubmitted(false);
-            }}
-            className="text-xs px-3 py-1.5 rounded-lg border border-white/20 text-zinc-200 hover:bg-white/10 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5 inline mr-1" />
-            {t('study.flash.reset')}
-          </button>
-        </div>
-      )}
-
-      <div className="space-y-4">
-        {studyData.qcmQuestions.map((q, qIdx) => {
-          const picked = answers[q.id];
-          const isCorrect = picked === q.correctIndex;
-          return (
-            <div
-              key={q.id}
-              className={`rounded-xl border p-5 space-y-3 ${
-                !submitted
-                  ? 'border-white/12 bg-white/[0.02]'
-                  : isCorrect
-                    ? 'border-emerald-400/45 bg-emerald-400/[0.04]'
-                    : 'border-rose-400/45 bg-rose-400/[0.04]'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="text-sm font-semibold text-white">
-                  <span className="font-mono-tabular text-sky-400 mr-2">
-                    {String(qIdx + 1).padStart(2, '0')}.
-                  </span>
-                  {q.question}
-                </h3>
-                {submitted && (
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono-tabular text-[11px] font-semibold shrink-0 ${
-                      isCorrect
-                        ? 'bg-emerald-400/15 border-emerald-400/45 text-emerald-300'
-                        : 'bg-rose-400/15 border-rose-400/45 text-rose-300'
-                    }`}
-                  >
-                    {isCorrect ? (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    ) : (
-                      <XCircle className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {isCorrect ? t('study.qcm.correct') : t('study.qcm.incorrect')}
-                    </span>
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {q.options.map((opt, optIdx) => {
-                  const isPicked = picked === optIdx;
-                  const isRightOpt = q.correctIndex === optIdx;
-                  let cls =
-                    'border-white/12 bg-black/40 text-zinc-200 hover:border-white/35';
-                  if (!submitted && isPicked) {
-                    cls = 'border-sky-400 bg-sky-400/15 text-white';
-                  } else if (submitted && isRightOpt) {
-                    cls = 'border-emerald-400 bg-emerald-400/15 text-emerald-200';
-                  } else if (submitted && isPicked && !isRightOpt) {
-                    cls = 'border-rose-400 bg-rose-400/15 text-rose-200';
-                  }
-                  return (
-                    <button
-                      key={optIdx}
-                      type="button"
-                      disabled={submitted}
-                      onClick={() =>
-                        setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
-                      }
-                      className={`text-left px-3.5 py-2.5 rounded-lg border text-xs transition-colors flex items-start gap-2.5 cursor-pointer disabled:cursor-default ${cls}`}
-                    >
-                      <span className="font-mono-tabular text-[11px] font-semibold opacity-80 shrink-0">
-                        {String.fromCharCode(65 + optIdx)}.
-                      </span>
-                      <span>{opt}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {submitted && q.explanation && (
-                <div className="p-3 rounded-lg bg-black/45 border border-white/10 text-xs text-zinc-300 leading-relaxed">
-                  {q.explanation}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 /* ========================================================================== */
 /* 03. QUESTIONS OUVERTES & CORRECTION IA PERSONNALISÉE                       */
@@ -1683,7 +1476,7 @@ function OpenQuestionsModule({
             setDrafts((prev) => ({ ...prev, [activeQ.id]: e.target.value }))
           }
           placeholder={t('study.open.placeholder')}
-          className="w-full bg-black/50 border border-white/15 focus:border-sky-400 rounded-xl p-3.5 text-xs text-white placeholder:text-zinc-500 outline-none leading-relaxed"
+          className="w-full bg-[#0A0C12]/65 border border-white/[0.10] focus:border-sky-400 rounded-xl p-3.5 text-xs text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none leading-relaxed"
         />
 
         <div className="flex justify-end">
@@ -2508,7 +2301,7 @@ function FeynmanModule({
           value={explanation}
           onChange={(e) => setExplanation(e.target.value)}
           placeholder={t('study.feynman.placeholder')}
-          className="w-full bg-black/50 border border-white/15 focus:border-sky-400 rounded-xl p-3.5 text-xs text-white placeholder:text-zinc-500 outline-none leading-relaxed"
+          className="w-full bg-[#0A0C12]/65 border border-white/[0.10] focus:border-sky-400 rounded-xl p-3.5 text-xs text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none leading-relaxed"
         />
 
         <div className="flex justify-end">
@@ -3158,7 +2951,7 @@ function CourseTutorModule({
         </div>
       )}
 
-      <div className="rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl flex flex-col h-[460px] sm:h-[500px] max-h-[65vh] overflow-hidden shadow-xl">
+      <div className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl flex flex-col h-[460px] sm:h-[500px] max-h-[65vh] overflow-hidden shadow-xl">
         <div className="flex-1 overflow-y-auto p-5 space-y-3 flex flex-col">
           {messages.map((m) => (
             <div
@@ -3166,11 +2959,11 @@ function CourseTutorModule({
               className={`px-4 py-3 rounded-xl text-xs leading-relaxed max-w-[85%] whitespace-pre-wrap ${
                 m.sender === 'user'
                   ? 'theme-btn-primary font-medium self-end'
-                  : 'bg-white/[0.06] border border-white/12 text-zinc-100 self-start'
+                  : 'bg-white/[0.06] border border-white/[0.10] text-[#E2E8F0] self-start'
               }`}
             >
               {loading && m.sender === 'ai' && !m.text ? (
-                <span className="inline-flex items-center gap-2 text-zinc-400">
+                <span className="inline-flex items-center gap-2 text-[#94A3B8]">
                   <Loader2 className="w-3.5 h-3.5 animate-spin theme-accent-text" />
                   {t('copilot.thinking')}
                 </span>
@@ -3184,14 +2977,14 @@ function CourseTutorModule({
 
         <form
           onSubmit={(e) => void handleSend(e)}
-          className="p-3 border-t border-white/10 bg-black/65 flex gap-2"
+          className="p-3 border-t border-white/[0.08] bg-[#0A0C12]/65 flex gap-2"
         >
           <MessageSquare className="w-4 h-4 theme-accent-text self-center ml-1 shrink-0" />
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={t('study.tutor.placeholder')}
-            className="flex-1 bg-transparent text-xs text-white placeholder:text-zinc-500 outline-none px-2"
+            className="flex-1 bg-transparent text-xs text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none px-2"
           />
           <button
             type="button"
@@ -3438,7 +3231,7 @@ function StudyProgressDashboard({
   return (
     <section
       id="study-progress-dashboard"
-      className="maestro-surface-card rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 shadow-lg"
+      className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 shadow-lg"
     >
       {/* 1. Mastery by Chapter */}
       <div className="space-y-2.5">

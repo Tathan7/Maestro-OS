@@ -766,20 +766,20 @@ export function CloudConnectorsModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('connectors.title')}
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-55 bg-[#0A0C12]/82 backdrop-blur-md flex items-center justify-center p-3 pt-20 sm:p-6 sm:pt-20"
     >
-      <div className="w-full max-w-4xl max-h-[90vh] bg-[#08090f] border border-white/15 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="w-full max-w-4xl max-h-[calc(100vh-96px)] bg-[#0F131C] border border-white/[0.08] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-white/10 bg-[#05060a] flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-b border-white/[0.08] bg-[#121621] flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/15 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-white/[0.06] border border-white/12 flex items-center justify-center">
               <Cloud className="w-4 h-4 theme-accent-text" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-white">
+              <h2 className="text-base font-semibold text-[#F1F5F9]">
                 {t('connectors.title')}
               </h2>
-              <p className="text-xs text-zinc-400">{t('connectors.subtitle')}</p>
+              <p className="text-xs text-[#94A3B8]">{t('connectors.subtitle')}</p>
             </div>
           </div>
 
@@ -787,14 +787,14 @@ export function CloudConnectorsModal({
             type="button"
             onClick={onClose}
             aria-label={t('workspace.close')}
-            className="p-2 rounded-lg border border-white/15 text-zinc-400 hover:text-white hover:border-white/35 cursor-pointer"
+            className="p-2 rounded-lg border border-white/12 text-[#94A3B8] hover:text-[#F1F5F9] hover:border-white/30 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="px-6 pt-3 border-b border-white/10 bg-[#06070c] flex gap-2">
+        <div className="px-6 pt-3 border-b border-white/[0.08] bg-[#121621]/70 flex gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('drive')}

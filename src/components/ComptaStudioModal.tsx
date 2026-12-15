@@ -65,7 +65,7 @@ export function ComptaStudioModal({
               (parseFloat(e.target.value) || 0) as ComptaState[typeof key]
             )
           }
-          className="w-full bg-black/55 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white font-mono-tabular outline-none focus:border-emerald-400"
+          className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] font-mono-tabular outline-none focus:border-emerald-400"
         />
       </div>
     );
@@ -83,7 +83,7 @@ export function ComptaStudioModal({
           onChange={(e) =>
             onUpdateField(key, e.target.value as ComptaState[typeof key])
           }
-          className="w-full bg-black/55 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white font-mono-tabular outline-none focus:border-emerald-400"
+          className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] font-mono-tabular outline-none focus:border-emerald-400"
         />
       </div>
     );
@@ -289,11 +289,11 @@ export function ComptaStudioModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('compta.title')}
-      className="fixed inset-0 z-52 bg-[#020205]/95 flex items-center justify-center p-4 md:p-5"
+      className="fixed inset-0 z-55 bg-[#0A0C12]/82 backdrop-blur-md flex items-center justify-center p-4 pt-20 md:p-6 md:pt-20"
     >
-      <div className="w-full max-w-[1240px] h-[92vh] bg-[#07070b] border border-white/15 rounded-2xl flex flex-col overflow-hidden shadow-2xl select-text">
+      <div className="maestro-surface-card w-full max-w-[1240px] max-h-[calc(100vh-96px)] h-[90vh] bg-[#0F131C] border border-white/[0.08] rounded-2xl flex flex-col overflow-hidden shadow-2xl select-text">
         {/* Top bar */}
-        <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-white/[0.02]">
+        <div className="px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-[#121621]/90">
           <div className="flex flex-wrap items-center gap-3">
             <Calculator className="w-4 h-4 text-emerald-400 shrink-0" />
             <span className="font-mono-tabular text-xs font-bold tracking-[0.14em] text-emerald-400">
@@ -340,7 +340,7 @@ export function ComptaStudioModal({
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1.5 px-5 py-2.5 border-b border-white/10 bg-black/40 overflow-x-auto">
+        <div className="flex gap-1.5 px-5 py-2.5 border-b border-white/[0.08] bg-[#0A0C12]/55 overflow-x-auto">
           {TABS.map((tab) => (
             <button
               key={tab.id}
@@ -388,7 +388,7 @@ export function ComptaStudioModal({
                     <select
                       value={comptaState.currency}
                       onChange={(e) => onUpdateField('currency', e.target.value)}
-                      className="w-full bg-black/55 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white font-mono-tabular outline-none focus:border-emerald-400"
+                      className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] font-mono-tabular outline-none focus:border-emerald-400"
                     >
                       <option value="€">EUR (€)</option>
                       <option value="$">USD ($)</option>
@@ -454,7 +454,7 @@ export function ComptaStudioModal({
                   const baselineY = 92;
                   const chartHeight = 132;
                   return (
-                    <div className="rounded-xl border border-white/10 bg-black/45 p-3.5">
+                    <div className="rounded-xl border border-white/[0.08] bg-[#121621]/72 p-3.5">
                       <div className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-zinc-400 mb-2">
                         {t('compta.sigChartTitle')}
                       </div>
@@ -794,7 +794,7 @@ export function ComptaStudioModal({
                       onChange={(e) =>
                         onUpdateField('vatSalesRate', parseFloat(e.target.value) || 0)
                       }
-                      className="w-full bg-black/55 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white font-mono-tabular outline-none focus:border-emerald-400"
+                      className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] font-mono-tabular outline-none focus:border-emerald-400"
                     >
                       <option value={20}>20%</option>
                       <option value={10}>10%</option>
@@ -994,7 +994,7 @@ export function ComptaStudioModal({
                   };
 
                   return (
-                    <div className="rounded-xl border border-white/10 bg-black/45 p-3.5 space-y-2.5">
+                    <div className="rounded-xl border border-white/[0.08] bg-[#121621]/72 p-3.5 space-y-2.5">
                       <div className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-zinc-400">
                         {t('compta.bilanChartTitle')}
                       </div>

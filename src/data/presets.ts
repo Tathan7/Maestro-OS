@@ -328,6 +328,99 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
       },
     ],
   },
+  dev: {
+    title: 'Développement & Architecture Code',
+    domain: 'Ingénierie Logicielle & Systèmes',
+    isComptaMode: false,
+    isStudyMode: false,
+    poles: [
+      {
+        id: 'runtime',
+        name: '01. Architecture & API',
+        role: 'Endpoints, schémas de données et logique métier',
+        subSpheres: [
+          {
+            id: 'dev_api',
+            name: 'Spécifications Backend',
+            keywords: ['api', 'route', 'schema', 'sql'],
+            source: 'Terminal Universel',
+            url: '',
+            status: 'verified',
+            file: 'server.ts',
+            rawContent:
+              "import express from 'express';\nconst app = express();\napp.get('/api/health', (_req, res) => res.json({ ok: true }));",
+            audit: { passed: true, rows: 3, completeness: 100, issues: [] },
+          },
+          {
+            id: 'dev_db',
+            name: 'Requêtes & Schémas SQL',
+            keywords: ['sql', 'index', 'table'],
+            source: 'Terminal Universel',
+            url: '',
+            status: 'empty',
+            file: '',
+            rawContent: '',
+            audit: null,
+          },
+        ],
+      },
+      {
+        id: 'scripts',
+        name: '02. Scripts & Calculs',
+        role: 'Prototypage Python, TypeScript, R et automatisation',
+        subSpheres: [
+          {
+            id: 'dev_py',
+            name: 'Pipeline Python / Data',
+            keywords: ['python', 'script', 'data'],
+            source: 'Terminal Universel',
+            url: '',
+            status: 'verified',
+            file: 'pipeline.py',
+            rawContent:
+              'def moving_avg(xs, k=3):\n    return [sum(xs[i:i+k])/k for i in range(len(xs)-k+1)]\nprint(moving_avg([10, 14, 18, 22, 26]))',
+            audit: { passed: true, rows: 3, completeness: 100, issues: [] },
+          },
+        ],
+      },
+      {
+        id: 'frontend',
+        name: '03. Interface & Modules',
+        role: 'Composants React, HTML/CSS et planètes interactives',
+        subSpheres: [
+          {
+            id: 'dev_ui',
+            name: 'Sandbox Interface Web',
+            keywords: ['react', 'html', 'css', 'ui'],
+            source: 'Code Studio',
+            url: '',
+            status: 'empty',
+            file: '',
+            rawContent: '',
+            audit: null,
+          },
+        ],
+      },
+      {
+        id: 'livrable',
+        name: '04. Livrable',
+        role: 'Documentation technique et export suite Orchestra',
+        subSpheres: [
+          {
+            id: 'dev_doc',
+            name: 'Dossier Technique',
+            keywords: ['readme', 'architecture'],
+            source: 'Compilateur Exécutif',
+            url: '',
+            status: 'verified',
+            file: 'Prêt à compiler',
+            rawContent: '',
+            audit: null,
+          },
+        ],
+      },
+    ],
+  },
 };
 
 export const DEFAULT_COMPTA_STATE: ComptaState = {

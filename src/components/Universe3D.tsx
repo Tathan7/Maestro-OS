@@ -339,9 +339,9 @@ export function Universe3D({
 
     const scene = new THREE.Scene();
     const isInitSunset = appearanceModeRef.current === 'sunset';
-    const initBgHex = isInitSunset ? 0x261a33 : 0x020307;
+    const initBgHex = isInitSunset ? 0x261a33 : 0x0a0c12;
     scene.background = new THREE.Color(initBgHex);
-    scene.fog = new THREE.FogExp2(isInitSunset ? 0x4b2b3d : 0x020307, isInitSunset ? 0.00028 : 0.00022);
+    scene.fog = new THREE.FogExp2(isInitSunset ? 0x4b2b3d : 0x0a0c12, isInitSunset ? 0.00028 : 0.00022);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -1135,12 +1135,12 @@ export function Universe3D({
           n.sprite.material.color.setHex(0xf4a27e);
         });
       } else {
-        // Cosmic Night atmosphere (#020307 deep black galaxy)
-        scene.background = new THREE.Color(0x020307);
-        scene.fog = new THREE.FogExp2(0x020307, 0.00022);
+        // Cosmic Night atmosphere (#0A0C12 softened galactic night)
+        scene.background = new THREE.Color(0x0a0c12);
+        scene.fog = new THREE.FogExp2(0x0a0c12, 0.00022);
 
         hemiLight.color.setHex(0xdbeafe);
-        hemiLight.groundColor.setHex(0x020307);
+        hemiLight.groundColor.setHex(0x0a0c12);
         hemiLight.intensity = 0.65;
 
         keyLight.color.setHex(0xf5f7ff);
@@ -2411,8 +2411,8 @@ export function Universe3D({
 
   if (webglFallback) {
     return (
-      <div className="fixed inset-0 bg-gradient-to-br from-[#020307] via-[#05070E] to-[#020307] flex items-center justify-center pointer-events-none">
-        <div className="text-center max-w-md px-6 text-zinc-400 text-xs">
+      <div className="fixed inset-0 bg-gradient-to-br from-[#0A0C12] via-[#0D1018] to-[#0F131C] flex items-center justify-center pointer-events-none">
+        <div className="text-center max-w-md px-6 text-[#94A3B8] text-xs">
           {translateKey(lang, 'scene.webglSuspended')}
         </div>
       </div>

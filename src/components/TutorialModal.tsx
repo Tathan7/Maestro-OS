@@ -63,21 +63,21 @@ export function TutorialModal({
       aria-modal="true"
       aria-label={t('tutorial.title')}
       onClick={onClose}
-      className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
+      className="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-[#0A0C12]/78 backdrop-blur-md"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[86vh] flex flex-col rounded-2xl bg-[#05070E]/96 backdrop-blur-xl border border-white/10 shadow-2xl overflow-hidden text-[#F5F7FF]"
+        className="maestro-surface-card w-full max-w-2xl max-h-[86vh] flex flex-col rounded-2xl bg-[#121621]/92 backdrop-blur-xl border border-white/[0.08] shadow-2xl overflow-hidden text-[#E2E8F0]"
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/10 bg-white/[0.02]">
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.08] bg-[#0A0C12]/55">
           <div className="flex items-center gap-3 min-w-0">
             <MozartAvatar size="sm" />
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-[#F5F7FF] truncate">
+              <h2 className="text-sm font-semibold text-[#F1F5F9] truncate">
                 {t('tutorial.title')}
               </h2>
-              <p className="text-[11px] text-zinc-400 truncate">
+              <p className="text-[11px] text-[#94A3B8] truncate">
                 {t('tutorial.subtitle')}
               </p>
             </div>
@@ -86,7 +86,7 @@ export function TutorialModal({
             type="button"
             onClick={onClose}
             aria-label={t('crud.close')}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
+            className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/10 cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -239,26 +239,26 @@ export function TutorialModal({
                   {t('tutorial.apiFormatsTitle')}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div className="px-3 py-2 rounded-lg bg-black/45 border border-white/10 flex items-center justify-between">
-                    <span className="text-zinc-200 font-medium">Groq (Gratuit & Rapide)</span>
+                  <div className="px-3 py-2 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08] flex items-center justify-between">
+                    <span className="text-[#E2E8F0] font-medium">Groq (Gratuit & Rapide)</span>
                     <code className="font-mono-tabular text-[11px] text-[#C7D2E6]">
                       gsk_...
                     </code>
                   </div>
-                  <div className="px-3 py-2 rounded-lg bg-black/45 border border-white/10 flex items-center justify-between">
-                    <span className="text-zinc-200 font-medium">Google Gemini</span>
+                  <div className="px-3 py-2 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08] flex items-center justify-between">
+                    <span className="text-[#E2E8F0] font-medium">Google Gemini</span>
                     <code className="font-mono-tabular text-[11px] text-[#C7D2E6]">
                       AIza...
                     </code>
                   </div>
-                  <div className="px-3 py-2 rounded-lg bg-black/45 border border-white/10 flex items-center justify-between">
-                    <span className="text-zinc-200 font-medium">OpenAI / DeepSeek</span>
+                  <div className="px-3 py-2 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08] flex items-center justify-between">
+                    <span className="text-[#E2E8F0] font-medium">OpenAI / DeepSeek</span>
                     <code className="font-mono-tabular text-[11px] text-[#C7D2E6]">
                       sk-...
                     </code>
                   </div>
-                  <div className="px-3 py-2 rounded-lg bg-black/45 border border-white/10 flex items-center justify-between">
-                    <span className="text-zinc-200 font-medium">Anthropic Claude</span>
+                  <div className="px-3 py-2 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08] flex items-center justify-between">
+                    <span className="text-[#E2E8F0] font-medium">Anthropic Claude</span>
                     <code className="font-mono-tabular text-[11px] text-[#C7D2E6]">
                       sk-ant-...
                     </code>
@@ -273,7 +273,7 @@ export function TutorialModal({
                     onClose();
                     onOpenMozartByok();
                   }}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#F5F7FF] hover:bg-white text-[#020307] font-semibold text-xs cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E2E8F0] hover:bg-[#F1F5F9] text-[#0A0C12] font-semibold text-xs cursor-pointer transition-colors"
                 >
                   <MaestroKeyIcon size={14} />
                   <span>{t('tutorial.openMozartBtn')}</span>

@@ -14,12 +14,10 @@ import {
   GitBranch,
   GraduationCap,
   Link2,
-  Loader2,
   Maximize2,
   Pencil,
   Plus,
   Presentation,
-  RefreshCw,
   Trash2,
   Undo2,
   Upload,
@@ -27,7 +25,9 @@ import {
 import {
   MaestroCodeIcon,
   MaestroComptaIcon,
+  MaestroPartitionIcon,
 } from './MaestroIcons';
+import { PARTITION_STUDIO_URL } from './LandingGate';
 import type {
   ComptaTab,
   ProjectData,
@@ -172,22 +172,16 @@ export function InspectorPanel({
       ? edgeToId
       : flatNodes[1]?.id || flatNodes[0]?.id || '';
 
-  const externalPath = studioLink?.path || '/studio-document';
-  const fullExternalUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${externalPath}`
-      : externalPath;
+  void studioLink;
+  void isSyncingStudioLink;
+  void onSyncStudioLink;
+  const externalPath = PARTITION_STUDIO_URL;
+  const fullExternalUrl = PARTITION_STUDIO_URL;
 
   function handleCopyLink() {
-    if (studioLink) {
-      void navigator.clipboard?.writeText(fullExternalUrl).catch(() => undefined);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } else {
-      onSyncStudioLink(true);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    }
+    void navigator.clipboard?.writeText(fullExternalUrl).catch(() => undefined);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
   }
 
   function handleCreatePlanetSubmit(e: FormEvent) {
@@ -227,12 +221,12 @@ export function InspectorPanel({
   return (
     <aside
       aria-label={t('inspector.controlCenter')}
-      className="maestro-surface-card fixed right-5 top-20 bottom-[74px] z-10 w-[350px] xl:w-[390px] 2xl:w-[410px] max-w-[calc(100vw-40px)] rounded-2xl bg-black/60 backdrop-blur-xl border theme-border-active shadow-2xl p-5 flex flex-col justify-between overflow-y-auto select-text leading-relaxed transition-colors"
+      className="maestro-surface-card fixed right-5 top-20 bottom-[74px] z-10 w-[350px] xl:w-[390px] 2xl:w-[410px] max-w-[calc(100vw-40px)] rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] shadow-2xl p-5 flex flex-col justify-between overflow-y-auto select-text leading-relaxed transition-colors"
     >
       {/* BODY */}
       <div>
         {/* Quick Dossier Persistence & Undo Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 pb-3 mb-3 border-b border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 pb-3 mb-3 border-b border-white/[0.08]">
           <span className="font-mono-tabular text-[10px] text-emerald-400/90 inline-flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <span>{t('backup.autosaved')}</span>
@@ -263,14 +257,14 @@ export function InspectorPanel({
               type="button"
               onClick={() => onExportJson('json')}
               title={t('backup.exportBtn')}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono-tabular border border-white/15 bg-white/[0.03] text-zinc-200 hover:border-white/35 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono-tabular border border-white/[0.1] bg-white/[0.03] text-[#E2E8F0] hover:border-white/30 cursor-pointer"
             >
               <Download className="w-3 h-3 text-sky-400" />
               <span>.JSON</span>
             </button>
             <label
               title={t('backup.importBtn')}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono-tabular border border-white/15 bg-white/[0.03] text-zinc-200 hover:border-white/35 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono-tabular border border-white/[0.1] bg-white/[0.03] text-[#E2E8F0] hover:border-white/30 cursor-pointer"
             >
               <FolderUp className="w-3 h-3 text-emerald-400" />
               <span>{t('backup.importBtn')}</span>
@@ -289,10 +283,10 @@ export function InspectorPanel({
 
         {selection.type === 'control' && (
           <>
-            <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-400">
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#94A3B8]">
               {t('inspector.controlCenter')}
             </p>
-            <h1 className="text-xl font-semibold text-white tracking-tight mt-2 text-balance">
+            <h1 className="text-xl font-semibold text-[#F1F5F9] tracking-tight mt-2 text-balance">
               {projectData.title}
             </h1>
             {projectData.domain && (
@@ -304,35 +298,35 @@ export function InspectorPanel({
             )}
 
             {isStudy ? (
-              <div className="mt-3 p-3.5 rounded-xl bg-[var(--theme-soft)] border border-[var(--theme-border)] text-xs text-zinc-100 leading-relaxed flex items-start gap-2.5">
+              <div className="mt-3 p-3.5 rounded-xl bg-[var(--theme-soft)] border border-[var(--theme-border)] text-xs text-[#E2E8F0] leading-relaxed flex items-start gap-2.5">
                 <GraduationCap className="w-4 h-4 theme-accent-text shrink-0 mt-0.5" />
                 <span>{t('inspector.studyNotice')}</span>
               </div>
             ) : projectData.poles.length === 0 ? (
-              <div className="mt-3 p-3.5 rounded-xl bg-[var(--theme-soft)] border border-[var(--theme-border)] text-xs text-zinc-200 leading-relaxed">
+              <div className="mt-3 p-3.5 rounded-xl bg-[var(--theme-soft)] border border-[var(--theme-border)] text-xs text-[#E2E8F0] leading-relaxed">
                 {t('inspector.emptyNotice')}
               </div>
             ) : (
-              <p className="text-xs text-zinc-400 leading-relaxed mt-2">
+              <p className="text-xs text-[#94A3B8] leading-relaxed mt-2">
                 {t('inspector.intro')}
               </p>
             )}
 
             {!isStudy && (
-              <div className="grid grid-cols-2 gap-px bg-white/10 border border-white/10 rounded-lg overflow-hidden mt-4">
-                <div className="bg-[#060609] px-3.5 py-3">
-                  <div className="text-[10px] uppercase tracking-[0.08em] text-zinc-400">
+              <div className="grid grid-cols-2 gap-px bg-white/[0.08] border border-white/[0.08] rounded-lg overflow-hidden mt-4">
+                <div className="bg-[#0A0C12]/80 px-3.5 py-3">
+                  <div className="text-[10px] uppercase tracking-[0.08em] text-[#94A3B8]">
                     {t('inspector.maturity')}
                   </div>
-                  <div className="font-mono-tabular text-base font-semibold text-white mt-1">
+                  <div className="font-mono-tabular text-base font-semibold text-[#F1F5F9] mt-1">
                     {pct}%{' '}
-                    <span className="text-xs font-normal text-zinc-400">
+                    <span className="text-xs font-normal text-[#94A3B8]">
                       ({verified}/{total})
                     </span>
                   </div>
                 </div>
-                <div className="bg-[#060609] px-3.5 py-3">
-                  <div className="text-[10px] uppercase tracking-[0.08em] text-zinc-400">
+                <div className="bg-[#0A0C12]/80 px-3.5 py-3">
+                  <div className="text-[10px] uppercase tracking-[0.08em] text-[#94A3B8]">
                     {t('inspector.alerts')}
                   </div>
                   <div
@@ -441,7 +435,7 @@ export function InspectorPanel({
                           aria-label={t('graph.edgeFrom')}
                           value={effectiveFromId}
                           onChange={(e) => setEdgeFromId(e.target.value)}
-                          className="w-full bg-black/50 border border-white/12 rounded-lg px-2 py-1.5 text-[10px] text-zinc-200 outline-none"
+                          className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2 py-1.5 text-[10px] text-[#E2E8F0] outline-none"
                         >
                           {flatNodes.map((n) => (
                             <option key={`from_${n.id}`} value={n.id}>
@@ -453,7 +447,7 @@ export function InspectorPanel({
                           aria-label={t('graph.edgeTo')}
                           value={effectiveToId}
                           onChange={(e) => setEdgeToId(e.target.value)}
-                          className="w-full bg-black/50 border border-white/12 rounded-lg px-2 py-1.5 text-[10px] text-zinc-200 outline-none"
+                          className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2 py-1.5 text-[10px] text-[#E2E8F0] outline-none"
                         >
                           {flatNodes.map((n) => (
                             <option key={`to_${n.id}`} value={n.id}>
@@ -466,7 +460,7 @@ export function InspectorPanel({
                         <select
                           value={edgeKind}
                           onChange={(e) => setEdgeKind(e.target.value as SpatialEdgeKind)}
-                          className="flex-1 bg-black/50 border border-white/12 rounded-lg px-2 py-1.5 text-[10px] text-zinc-200 outline-none"
+                          className="flex-1 bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2 py-1.5 text-[10px] text-[#E2E8F0] outline-none"
                         >
                           <option value="logical">{t('graph.edgeKindLogical')}</option>
                           <option value="financial">{t('graph.edgeKindFinancial')}</option>
@@ -536,7 +530,7 @@ export function InspectorPanel({
                       return (
                         <div
                           key={p.id}
-                          className="rounded-lg border border-sky-400/50 bg-black/60 p-3 space-y-2"
+                          className="rounded-lg border border-sky-400/50 bg-[#0A0C12]/80 p-3 space-y-2"
                         >
                           <input
                             value={editPoleName}
@@ -659,18 +653,18 @@ export function InspectorPanel({
               {t('doc.panelDesc')}
             </p>
 
-            <div className="mt-5 p-4 rounded-xl bg-white/[0.03] border border-white/12 space-y-3">
-              <div className="flex items-center justify-between text-[11px] text-zinc-300">
+            <div className="mt-5 p-4 rounded-xl bg-[#0A0C12]/65 border border-white/[0.08] space-y-3">
+              <div className="flex items-center justify-between text-[11px] text-[#E2E8F0]">
                 <span className="inline-flex items-center gap-1.5 font-medium">
                   <Link2 className="w-3.5 h-3.5 text-sky-400" />
                   <span>{t('header.studioDocBtn')}</span>
                 </span>
                 <span className="font-mono-tabular text-[10px] text-emerald-400">
-                  {studioLink ? `#${studioLink.id}` : t('doc.badge')}
+                  Orchestra Suite
                 </span>
               </div>
 
-              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10 font-mono-tabular text-[11px] text-zinc-300 break-all select-all">
+              <div className="p-2.5 rounded-lg bg-[#0A0C12]/80 border border-white/[0.08] font-mono-tabular text-[11px] text-[#94A3B8] break-all select-all">
                 {fullExternalUrl}
               </div>
 
@@ -678,7 +672,7 @@ export function InspectorPanel({
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs border border-white/15 bg-white/[0.04] hover:bg-white/12 text-white cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.1] text-[#E2E8F0] cursor-pointer whitespace-nowrap"
                 >
                   {copied ? (
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -688,19 +682,16 @@ export function InspectorPanel({
                   <span>{copied ? t('doc.copied') : t('doc.copyLink')}</span>
                 </button>
 
-                <button
-                  type="button"
-                  disabled={isSyncingStudioLink}
-                  onClick={() => onSyncStudioLink(false)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs border border-white/15 bg-white/[0.04] hover:bg-white/12 text-white cursor-pointer whitespace-nowrap disabled:opacity-50"
+                <a
+                  href={PARTITION_STUDIO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.1] text-[#E2E8F0] whitespace-nowrap"
                 >
-                  {isSyncingStudioLink ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
-                  ) : (
-                    <RefreshCw className="w-3.5 h-3.5 text-sky-400" />
-                  )}
-                  <span>{t('doc.updateLink')}</span>
-                </button>
+                  <MaestroPartitionIcon size={13} className="text-[#94A3B8]" />
+                  <span>{t('landingGate.partitionLink')}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#94A3B8]" />
+                </a>
               </div>
 
               {onExportPptx && (
@@ -755,7 +746,7 @@ export function InspectorPanel({
             </div>
 
             {editingPoleIdx === selection.poleIdx ? (
-              <div className="mt-2.5 p-3 rounded-lg border border-sky-400/50 bg-black/55 space-y-2">
+              <div className="mt-2.5 p-3 rounded-lg border border-sky-400/50 bg-[#0A0C12]/80 space-y-2">
                 <input
                   value={editPoleName}
                   onChange={(e) => setEditPoleName(e.target.value)}
@@ -839,12 +830,12 @@ export function InspectorPanel({
                       value={newSubName}
                       onChange={(e) => setNewSubName(e.target.value)}
                       placeholder={t('inspector.subNamePh')}
-                      className="flex-1 min-w-0 bg-black/50 border border-white/12 rounded-lg px-2.5 py-2 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-white/45"
+                      className="flex-1 min-w-0 bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none focus:border-white/35"
                     />
                     <button
                       type="submit"
                       disabled={!newSubName.trim()}
-                      className="px-3 py-2 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 disabled:opacity-45 cursor-pointer whitespace-nowrap shrink-0"
+                      className="px-3 py-2 rounded-lg bg-[#E2E8F0] text-[#0A0C12] text-xs font-semibold hover:bg-[#F1F5F9] disabled:opacity-45 cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {t('inspector.addBtn')}
                     </button>
@@ -870,7 +861,7 @@ export function InspectorPanel({
                           return (
                             <div
                               key={sub.id}
-                              className="p-3 rounded-lg border border-sky-400/50 bg-black/55 space-y-2"
+                              className="p-3 rounded-lg border border-sky-400/50 bg-[#0A0C12]/80 space-y-2"
                             >
                               <input
                                 value={editSubName}
@@ -1047,7 +1038,7 @@ export function InspectorPanel({
                 </div>
 
                 {editingSubKey === subKey ? (
-                  <div className="mt-2.5 p-3 rounded-lg border border-sky-400/50 bg-black/55 space-y-2">
+                  <div className="mt-2.5 p-3 rounded-lg border border-sky-400/50 bg-[#0A0C12]/80 space-y-2">
                     <input
                       value={editSubName}
                       onChange={(e) => setEditSubName(e.target.value)}
@@ -1150,12 +1141,12 @@ export function InspectorPanel({
                         value={newChildName}
                         onChange={(e) => setNewChildName(e.target.value)}
                         placeholder={t('graph.childPlaceholder')}
-                        className="flex-1 min-w-0 bg-black/50 border border-white/12 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-white/45"
+                        className="flex-1 min-w-0 bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-1.5 text-xs text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none focus:border-white/35"
                       />
                       <button
                         type="submit"
                         disabled={!newChildName.trim()}
-                        className="px-3 py-1.5 rounded-lg bg-white text-zinc-950 text-[11px] font-semibold hover:bg-zinc-200 disabled:opacity-45 cursor-pointer shrink-0"
+                        className="px-3 py-1.5 rounded-lg bg-[#E2E8F0] text-[#0A0C12] text-[11px] font-semibold hover:bg-[#F1F5F9] disabled:opacity-45 cursor-pointer shrink-0"
                       >
                         {t('inspector.addBtn')}
                       </button>
@@ -1167,7 +1158,7 @@ export function InspectorPanel({
                           return (
                             <div
                               key={child.id}
-                              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-black/45 border border-white/10 hover:border-white/30 text-xs"
+                              className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08] hover:border-white/25 text-xs"
                             >
                               <button
                                 type="button"
@@ -1318,13 +1309,13 @@ export function InspectorPanel({
       </div>
 
       {/* FOOTER */}
-      <div className="pt-4 mt-4 border-t border-white/10">
+      <div className="pt-4 mt-4 border-t border-white/[0.08]">
         {selection.type === 'control' &&
           (projectData.poles.length === 0 ? (
             <button
               type="button"
               onClick={onOpenPortal}
-              className="w-full py-3 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 cursor-pointer"
+              className="w-full py-3 rounded-lg bg-[#E2E8F0] text-[#0A0C12] text-xs font-semibold hover:bg-[#F1F5F9] cursor-pointer transition-colors"
             >
               {t('inspector.openPortalCta')}
             </button>
@@ -1333,8 +1324,7 @@ export function InspectorPanel({
               href={externalPath}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => onSyncStudioLink(false)}
-              className="w-full py-3 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 inline-flex items-center justify-center gap-2"
+              className="w-full py-3 rounded-lg bg-[#E2E8F0] text-[#0A0C12] text-xs font-semibold hover:bg-[#F1F5F9] inline-flex items-center justify-center gap-2 transition-colors"
             >
               <span>{t('inspector.openStudioCta')}</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1346,8 +1336,7 @@ export function InspectorPanel({
             href={externalPath}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => onSyncStudioLink(false)}
-            className="w-full py-3 rounded-lg bg-white text-zinc-950 text-xs font-semibold hover:bg-zinc-200 inline-flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-lg bg-[#E2E8F0] text-[#0A0C12] text-xs font-semibold hover:bg-[#F1F5F9] inline-flex items-center justify-center gap-2 transition-colors"
           >
             <span>{t('inspector.openStudioCta')}</span>
             <ArrowUpRight className="w-3.5 h-3.5" />

@@ -2255,13 +2255,45 @@ function generateLocalBatchItems(params: {
       const correctIdx = (i + seedBase) % 4;
       const opts = [...distractors.slice(0, 3)];
       opts.splice(Math.min(correctIdx, opts.length), 0, rightAnswer);
+      const finalCorrectIdx = opts.indexOf(rightAnswer);
+
+      const formulaLine =
+        /[=+\-*/^∑√]|(?:ratio|taux|formule|formula|règle|rule|loi|law|condition)/i.test(picked.atom.fact)
+          ? picked.atom.fact
+          : `${picked.atom.concept} (${picked.atom.chapterTitle})`;
+
+      const intuitiveText =
+        lang === 'en'
+          ? `Understanding "${picked.atom.concept}" links directly to ${picked.atom.chapterTitle}: ${rightAnswer}`
+          : lang === 'zh'
+            ? `理解「${picked.atom.concept}」需结合《${picked.atom.chapterTitle}》的核心逻辑：${rightAnswer}`
+            : `La réponse s'explique par le mécanisme de « ${picked.atom.concept} » dans ${picked.atom.chapterTitle} : ${rightAnswer}`;
+
+      const distractorReasons = opts.slice(0, 4).map((optText, oIdx) => {
+        if (oIdx === finalCorrectIdx) {
+          return lang === 'en'
+            ? `Correct proposition: directly matches ${picked.atom.concept}.`
+            : lang === 'zh'
+              ? `正确选项：准确对应「${picked.atom.concept}」的核心定义与机制。`
+              : `Bonne réponse : correspond exactement au mécanisme de « ${picked.atom.concept} ».`;
+        }
+        return lang === 'en'
+          ? `Incorrect distractor: "${optText.slice(0, 65)}" reverses a condition or mixes up another concept from the syllabus.`
+          : lang === 'zh'
+            ? `干扰项错误：「${optText.slice(0, 45)}」混淆了适用条件或与其他章节概念相悖。`
+            : `Piège fréquent : « ${optText.slice(0, 65)} » inverse une condition d’application ou confond avec une autre notion du chapitre.`;
+      });
 
       out.push({
         id: `${module}_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 5)}`,
         question: picked.text,
         options: opts.slice(0, 4),
-        correctIndex: opts.indexOf(rightAnswer),
+        correctIndex: finalCorrectIdx,
         explanation: `${picked.atom.chapterTitle} — ${picked.atom.fact}`,
+        intuitiveExplanation: intuitiveText,
+        keyFormulaOrMechanism: formulaLine,
+        distractorReasons,
+        conceptTag: picked.atom.concept,
         chapterId: picked.atom.chapterId,
         chapterTitle: picked.atom.chapterTitle,
         difficultyTag: difficulty,
@@ -2593,6 +2625,16 @@ function hydrateAiDatasetFromCourse(
           options: q.options.slice(0, 4).map((o) => sanitizeStudyOutputText(o)),
           correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex) || 0)),
           explanation: sanitizeStudyOutputText(q.explanation) || '',
+          intuitiveExplanation: q.intuitiveExplanation
+            ? sanitizeStudyOutputText(q.intuitiveExplanation)
+            : undefined,
+          keyFormulaOrMechanism: q.keyFormulaOrMechanism
+            ? sanitizeStudyOutputText(q.keyFormulaOrMechanism)
+            : undefined,
+          distractorReasons: Array.isArray(q.distractorReasons)
+            ? q.distractorReasons.slice(0, 4).map((r) => sanitizeStudyOutputText(r))
+            : undefined,
+          conceptTag: q.conceptTag ? sanitizeStudyOutputText(q.conceptTag) : undefined,
           difficultyTag: mem.difficulty,
         }))
     : [];
@@ -2640,6 +2682,16 @@ function hydrateAiDatasetFromCourse(
           options: q.options.slice(0, 4).map((o) => sanitizeStudyOutputText(o)),
           correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex) || 0)),
           explanation: sanitizeStudyOutputText(q.explanation) || '',
+          intuitiveExplanation: q.intuitiveExplanation
+            ? sanitizeStudyOutputText(q.intuitiveExplanation)
+            : undefined,
+          keyFormulaOrMechanism: q.keyFormulaOrMechanism
+            ? sanitizeStudyOutputText(q.keyFormulaOrMechanism)
+            : undefined,
+          distractorReasons: Array.isArray(q.distractorReasons)
+            ? q.distractorReasons.slice(0, 4).map((r) => sanitizeStudyOutputText(r))
+            : undefined,
+          conceptTag: q.conceptTag ? sanitizeStudyOutputText(q.conceptTag) : undefined,
           difficultyTag: mem.difficulty,
         }))
     : [];
@@ -2719,7 +2771,7 @@ export async function generateStudyModulesFromCourse(
     'Return valid JSON with exact keys: subject, summaryBlocks, qcmQuestions, openQuestions, flashcards, examQcm, examShort, feynmanConcepts.',
     'QUALITY RULES:',
     '- summaryBlocks: 8-12 structured blocks covering ALL chapters (categories: "definition", "formula", "example", "trap"). Include guiding ideas, exact formulas, step-by-step mechanisms, and exam traps.',
-    '- qcmQuestions & examQcm: university-level MCQs with 4 credible, distinct options (no "All of the above", no placeholder letters, NO Markdown table pipe "|"), exactly 1 unambiguous correctIndex (0..3), and a clear pedagogical explanation.',
+    '- qcmQuestions & examQcm: university-level MCQs with 4 credible, distinct options (no "All of the above", no placeholder letters, NO Markdown table pipe "|"), exactly 1 unambiguous correctIndex (0..3), "explanation", "intuitiveExplanation" (why the right choice makes sense), "keyFormulaOrMechanism" (formula or core rule), "distractorReasons" (array of 4 concise reasons aligned with options 0..3), and "conceptTag".',
     '- openQuestions & examShort: analytical questions with expectedConcepts array and hint.',
     '- flashcards: concise active-recall front/back pairs.',
     '- feynmanConcepts: core mechanisms to explain simply.',
@@ -2840,7 +2892,7 @@ export async function generateStudyModuleBatch(params: {
       `MANDATORY LANGUAGE: Write strictly in ${targetLanguage} with ZERO residual words from any other language.`,
       `Generate exactly ${count} brand-new ${module} items under JSON key "${expectedKey}".`,
       module === 'qcm' || module === 'exam'
-        ? 'UNIVERSITY MCQ RULES: Each item must have { "question": string, "options": [4 credible options], "correctIndex": 0|1|2|3, "explanation": "Full pedagogical explanation" }. Avoid trivial word-matching, avoid Markdown pipe "|", avoid "All of the above", and test mechanisms, formulas, and exam traps.'
+        ? 'UNIVERSITY MCQ RULES: Each item must have { "question": string, "options": [4 credible options], "correctIndex": 0|1|2|3, "explanation": "Full pedagogical explanation", "intuitiveExplanation": "Why the right answer is logical", "keyFormulaOrMechanism": "Key formula or core mechanism", "distractorReasons": [4 concise reasons explaining why each option is right/wrong], "conceptTag": "short concept name" }. Avoid trivial word-matching, avoid Markdown pipe "|", avoid "All of the above", and test mechanisms, formulas, and exam traps.'
         : module === 'summary'
           ? 'SYNTHESIS RULES: Cover guiding ideas, formulas, mechanisms, and exam traps using categories "definition" | "formula" | "example" | "trap".'
           : 'Ensure high academic precision and zero meta-references like "according to the document".',
@@ -2866,7 +2918,7 @@ export async function generateStudyModuleBatch(params: {
     const aiBatch = await runSmartAiJson<BatchPayload>(userPrompt, systemPrompt, {
       lang,
       source: 'study',
-      maxTokens: 2200,
+      maxTokens: 2400,
     });
 
     if (aiBatch?.data) {
@@ -2888,6 +2940,16 @@ export async function generateStudyModuleBatch(params: {
               options: q.options.slice(0, 4).map((o) => sanitizeStudyOutputText(o)),
               correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex) || 0)),
               explanation: sanitizeStudyOutputText(q.explanation) || '',
+              intuitiveExplanation: q.intuitiveExplanation
+                ? sanitizeStudyOutputText(q.intuitiveExplanation)
+                : undefined,
+              keyFormulaOrMechanism: q.keyFormulaOrMechanism
+                ? sanitizeStudyOutputText(q.keyFormulaOrMechanism)
+                : undefined,
+              distractorReasons: Array.isArray(q.distractorReasons)
+                ? q.distractorReasons.slice(0, 4).map((r) => sanitizeStudyOutputText(r))
+                : undefined,
+              conceptTag: q.conceptTag ? sanitizeStudyOutputText(q.conceptTag) : undefined,
               chapterId: chapterId === 'all' ? undefined : chapterId,
               chapterTitle: targetChapterTitle,
               difficultyTag: mem.difficulty,
@@ -2908,6 +2970,16 @@ export async function generateStudyModuleBatch(params: {
               options: q.options.slice(0, 4).map((o) => sanitizeStudyOutputText(o)),
               correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex) || 0)),
               explanation: sanitizeStudyOutputText(q.explanation) || '',
+              intuitiveExplanation: q.intuitiveExplanation
+                ? sanitizeStudyOutputText(q.intuitiveExplanation)
+                : undefined,
+              keyFormulaOrMechanism: q.keyFormulaOrMechanism
+                ? sanitizeStudyOutputText(q.keyFormulaOrMechanism)
+                : undefined,
+              distractorReasons: Array.isArray(q.distractorReasons)
+                ? q.distractorReasons.slice(0, 4).map((r) => sanitizeStudyOutputText(r))
+                : undefined,
+              conceptTag: q.conceptTag ? sanitizeStudyOutputText(q.conceptTag) : undefined,
               chapterId: chapterId === 'all' ? undefined : chapterId,
               chapterTitle: targetChapterTitle,
               difficultyTag: mem.difficulty,
@@ -3991,4 +4063,127 @@ export function buildPedagogicalCourseStructure(
 
   return sections;
 }
+
+export async function generateMozartQcmExamFromRawCourse(params: {
+  rawCourse: string;
+  subject: string;
+  count: 10 | 20 | 30;
+  lang: LangCode;
+  existingStudyData: StudyDataset;
+}): Promise<{
+  studyData: StudyDataset;
+  usedAi: boolean;
+  questionCount: number;
+}> {
+  const { rawCourse, subject, count, lang, existingStudyData } = params;
+  const trimmedCourse = rawCourse.trim();
+  const cleanSubject = subject.trim() || existingStudyData.subject || 'Cours';
+
+  const parsedChapters = trimmedCourse
+    ? segmentNormalizedCorpusIntoChapters(
+        trimmedCourse,
+        cleanSubject,
+        [],
+        existingStudyData.sourceFiles || ['Mozart_Course_Import.txt'],
+        lang
+      )
+    : existingStudyData.chapters || [];
+
+  const targetLanguage = targetLanguageName(lang);
+  const systemPrompt = [
+    `You are Mozart, an elite academic exam designer specializing in "${cleanSubject}".`,
+    `MANDATORY LANGUAGE: Write ALL fields strictly in ${targetLanguage} with ZERO residual words from any other language.`,
+    `Generate exactly ${count} high-precision MCQs under JSON key "qcmQuestions".`,
+    'Each item MUST follow: { "question": string, "options": [4 credible distinct options], "correctIndex": 0|1|2|3, "explanation": string, "intuitiveExplanation": "Why the right answer makes logical sense", "keyFormulaOrMechanism": "Formula or core rule", "distractorReasons": ["Reason for A", "Reason for B", "Reason for C", "Reason for D"], "conceptTag": "Short concept", "chapterTitle": "Chapter or topic name" }.',
+    'Include quantitative/calculation questions if formulas or numbers appear in the source text.',
+    'Avoid "All of the above", avoid Markdown "|", and avoid meta-references.',
+  ].join('\n');
+
+  const sourcePayload = (
+    trimmedCourse ||
+    existingStudyData.generatedCourseContent ||
+    existingStudyData.courseText ||
+    cleanSubject
+  ).slice(0, 18000);
+
+  try {
+    const aiRes = await runSmartAiJson<{ qcmQuestions?: StudyQcmQuestion[] }>(
+      `Subject: ${cleanSubject}\n\nRaw Course Material:\n${sourcePayload}`,
+      systemPrompt,
+      { lang, source: 'study', maxTokens: 2800, temperature: 0.3 }
+    );
+
+    if (aiRes?.data && Array.isArray(aiRes.data.qcmQuestions)) {
+      const cleanBatch = aiRes.data.qcmQuestions.filter((q) =>
+        isValidPedagogicalQcmItem(q, existingStudyData.docType)
+      );
+      if (cleanBatch.length > 0) {
+        const mapped: StudyQcmQuestion[] = cleanBatch.map((q, i) => ({
+          id: `moz_qcm_${Date.now()}_${i}`,
+          question: sanitizeStudyOutputText(q.question),
+          options: q.options.slice(0, 4).map((o) => sanitizeStudyOutputText(o)),
+          correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex) || 0)),
+          explanation: sanitizeStudyOutputText(q.explanation) || '',
+          intuitiveExplanation: q.intuitiveExplanation
+            ? sanitizeStudyOutputText(q.intuitiveExplanation)
+            : undefined,
+          keyFormulaOrMechanism: q.keyFormulaOrMechanism
+            ? sanitizeStudyOutputText(q.keyFormulaOrMechanism)
+            : undefined,
+          distractorReasons: Array.isArray(q.distractorReasons)
+            ? q.distractorReasons.slice(0, 4).map((r) => sanitizeStudyOutputText(r))
+            : undefined,
+          conceptTag: q.conceptTag ? sanitizeStudyOutputText(q.conceptTag) : undefined,
+          chapterTitle: q.chapterTitle
+            ? sanitizeStudyOutputText(q.chapterTitle)
+            : parsedChapters[i % Math.max(1, parsedChapters.length)]?.title || cleanSubject,
+          chapterId: parsedChapters[i % Math.max(1, parsedChapters.length)]?.id,
+        }));
+
+        const nextStudy: StudyDataset = {
+          ...existingStudyData,
+          subject: cleanSubject,
+          courseText: trimmedCourse
+            ? `${existingStudyData.courseText ? `${existingStudyData.courseText}\n\n` : ''}${trimmedCourse}`.slice(0, 80000)
+            : existingStudyData.courseText,
+          chapters:
+            parsedChapters.length > 0 ? parsedChapters : existingStudyData.chapters,
+          qcmQuestions: mapped,
+          examQcm: mapped,
+        };
+        return { studyData: nextStudy, usedAi: true, questionCount: mapped.length };
+      }
+    }
+  } catch {
+    // Fall back cleanly to deterministic local exam generation
+  }
+
+  const mem = getScopedLearningMemory(cleanSubject, parsedChapters);
+  const localBatch = generateLocalBatchItems({
+    module: 'qcm',
+    subject: cleanSubject,
+    chapters: parsedChapters,
+    wikiKnowledge: existingStudyData.wikiKnowledge || [],
+    count,
+    excludeSet: new Set<string>(),
+    difficulty: mem.difficulty,
+    weakConcepts: mem.weakConcepts,
+    lang,
+    seedOffset: Date.now() % 97,
+  });
+
+  const generated = localBatch.qcmQuestions || existingStudyData.qcmQuestions;
+  const nextStudy: StudyDataset = {
+    ...existingStudyData,
+    subject: cleanSubject,
+    courseText: trimmedCourse
+      ? `${existingStudyData.courseText ? `${existingStudyData.courseText}\n\n` : ''}${trimmedCourse}`.slice(0, 80000)
+      : existingStudyData.courseText,
+    chapters: parsedChapters.length > 0 ? parsedChapters : existingStudyData.chapters,
+    qcmQuestions: generated,
+    examQcm: generated,
+  };
+  return { studyData: nextStudy, usedAi: false, questionCount: generated.length };
+}
+
 

@@ -6,20 +6,20 @@
     --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    --surface-canvas: #020307;
-    --surface-card: rgba(5, 7, 14, 0.88);
-    --surface-elevated: rgba(10, 14, 24, 0.94);
-    --surface-border: rgba(255, 255, 255, 0.10);
-    --text-primary: #F5F7FF;
-    --text-secondary: #C7D2E6;
-    --text-muted: #8492AA;
+    --surface-canvas: #0A0C12;
+    --surface-card: rgba(18, 22, 33, 0.72);
+    --surface-elevated: rgba(20, 25, 38, 0.84);
+    --surface-border: rgba(255, 255, 255, 0.08);
+    --text-primary: #E2E8F0;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
 
-    --theme-main: #F5F7FF;
-    --theme-bright: #FFFFFF;
-    --theme-soft: rgba(245, 247, 255, 0.10);
-    --theme-border: rgba(199, 210, 230, 0.30);
-    --theme-glow: rgba(199, 210, 230, 0.24);
-    --theme-contrast: #020307;
+    --theme-main: #E2E8F0;
+    --theme-bright: #F1F5F9;
+    --theme-soft: rgba(226, 232, 240, 0.08);
+    --theme-border: rgba(199, 210, 230, 0.24);
+    --theme-glow: rgba(199, 210, 230, 0.16);
+    --theme-contrast: #0A0C12;
   }
 
   html[data-appearance="sunset"] {
@@ -49,6 +49,7 @@
   h2,
   h3 {
     font-family: var(--font-display);
+    color: #F1F5F9;
   }
 }
 
@@ -63,53 +64,54 @@
   color: var(--text-primary);
 }
 
-/* Dynamic 4-Theme UI bindings */
+/* Dynamic 4-Theme UI bindings (anti-fatigue restrained elevation, zero glare blooms) */
 .nav-tab.active,
 .theme-btn-primary {
   background-color: var(--theme-main);
   color: var(--theme-contrast);
   border-color: var(--theme-main);
-  box-shadow: 0 0 16px var(--theme-glow);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 .theme-pill-active {
   background-color: var(--theme-soft);
   border-color: var(--theme-border);
   color: var(--theme-bright);
-  box-shadow: 0 0 12px var(--theme-glow);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
 }
 
 .theme-border-active {
   border-color: var(--theme-border) !important;
-  box-shadow: 0 0 18px var(--theme-glow);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
 }
 
 .theme-accent-text {
   color: var(--theme-bright);
 }
 
-/* Landing Portal (#landing-portal) deep abyssal galactic backdrop */
+/* Landing Portal (#landing-portal) deep restful galactic backdrop */
 .portal-backdrop {
   background-color: var(--surface-canvas);
   background-image:
-    radial-gradient(ellipse 68% 46% at 50% 14%, rgba(199, 210, 230, 0.10) 0%, rgba(255, 255, 255, 0.03) 34%, rgba(2, 3, 7, 0.97) 74%);
+    linear-gradient(180deg, rgba(10, 12, 18, 0.96) 0%, rgba(15, 19, 28, 0.96) 100%);
   transition: background-image 320ms ease, background-color 240ms ease;
 }
 
 .portal-card {
-  background-color: rgba(5, 7, 14, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  background-color: rgba(18, 22, 33, 0.72);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow:
-    0 24px 68px rgba(0, 0, 0, 0.78),
-    0 0 36px var(--theme-glow),
-    inset 0 1px 0 var(--theme-soft);
+    0 24px 64px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   transition: border-color 260ms ease, box-shadow 260ms ease, background-color 240ms ease;
 }
 
 .theme-card-surface {
   border-color: var(--theme-border);
-  background-color: var(--theme-soft);
-  box-shadow: 0 0 22px -6px var(--theme-glow);
+  background-color: rgba(18, 22, 33, 0.72);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
 }
 
 .theme-input {
@@ -118,7 +120,7 @@
 
 .theme-input:focus {
   border-color: var(--theme-border) !important;
-  box-shadow: 0 0 0 1px var(--theme-soft), 0 0 12px -4px var(--theme-glow);
+  box-shadow: 0 0 0 1px var(--theme-soft);
 }
 
 .theme-dropzone {
@@ -129,7 +131,6 @@
 .theme-dropzone.dragover {
   border-color: var(--theme-border) !important;
   background-color: var(--theme-soft) !important;
-  box-shadow: 0 0 18px -6px var(--theme-glow);
 }
 
 /* Logo MAESTRO OS : Galaxy ring, stars & diagonal light sweep */
@@ -523,11 +524,20 @@ html[data-appearance="sunset"] #generated-course-reader-modal > div {
   color: #F7F1EB !important;
 }
 
+html[data-appearance="sunset"] header .bg-\[\#121621\]\/72,
+html[data-appearance="sunset"] header .bg-\[\#121621\]\/88,
+html[data-appearance="sunset"] header .bg-\[\#0A0C12\]\/80,
 html[data-appearance="sunset"] header .bg-\[\#07080d\]\/95,
 html[data-appearance="sunset"] header .bg-\[\#07080d\],
 html[data-appearance="sunset"] header .bg-\[\#000000\]\/95,
 html[data-appearance="sunset"] header .bg-\[\#131822\]\/95,
 html[data-appearance="sunset"] header .bg-\[\#131822\],
+html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/72,
+html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/78,
+html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/85,
+html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/88,
+html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/90,
+html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#0A0C12\]\/80,
 html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#07080d\]\/92,
 html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#07080d\],
 html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#05070E\]\/96,
@@ -546,10 +556,13 @@ html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#131822\]\/94 {
 }
 
 html[data-appearance="sunset"] .maestro-surface-canvas .text-white,
+html[data-appearance="sunset"] .maestro-surface-canvas .text-\[\#F1F5F9\],
+html[data-appearance="sunset"] .maestro-surface-canvas .text-\[\#E2E8F0\],
 html[data-appearance="sunset"] .maestro-surface-canvas .text-\[\#E8ECF4\] {
   color: #FAF4EE !important;
 }
 
+html[data-appearance="sunset"] .maestro-surface-canvas .text-\[\#94A3B8\],
 html[data-appearance="sunset"] .maestro-surface-canvas .text-zinc-300,
 html[data-appearance="sunset"] .maestro-surface-canvas .text-zinc-400 {
   color: #D5C8C2 !important;

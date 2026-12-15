@@ -1,7 +1,7 @@
 export type LangCode = 'fr' | 'en' | 'zh';
 export type ComptaTab = 'pnl' | 'payslip' | 'vat' | 'bilan' | 'amort';
 export type ViewMode = '3d' | 'classic';
-export type PresetKey = 'compta' | 'saas' | 'econ';
+export type PresetKey = 'compta' | 'saas' | 'econ' | 'dev';
 export type SubSphereStatus = 'empty' | 'verified' | 'warning';
 export type CopilotPersonaId = 'nu' | 'project' | 'compta' | 'study';
 
@@ -232,6 +232,10 @@ export interface StudyQcmQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
+  intuitiveExplanation?: string;
+  keyFormulaOrMechanism?: string;
+  distractorReasons?: string[];
+  conceptTag?: string;
   chapterId?: string;
   chapterTitle?: string;
   difficultyTag?: AdaptiveDifficulty;

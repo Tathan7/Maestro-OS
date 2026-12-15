@@ -13,6 +13,7 @@ import {
   ChevronDown,
   Copy,
   FolderPlus,
+  HelpCircle,
   Loader2,
   Radio,
   RotateCcw,
@@ -33,7 +34,6 @@ import {
   MaestroSettingsIcon,
   MaestroSparkIcon,
   MaestroStatsIcon,
-  MaestroStudyIcon,
   MaestroThemeNightIcon,
   MaestroThemeSunsetIcon,
   MaestroTutorialIcon,
@@ -100,7 +100,7 @@ import {
 import { generateMaestroPptx } from './utils/pptxGenerator';
 import { Universe3D } from './components/Universe3D';
 import { ClassicView } from './components/ClassicView';
-import { LandingPortal } from './components/LandingPortal';
+import { LandingPortal, type ConfigurationKind } from './components/LandingPortal';
 import { ComptaStudioModal } from './components/ComptaStudioModal';
 import { CopilotDrawer } from './components/CopilotDrawer';
 import { FolderDirectoryDrawer } from './components/FolderDirectoryDrawer';
@@ -114,6 +114,10 @@ import {
   PARTITION_STUDIO_URL,
   readSkipLandingGatePreference,
 } from './components/LandingGate';
+import {
+  MozartBriefingView,
+  readSkipIntroPreference,
+} from './components/MozartBriefingView';
 import { TutorialModal, type TutorialTabId } from './components/TutorialModal';
 import { MozartAvatar } from './components/MozartAvatar';
 import { CodeStudioModal, type HostMaestroSdk } from './components/CodeStudioModal';
@@ -363,14 +367,16 @@ function MaestroWorkspace() {
   const visualMenuRef = useRef<HTMLDivElement | null>(null);
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const toolsMenuRef = useRef<HTMLDivElement | null>(null);
-  const [isNewFolderModalOpen, setIsNewFolderModalOpen] = useState(false);
   const viewMode: ViewMode = scene3dEnabled ? '3d' : 'classic';
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false);
-  const [isPortalOpen, setIsPortalOpen] = useState(
-    () => !initialAutosave.portalDismissed
-  );
   const [isGateUnlocked, setIsGateUnlocked] = useState<boolean>(() =>
     readSkipLandingGatePreference()
+  );
+  const [isIntroBriefingOpen, setIsIntroBriefingOpen] = useState<boolean>(() =>
+    readSkipLandingGatePreference() && !readSkipIntroPreference()
+  );
+  const [isPortalOpen, setIsPortalOpen] = useState<boolean>(
+    () => !readSkipLandingGatePreference() || readSkipIntroPreference()
   );
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [tutorialInitialTab, setTutorialInitialTab] =
@@ -432,12 +438,26 @@ function MaestroWorkspace() {
 
   const unlockMaestroGate = useCallback(() => {
     setIsGateUnlocked(true);
+    if (readSkipIntroPreference()) {
+      setIsIntroBriefingOpen(false);
+      setIsPortalOpen(true);
+    } else {
+      setIsIntroBriefingOpen(true);
+      setIsPortalOpen(false);
+    }
   }, []);
 
   const returnToSplashGate = useCallback(() => {
+    setIsIntroBriefingOpen(false);
     setIsGateUnlocked(false);
     showToast(t('splash.backToast'));
   }, [showToast, t]);
+
+  const openMozartBriefing = useCallback(() => {
+    setIsToolsMenuOpen(false);
+    setIsPortalOpen(false);
+    setIsIntroBriefingOpen(true);
+  }, []);
 
   const openTutorialModal = useCallback((tab: TutorialTabId = 'start') => {
     setTutorialInitialTab(tab);
@@ -660,7 +680,7 @@ function MaestroWorkspace() {
         e.preventDefault();
         setIsToolsMenuOpen(false);
         setIsVisualMenuOpen(false);
-        setIsNewFolderModalOpen(true);
+        setIsPortalOpen(true);
         return;
       }
 
@@ -677,10 +697,6 @@ function MaestroWorkspace() {
       if (e.key === 'Escape' && !e.defaultPrevented) {
         if (isTutorialOpen) {
           setIsTutorialOpen(false);
-          return;
-        }
-        if (isNewFolderModalOpen) {
-          setIsNewFolderModalOpen(false);
           return;
         }
         if (isToolsMenuOpen) {
@@ -727,6 +743,11 @@ function MaestroWorkspace() {
           setIsPortalOpen(false);
           return;
         }
+        if (isIntroBriefingOpen) {
+          setIsIntroBriefingOpen(false);
+          setIsPortalOpen(true);
+          return;
+        }
         if (isWorkspaceOpen) {
           setIsWorkspaceOpen(false);
         }
@@ -745,7 +766,7 @@ function MaestroWorkspace() {
     isCopilotOpen,
     isDirectoryOpen,
     isGateUnlocked,
-    isNewFolderModalOpen,
+    isIntroBriefingOpen,
     isPortalOpen,
     isToolsMenuOpen,
     isTutorialOpen,
@@ -853,12 +874,8 @@ function MaestroWorkspace() {
         subIdx: normalizedPath ? normalizedPath[0] ?? 0 : subIdx,
         subPath: normalizedPath,
       });
-      const pole = poleIdx >= 0 ? projectData.poles[poleIdx] : null;
-      if (pole?.id === 'livrable' && type !== 'sub' && !studioLink) {
-        void syncExternalStudioLink(false);
-      }
     },
-    [projectData.poles, studioLink, syncExternalStudioLink]
+    []
   );
 
   const handleSphereOpen = useCallback(
@@ -916,6 +933,25 @@ function MaestroWorkspace() {
     setIsWorkspaceOpen(false);
     setIsVisualMenuOpen(false);
     showToast(t(isRich ? 'toast.visualFull' : 'toast.visualSimple'));
+  }
+
+  function handleSelectViewMode(nextMode: ViewMode) {
+    const want3d = nextMode === '3d';
+    setScene3dEnabled(want3d);
+    if (want3d) {
+      setPovEnabled(true);
+      setEffectsEnabled(true);
+      setVisualMode('visual');
+    } else {
+      setVisualMode('simple');
+    }
+  }
+
+  function handleEnterConfiguration(nextMode: ViewMode) {
+    handleSelectViewMode(nextMode);
+    setIsWorkspaceOpen(false);
+    setIsPortalOpen(false);
+    showToast(t(nextMode === '3d' ? 'toast.mode3d' : 'toast.modeClassic'));
   }
 
   function handleToggleScene3d() {
@@ -1034,6 +1070,75 @@ function MaestroWorkspace() {
     handleLoadPreset('compta');
     setComptaTab('pnl');
     setIsComptaOpen(true);
+  }
+
+  function handleCreateConfiguredSpace(params: {
+    config: ConfigurationKind;
+    name: string;
+    mode: ViewMode;
+  }) {
+    const cleanName = params.name.trim();
+    handleSelectViewMode(params.mode);
+
+    if (params.config === 'blank') {
+      const empty = cloneProject(EMPTY_MAESTRO_PROJECT);
+      if (cleanName) {
+        empty.title = cleanName;
+        empty.poles = [
+          {
+            id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            name: `01. ${cleanName}`,
+            role: cleanName,
+            subSpheres: [],
+          },
+        ];
+      }
+      undoStackRef.current = [];
+      setUndoCount(0);
+      setBaseSnapshot(cloneProject(empty));
+      setProjectData(empty);
+      setSelection(
+        empty.poles.length > 0
+          ? { type: 'pole', poleIdx: 0, subIdx: -1 }
+          : { type: 'control', poleIdx: -1, subIdx: -1 }
+      );
+      setIsWorkspaceOpen(false);
+      setStudioLink(null);
+      setIsModified(false);
+      setIsPortalOpen(false);
+      triggerBeam(0xffffff);
+      showToast(
+        cleanName
+          ? t('toast.planetCreated', { name: cleanName })
+          : t('toast.maestroNu')
+      );
+      return;
+    }
+
+    const presetKey: PresetKey =
+      params.config === 'compta'
+        ? 'compta'
+        : params.config === 'dev'
+          ? 'dev'
+          : 'econ';
+    const chosen = cloneProject(PRESETS[presetKey]);
+    chosen.isStudyMode = false;
+    if (cleanName) {
+      chosen.title = cleanName;
+    }
+    undoStackRef.current = [];
+    setUndoCount(0);
+    setBaseSnapshot(cloneProject(chosen));
+    setProjectData(chosen);
+    setSelection({ type: 'control', poleIdx: -1, subIdx: -1 });
+    setIsWorkspaceOpen(false);
+    setStudioLink(null);
+    setIsModified(false);
+    setIsPortalOpen(false);
+    triggerBeam(
+      presetKey === 'compta' ? 0x34d399 : presetKey === 'dev' ? 0x38bdf8 : 0xf59e0b
+    );
+    showToast(t('toast.archLoaded', { title: chosen.title }));
   }
 
   function handleToggleComptaMode() {
@@ -2526,82 +2631,7 @@ function MaestroWorkspace() {
     showToast(t('toast.forceApproved'));
   }
 
-  async function handleQuickCreateFolder(params: {
-    kind: 'sub' | 'standard' | 'study' | 'compta' | 'ai';
-    name: string;
-  }) {
-    const clean = params.name.trim();
-    if (!clean) return;
 
-    if (params.kind === 'sub') {
-      const targetPole = selection.poleIdx >= 0 ? selection.poleIdx : 0;
-      const parentSubPath =
-        selection.type === 'sub' ? resolveSubPath(selection) : undefined;
-      handleAddSubSphere(targetPole, clean, parentSubPath);
-      setIsNewFolderModalOpen(false);
-      return;
-    }
-
-    if (params.kind === 'study') {
-      const studyProj = await createStudyProject(clean, [], clean, lang);
-      handleLaunchGenerated(
-        studyProj,
-        t('toast.studyLaunched', { subject: clean })
-      );
-      setIsNewFolderModalOpen(false);
-      return;
-    }
-
-    if (params.kind === 'compta') {
-      const chosen = cloneProject(PRESETS.compta);
-      chosen.isStudyMode = false;
-      chosen.title = clean;
-      undoStackRef.current = [];
-      setUndoCount(0);
-      setBaseSnapshot(cloneProject(chosen));
-      setProjectData(chosen);
-      setSelection({ type: 'control', poleIdx: -1, subIdx: -1 });
-      setIsWorkspaceOpen(false);
-      setStudioLink(null);
-      setIsModified(false);
-      setIsPortalOpen(false);
-      setComptaTab('pnl');
-      setIsComptaOpen(true);
-      setIsNewFolderModalOpen(false);
-      showToast(t('toast.archLoaded', { title: clean }));
-      return;
-    }
-
-    if (params.kind === 'ai') {
-      const res = await generateAiPlanetFromPrompt(clean, 'react', lang);
-      setEditingCustomPoleIdx(null);
-      setEditingCustomSubPath(null);
-      handleDeployCustomModule(res.module, null);
-      setIsNewFolderModalOpen(false);
-      return;
-    }
-
-    // Standard folder / sphere
-    if (projectData.isStudyMode) {
-      const fresh = cloneProject(EMPTY_MAESTRO_PROJECT);
-      fresh.title = clean;
-      fresh.isStudyMode = false;
-      fresh.isComptaMode = false;
-      fresh.poles = [
-        {
-          id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-          name: `01. ${clean}`,
-          role: clean,
-          subSpheres: [],
-        },
-      ];
-      handleLaunchGenerated(fresh, t('toast.planetCreated', { name: clean }));
-      setSelection({ type: 'pole', poleIdx: 0, subIdx: -1 });
-    } else {
-      handleAddPlanet(clean);
-    }
-    setIsNewFolderModalOpen(false);
-  }
 
   function handleResetToBase() {
     pushUndoSnapshot();
@@ -2655,7 +2685,7 @@ function MaestroWorkspace() {
     }
   }
 
-  const externalStudioHref = studioLink?.path || '/studio-document';
+  const externalStudioHref = PARTITION_STUDIO_URL;
 
   const activeAiShortText =
     activeAiBadge.tier === 'algorithmic'
@@ -2678,28 +2708,19 @@ function MaestroWorkspace() {
               : 'AI : LM Studio'
             : activeAiBadge.badgeText;
 
-  const selectedFolderForNewModal =
-    !projectData.isStudyMode && selection.poleIdx >= 0 && projectData.poles[selection.poleIdx]
-      ? selection.type === 'sub'
-        ? getSubSphereAtPath(
-            projectData.poles,
-            selection.poleIdx,
-            resolveSubPath(selection)
-          )?.name || projectData.poles[selection.poleIdx].name
-        : projectData.poles[selection.poleIdx].name
-      : null;
+
 
   return (
     <div
-      className={`maestro-surface-canvas relative w-screen h-screen overflow-hidden bg-[#020307] text-[#F5F7FF] select-none transition-colors ${
+      className={`maestro-surface-canvas relative w-screen h-screen overflow-hidden bg-[#0A0C12] text-[#E2E8F0] select-none transition-colors ${
         !effectsEnabled ? 'maestro-simple-mode' : ''
       }`}
     >
       {/* Subtle architectural corner marks */}
-      <div className="fixed top-3.5 left-3.5 w-4 h-4 border-t border-l border-white/25 pointer-events-none z-40" />
-      <div className="fixed top-3.5 right-3.5 w-4 h-4 border-t border-r border-white/25 pointer-events-none z-40" />
-      <div className="fixed bottom-3.5 left-3.5 w-4 h-4 border-b border-l border-white/25 pointer-events-none z-40" />
-      <div className="fixed bottom-3.5 right-3.5 w-4 h-4 border-b border-r border-white/25 pointer-events-none z-40" />
+      <div className="fixed top-3.5 left-3.5 w-4 h-4 border-t border-l border-white/15 pointer-events-none z-40" />
+      <div className="fixed top-3.5 right-3.5 w-4 h-4 border-t border-r border-white/15 pointer-events-none z-40" />
+      <div className="fixed bottom-3.5 left-3.5 w-4 h-4 border-b border-l border-white/15 pointer-events-none z-40" />
+      <div className="fixed bottom-3.5 right-3.5 w-4 h-4 border-b border-r border-white/15 pointer-events-none z-40" />
 
       {/* Live 60fps Interactive Galaxy Backdrop behind modules & ClassicView */}
       {isGateUnlocked && (isWorkspaceOpen || viewMode === 'classic') && (
@@ -2777,13 +2798,13 @@ function MaestroWorkspace() {
       <header
         className={`fixed top-0 inset-x-0 z-40 h-16 flex items-center justify-between px-4 xl:px-6 pointer-events-none gap-2 sm:gap-3 transition-colors ${
           isWorkspaceOpen || viewMode === 'classic'
-            ? 'bg-[#020307]/75 backdrop-blur-xl border-b border-white/[0.08]'
+            ? 'bg-[#0A0C12]/80 backdrop-blur-xl border-b border-white/[0.08]'
             : ''
         }`}
       >
         {/* ZONE GAUCHE : Logo MAESTRO OS + + Nouveau Dossier */}
         <div className="flex items-center gap-2.5 pointer-events-auto shrink-0 min-w-0">
-          <div className="bg-[#000000]/95 border border-white/[0.08] rounded-xl pl-1.5 pr-3 py-1 flex items-center gap-2 shadow-lg shrink-0">
+          <div className="bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] rounded-xl pl-1.5 pr-3 py-1 flex items-center gap-2 shadow-lg shrink-0">
             <MaestroLogo
               size="sm"
               variant="compact"
@@ -2792,8 +2813,8 @@ function MaestroWorkspace() {
               clickTitle={t('splash.backTooltip')}
               className="border-transparent hover:opacity-90 shrink-0"
             />
-            <span className="text-zinc-700 hidden xl:inline">/</span>
-            <span className="font-mono-tabular text-[11px] text-zinc-400 max-w-[130px] truncate hidden xl:inline">
+            <span className="text-[#64748B] hidden xl:inline">/</span>
+            <span className="font-mono-tabular text-[11px] text-[#94A3B8] max-w-[130px] truncate hidden xl:inline">
               {breadcrumb}
             </span>
           </div>
@@ -2803,7 +2824,7 @@ function MaestroWorkspace() {
             onClick={() => {
               setIsToolsMenuOpen(false);
               setIsVisualMenuOpen(false);
-              setIsNewFolderModalOpen(true);
+              setIsPortalOpen(true);
             }}
             className="theme-btn-primary inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0 shadow-lg hover:opacity-90 transition-opacity"
           >
@@ -2826,7 +2847,7 @@ function MaestroWorkspace() {
               className={`inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shadow-lg transition-all ${
                 visualMode === 'visual'
                   ? 'theme-pill-active'
-                  : 'bg-[#07080d]/95 border-white/[0.08] text-zinc-200 hover:border-[var(--theme-border)]'
+                  : 'bg-[#121621]/72 backdrop-blur-xl border-white/[0.08] text-[#E2E8F0] hover:border-[var(--theme-border)]'
               }`}
             >
               {visualMode === 'simple' && !scene3dEnabled && !effectsEnabled ? (
@@ -2847,7 +2868,7 @@ function MaestroWorkspace() {
             </button>
 
             {isVisualMenuOpen && (
-              <div className="absolute left-0 top-[calc(100%+8px)] w-[278px] rounded-2xl bg-[#05070E]/94 backdrop-blur-xl border border-white/10 p-2.5 shadow-2xl z-60 space-y-2">
+              <div className="maestro-surface-card absolute left-0 top-[calc(100%+8px)] w-[278px] rounded-2xl bg-[#121621]/88 backdrop-blur-xl border border-white/[0.08] p-2.5 shadow-2xl z-60 space-y-2">
                 <div className="space-y-1.5">
                   <button
                     type="button"
@@ -2939,7 +2960,7 @@ function MaestroWorkspace() {
               className={`inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all ${
                 isToolsMenuOpen
                   ? 'theme-pill-active'
-                  : 'border-white/[0.08] text-zinc-100 bg-[#07080d]/95 hover:bg-white/12 hover:border-[var(--theme-border)]'
+                  : 'border-white/[0.08] text-[#E2E8F0] bg-[#121621]/72 backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)]'
               }`}
             >
               <MaestroSettingsIcon size={14} className="shrink-0" />
@@ -2952,7 +2973,7 @@ function MaestroWorkspace() {
             </button>
 
             {isToolsMenuOpen && (
-              <div className="maestro-surface-card absolute right-0 top-[calc(100%+8px)] w-[308px] rounded-2xl bg-[#05070E]/94 backdrop-blur-xl border border-white/10 p-3 shadow-2xl z-60 space-y-2.5">
+              <div className="maestro-surface-card absolute right-0 top-[calc(100%+8px)] w-[308px] rounded-2xl bg-[#121621]/88 backdrop-blur-xl border border-white/[0.08] p-3 shadow-2xl z-60 space-y-2.5">
                 {/* Language Switcher FR | EN | 中文 */}
                 <div
                   role="group"
@@ -3151,19 +3172,17 @@ function MaestroWorkspace() {
                   </button>
 
                   <a
-                    href={externalStudioHref}
+                    href={PARTITION_STUDIO_URL}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => {
-                      setIsToolsMenuOpen(false);
-                      void syncExternalStudioLink(false);
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] transition-colors"
+                    onClick={() => setIsToolsMenuOpen(false)}
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-[#E2E8F0] hover:bg-white/[0.07] transition-colors"
                   >
                     <span className="inline-flex items-center gap-2.5">
-                      <ArrowUpRight className="w-3.5 h-3.5 theme-accent-text shrink-0" />
+                      <MaestroPartitionIcon size={14} className="text-[#94A3B8] shrink-0" />
                       <span>{t('header.studioDocBtn')}</span>
                     </span>
+                    <ArrowUpRight className="w-3 h-3 text-[#94A3B8] shrink-0" />
                   </a>
 
                   <button
@@ -3172,9 +3191,9 @@ function MaestroWorkspace() {
                       setIsToolsMenuOpen(false);
                       setIsPortalOpen(true);
                     }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] cursor-pointer transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#E2E8F0] hover:bg-white/[0.07] cursor-pointer transition-colors"
                   >
-                    <MaestroPortalIcon size={14} className="text-zinc-300 shrink-0" />
+                    <MaestroPortalIcon size={14} className="text-[#94A3B8] shrink-0" />
                     <span>{t('header.toolsPortal')}</span>
                   </button>
 
@@ -3184,25 +3203,20 @@ function MaestroWorkspace() {
                       setIsToolsMenuOpen(false);
                       openTutorialModal('start');
                     }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#F5F7FF] hover:bg-white/[0.08] cursor-pointer transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#E2E8F0] hover:bg-white/[0.08] cursor-pointer transition-colors"
                   >
-                    <MaestroTutorialIcon size={14} className="text-[#C7D2E6] shrink-0" />
+                    <MaestroTutorialIcon size={14} className="text-[#94A3B8] shrink-0" />
                     <span>{t('landingGate.tutorialBtn')}</span>
                   </button>
 
-                  <a
-                    href={PARTITION_STUDIO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setIsToolsMenuOpen(false)}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-[#F5F7FF] hover:bg-white/[0.08] transition-colors"
+                  <button
+                    type="button"
+                    onClick={openMozartBriefing}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#E2E8F0] hover:bg-white/[0.08] cursor-pointer transition-colors"
                   >
-                    <span className="inline-flex items-center gap-2.5">
-                      <MaestroPartitionIcon size={14} className="text-[#C7D2E6] shrink-0" />
-                      <span>{t('landingGate.partitionLink')}</span>
-                    </span>
-                    <ArrowUpRight className="w-3 h-3 text-zinc-400 shrink-0" />
-                  </a>
+                    <HelpCircle className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+                    <span>{t('mozartIntro.replayLink')}</span>
+                  </button>
 
                   {isModified && (
                     <div className="pt-1">
@@ -3228,7 +3242,7 @@ function MaestroWorkspace() {
 
       {/* Toast */}
       {toastMsg && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-70 px-4 py-2 rounded-lg bg-[#090a10] border border-white/30 font-mono-tabular text-xs text-white shadow-xl pointer-events-none">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-70 px-4 py-2 rounded-lg bg-[#121621]/90 backdrop-blur-xl border border-white/[0.12] font-mono-tabular text-xs text-[#F1F5F9] shadow-xl pointer-events-none">
           {toastMsg}
         </div>
       )}
@@ -3245,7 +3259,10 @@ function MaestroWorkspace() {
           }}
           onSelect={handleSelect}
           onOpenFullscreen={handleSphereOpen}
-          onOpenNewFolderModal={() => setIsNewFolderModalOpen(true)}
+          onOpenNewFolderModal={() => {
+            setIsDirectoryOpen(false);
+            setIsPortalOpen(true);
+          }}
           onAddSubSphere={handleAddSubSphere}
           onRenamePole={handleEditPole}
           onDeletePole={handleDeletePole}
@@ -3264,14 +3281,14 @@ function MaestroWorkspace() {
           }}
           title={t('mozart.openTooltip')}
           aria-label="Mozart"
-          className="fixed left-4 bottom-[76px] z-25 inline-flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-2xl bg-[#05070E]/90 hover:bg-[#0B0F1B] border border-white/10 hover:border-white/25 backdrop-blur-xl shadow-2xl cursor-pointer transition-all duration-200 group"
+          className="fixed left-4 bottom-[76px] z-25 inline-flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-2xl bg-[#121621]/78 hover:bg-[#171C2B] border border-white/[0.08] hover:border-white/20 backdrop-blur-xl shadow-2xl cursor-pointer transition-all duration-200 group"
         >
           <MozartAvatar size="sm" />
           <div className="flex flex-col items-start leading-tight">
-            <span className="text-xs font-semibold text-[#F5F7FF] group-hover:text-white">
+            <span className="text-xs font-semibold text-[#F1F5F9]">
               Mozart
             </span>
-            <span className="font-mono-tabular text-[9px] text-[#C7D2E6]">
+            <span className="font-mono-tabular text-[9px] text-[#94A3B8]">
               {activeAiShortText}
             </span>
           </div>
@@ -3331,7 +3348,7 @@ function MaestroWorkspace() {
         <div className="fixed bottom-4 left-5 right-[386px] xl:right-[426px] 2xl:right-[456px] z-10 flex items-center gap-2 pointer-events-none">
           <nav
             aria-label={t('nav.aria')}
-            className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-xl bg-[#07080d]/92 border border-white/10 overflow-x-auto max-w-full shadow-lg"
+            className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] overflow-x-auto max-w-full shadow-lg"
           >
             <button
               type="button"
@@ -3339,7 +3356,7 @@ function MaestroWorkspace() {
               className={`nav-tab font-mono-tabular px-3 py-1.5 rounded-lg text-[11px] whitespace-nowrap shrink-0 cursor-pointer border border-transparent transition-all ${
                 selection.type === 'control'
                   ? 'active font-semibold'
-                  : 'text-zinc-400 hover:text-white'
+                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
               }`}
             >
               {t('nav.control')}
@@ -3352,7 +3369,7 @@ function MaestroWorkspace() {
                 className={`nav-tab font-mono-tabular px-3 py-1.5 rounded-lg text-[11px] whitespace-nowrap shrink-0 cursor-pointer border border-transparent transition-all ${
                   selection.poleIdx === idx
                     ? 'active font-semibold'
-                    : 'text-zinc-400 hover:text-white'
+                    : 'text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
                 {p.name.toUpperCase()}
@@ -3365,7 +3382,7 @@ function MaestroWorkspace() {
             onClick={handleGalaxyRecenter}
             title={t('galaxy.recenterTooltip')}
             aria-label={t('galaxy.recenterBtn')}
-            className="pointer-events-auto inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-medium bg-[#07080d]/92 border border-white/[0.08] text-zinc-100 hover:bg-white/10 hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
+            className="pointer-events-auto inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-medium bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] text-[#E2E8F0] hover:bg-white/[0.08] hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
           >
             <MaestroRecenterIcon size={14} className="theme-accent-text shrink-0" />
             <span className="hidden lg:inline">{t('galaxy.recenterBtn')}</span>
@@ -3373,13 +3390,17 @@ function MaestroWorkspace() {
         </div>
       )}
 
-      {/* Landing Portal */}
+      {/* Landing Portal (Choix de la configuration) */}
       <LandingPortal
         isOpen={isPortalOpen}
         isComptaMode={projectData.isComptaMode}
+        viewMode={viewMode}
         themeKey={themeKey}
         effectsEnabled={effectsEnabled}
         onSelectTheme={setAppTheme}
+        onSelectViewMode={handleSelectViewMode}
+        onEnterConfiguration={handleEnterConfiguration}
+        onCreateConfiguredSpace={handleCreateConfiguredSpace}
         onDismiss={() => setIsPortalOpen(false)}
         onLogoClick={returnToSplashGate}
         onStartMaestroNu={handleStartMaestroNu}
@@ -3390,6 +3411,7 @@ function MaestroWorkspace() {
         onImportJsonFile={(e) => void handleImportJsonFile(e)}
         onOpenCodeStudio={(opts) => handleOpenCodeStudio(undefined, undefined, opts)}
         onOpenCloudConnectors={() => openConnectorsModal('drive')}
+        onReplayMozartIntro={openMozartBriefing}
       />
 
       {/* Accounting & Payroll Studio Modal (strictly isolated from Study Mode) */}
@@ -3496,21 +3518,27 @@ function MaestroWorkspace() {
         onToast={showToast}
       />
 
-      {/* Quick New Folder / Sub-folder / Space Dialog */}
-      <NewFolderModal
-        isOpen={isNewFolderModalOpen}
-        selectedFolderName={selectedFolderForNewModal}
-        onClose={() => setIsNewFolderModalOpen(false)}
-        onCreate={handleQuickCreateFolder}
-        onError={showToast}
-      />
-
-      {/* Orchestra Suite Editorial Landing Gate */}
+      {/* Orchestra Suite Editorial Landing Gate (Step 1) */}
       <LandingGate
         isOpen={!isGateUnlocked}
         effectsEnabled={effectsEnabled}
         onUnlock={unlockMaestroGate}
         onOpenTutorial={() => openTutorialModal('start')}
+      />
+
+      {/* Interactive Mozart Briefing View (Step 2) */}
+      <MozartBriefingView
+        isOpen={isGateUnlocked && isIntroBriefingOpen}
+        effectsEnabled={effectsEnabled}
+        onContinueToConfigs={() => {
+          setIsIntroBriefingOpen(false);
+          setIsPortalOpen(true);
+        }}
+        onOpenAiConnectors={() => {
+          setIsIntroBriefingOpen(false);
+          setIsPortalOpen(true);
+          openConnectorsModal('ai');
+        }}
       />
 
       {/* Pedagogical Tutorial & API Keys Guide Modal */}
@@ -3522,241 +3550,12 @@ function MaestroWorkspace() {
           if (!isGateUnlocked) {
             unlockMaestroGate();
           }
+          setIsPortalOpen(false);
           setIsDirectoryOpen(false);
           setIsCopilotOpen(true);
           openConnectorsModal('ai');
         }}
       />
-    </div>
-  );
-}
-
-interface NewFolderModalProps {
-  isOpen: boolean;
-  selectedFolderName: string | null;
-  onClose: () => void;
-  onCreate: (params: {
-    kind: 'sub' | 'standard' | 'study' | 'compta' | 'ai';
-    name: string;
-  }) => Promise<void>;
-  onError: (msg: string) => void;
-}
-
-function NewFolderModal({
-  isOpen,
-  selectedFolderName,
-  onClose,
-  onCreate,
-  onError,
-}: NewFolderModalProps) {
-  const { t } = useI18n();
-  const [name, setName] = useState('');
-  const [scope, setScope] = useState<'sub' | 'main'>(
-    selectedFolderName ? 'sub' : 'main'
-  );
-  const [mainKind, setMainKind] = useState<'standard' | 'study' | 'compta' | 'ai'>(
-    'standard'
-  );
-  const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setName('');
-      setScope(selectedFolderName ? 'sub' : 'main');
-      setMainKind('standard');
-      setSubmitting(false);
-    }
-  }, [isOpen, selectedFolderName]);
-
-  if (!isOpen) return null;
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    const clean = name.trim();
-    if (!clean || submitting) return;
-    setSubmitting(true);
-    try {
-      await onCreate({
-        kind: scope === 'sub' && selectedFolderName ? 'sub' : mainKind,
-        name: clean,
-      });
-    } catch (err) {
-      onError(err instanceof Error ? err.message : 'Creation failed');
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('newFolder.title')}
-      className="fixed inset-0 z-55 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
-    >
-      <div className="w-full max-w-md rounded-2xl border border-white/15 bg-[#090b12] shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg border border-white/15 bg-white/[0.06] flex items-center justify-center shrink-0">
-              <FolderPlus className="w-4 h-4 theme-accent-text" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-white truncate">
-                {t('newFolder.title')}
-              </h2>
-              <p className="text-[11px] text-zinc-400 truncate">
-                {t('newFolder.subtitle')}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('workspace.close')}
-            className="p-1.5 rounded-lg border border-white/10 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={(e) => void handleSubmit(e)} className="p-5 space-y-4">
-          {selectedFolderName && (
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/60 border border-white/10">
-              <button
-                type="button"
-                onClick={() => setScope('sub')}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium truncate cursor-pointer transition-colors ${
-                  scope === 'sub'
-                    ? 'theme-btn-primary font-semibold'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                {t('newFolder.tabSub', { name: selectedFolderName })}
-              </button>
-              <button
-                type="button"
-                onClick={() => setScope('main')}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium truncate cursor-pointer transition-colors ${
-                  scope === 'main'
-                    ? 'theme-btn-primary font-semibold'
-                    : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                {t('newFolder.tabMain')}
-              </button>
-            </div>
-          )}
-
-          <div>
-            <label className="block text-[11px] font-medium text-zinc-300 mb-1.5">
-              {scope === 'sub' && selectedFolderName
-                ? t('newFolder.subNameLabel', { name: selectedFolderName })
-                : t('newFolder.nameLabel')}
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={
-                scope === 'sub' && selectedFolderName
-                  ? t('newFolder.subPlaceholder')
-                  : t('newFolder.namePlaceholder')
-              }
-              autoFocus
-              className="w-full rounded-xl bg-black/55 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
-            />
-          </div>
-
-          {scope === 'main' && (
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-medium text-zinc-300">
-                {t('newFolder.typeLabel')}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    {
-                      id: 'standard',
-                      label: t('newFolder.typeStandard'),
-                      desc: t('newFolder.typeStandardDesc'),
-                      icon: FolderPlus,
-                      color: 'text-sky-300',
-                    },
-                    {
-                      id: 'study',
-                      label: t('newFolder.typeStudy'),
-                      desc: t('newFolder.typeStudyDesc'),
-                      icon: MaestroStudyIcon,
-                      color: 'text-purple-300',
-                    },
-                    {
-                      id: 'compta',
-                      label: t('newFolder.typeCompta'),
-                      desc: t('newFolder.typeComptaDesc'),
-                      icon: MaestroComptaIcon,
-                      color: 'text-emerald-300',
-                    },
-                    {
-                      id: 'ai',
-                      label: t('newFolder.typeAi'),
-                      desc: t('newFolder.typeAiDesc'),
-                      icon: MaestroSparkIcon,
-                      color: 'text-amber-300',
-                    },
-                  ] as const
-                ).map((opt) => {
-                  const Icon = opt.icon;
-                  const active = mainKind === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setMainKind(opt.id)}
-                      className={`text-left p-2.5 rounded-xl border cursor-pointer transition-all ${
-                        active
-                          ? 'theme-pill-active'
-                          : 'border-white/12 bg-white/[0.02] hover:border-white/30'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                        <Icon className={`w-3.5 h-3.5 shrink-0 ${opt.color}`} />
-                        <span className="truncate">{opt.label}</span>
-                      </div>
-                      <div className="text-[10px] text-zinc-400 mt-1 line-clamp-2">
-                        {opt.desc}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-lg text-xs font-medium border border-white/15 text-zinc-300 hover:bg-white/10 cursor-pointer"
-            >
-              {t('crud.cancel')}
-            </button>
-            <button
-              type="submit"
-              disabled={!name.trim() || submitting}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-white text-zinc-950 hover:bg-zinc-200 disabled:opacity-45 cursor-pointer"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>{t('newFolder.creating')}</span>
-                </>
-              ) : (
-                <span>{t('newFolder.createBtn')}</span>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
     </div>
   );
 }
@@ -3840,20 +3639,20 @@ function MaestroBridgeModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('bridge.title')}
-      className="fixed inset-0 z-55 bg-black/80 backdrop-blur-md flex justify-end"
+      className="fixed inset-0 z-55 bg-[#0A0C12]/80 backdrop-blur-md flex justify-end"
     >
-      <div className="w-full max-w-2xl h-full bg-[#07080f] border-l border-white/15 shadow-2xl flex flex-col overflow-hidden">
+      <div className="maestro-surface-card w-full max-w-2xl h-full bg-[#0F131C] border-l border-white/[0.08] shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-white/10 bg-[#05060b] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 border-b border-white/[0.08] bg-[#121621]/90 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-sky-400/15 border border-sky-400/40 flex items-center justify-center shrink-0">
               <MaestroBridgeIcon size={16} className="text-sky-300" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-semibold text-white truncate">
+              <h2 className="text-sm sm:text-base font-semibold text-[#F1F5F9] truncate">
                 {t('bridge.title')}
               </h2>
-              <p className="text-[11px] text-zinc-400 truncate">
+              <p className="text-[11px] text-[#94A3B8] truncate">
                 {t('bridge.subtitle')}
               </p>
             </div>
@@ -3862,7 +3661,7 @@ function MaestroBridgeModal({
             type="button"
             onClick={onClose}
             aria-label={t('workspace.close')}
-            className="p-2 rounded-lg border border-white/15 text-zinc-400 hover:text-white hover:border-white/35 cursor-pointer"
+            className="p-2 rounded-lg border border-white/[0.10] text-[#94A3B8] hover:text-[#F1F5F9] hover:border-white/30 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -4150,19 +3949,19 @@ function AiPlanetCreatorModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('aiPlanetSimple.title')}
-      className="fixed inset-0 z-55 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+      className="fixed inset-0 z-55 bg-[#0A0C12]/78 backdrop-blur-md flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-[#090b12] shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+      <div className="maestro-surface-card w-full max-w-lg rounded-2xl border border-white/[0.08] bg-[#121621]/92 backdrop-blur-xl shadow-2xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg border border-purple-400/40 bg-purple-400/15 flex items-center justify-center">
               <MaestroSparkIcon size={16} className="text-purple-300" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-white">
+              <h2 className="text-sm font-semibold text-[#F1F5F9]">
                 {t('aiPlanetSimple.title')}
               </h2>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-[11px] text-[#94A3B8]">
                 {t('aiPlanetSimple.subtitle')}
               </p>
             </div>
@@ -4171,7 +3970,7 @@ function AiPlanetCreatorModal({
             type="button"
             onClick={onClose}
             aria-label={t('workspace.close')}
-            className="p-1.5 rounded-lg border border-white/10 text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg border border-white/[0.08] text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -4184,21 +3983,21 @@ function AiPlanetCreatorModal({
             onChange={(e) => setPrompt(e.target.value)}
             placeholder={t('aiPlanetSimple.placeholder')}
             autoFocus
-            className="w-full rounded-xl bg-black/55 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-purple-400 resize-none"
+            className="w-full rounded-xl bg-[#0A0C12]/70 border border-white/[0.10] px-3.5 py-2.5 text-sm text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none focus:border-purple-400 resize-none"
           />
 
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-lg text-xs font-medium border border-white/15 text-zinc-300 hover:bg-white/10 cursor-pointer"
+              className="px-3.5 py-2 rounded-lg text-xs font-medium border border-white/[0.10] text-[#E2E8F0] hover:bg-white/10 cursor-pointer"
             >
               {t('workspace.close')}
             </button>
             <button
               type="submit"
               disabled={!prompt.trim() || isGenerating}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-white text-zinc-950 hover:bg-zinc-200 disabled:opacity-45 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#E2E8F0] text-[#0A0C12] hover:bg-[#F1F5F9] disabled:opacity-45 cursor-pointer"
             >
               {isGenerating ? (
                 <>

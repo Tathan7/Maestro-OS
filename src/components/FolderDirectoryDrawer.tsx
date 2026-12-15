@@ -201,13 +201,13 @@ export function FolderDirectoryDrawer({
         onClick={() => onToggleOpen(true)}
         title={t('directory.openTooltip')}
         aria-label={t('directory.title')}
-        className="maestro-surface-card fixed left-4 top-20 z-25 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-black/60 backdrop-blur-xl border border-white/10 text-[#F5F7FF] hover:border-[var(--theme-border)] shadow-lg cursor-pointer transition-all"
+        className="maestro-surface-card fixed left-4 top-20 z-25 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] text-[#E2E8F0] hover:border-[var(--theme-border)] shadow-lg cursor-pointer transition-all"
       >
         <FolderTree className="w-3.5 h-3.5 theme-accent-text shrink-0" />
         <span className="font-mono-tabular text-[11px] font-semibold">
           {t('directory.shortBtn')}
         </span>
-        <span className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.06] text-zinc-400">
+        <span className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.06] text-[#94A3B8]">
           {projectData.poles.length}
         </span>
       </button>
@@ -277,7 +277,7 @@ export function FolderDirectoryDrawer({
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') setInlineRename(null);
                   }}
-                  className="w-full min-w-0 px-2 py-0.5 rounded-md bg-[#020307] border border-[var(--theme-border)] text-xs text-white outline-none"
+                  className="w-full min-w-0 px-2 py-0.5 rounded-md bg-[#0A0C12] border border-[var(--theme-border)] text-xs text-[#E2E8F0] outline-none"
                 />
                 <button
                   type="submit"
@@ -379,7 +379,7 @@ export function FolderDirectoryDrawer({
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setInlineAddTarget(null);
               }}
-              className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-[#020307] border border-white/15 text-[11px] text-white placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
+              className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-[#0A0C12] border border-white/[0.12] text-[11px] text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none focus:border-[var(--theme-border)]"
             />
             <button
               type="submit"
@@ -417,17 +417,17 @@ export function FolderDirectoryDrawer({
     <aside
       id="folder-directory-drawer"
       aria-label={t('directory.title')}
-      className="maestro-surface-card fixed left-4 top-20 bottom-[74px] z-30 w-[300px] sm:w-[320px] max-w-[calc(100vw-32px)] rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col overflow-hidden select-text transition-colors"
+      className="maestro-surface-card fixed left-4 top-20 bottom-[74px] z-30 w-[300px] sm:w-[320px] max-w-[calc(100vw-32px)] rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] shadow-2xl flex flex-col overflow-hidden select-text transition-colors"
     >
       {/* Header */}
-      <div className="px-4 py-3 border-b border-white/[0.08] bg-[#020307]/65 flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 py-3 border-b border-white/[0.08] bg-[#0A0C12]/65 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <FolderTree className="w-4 h-4 theme-accent-text shrink-0" />
           <div className="min-w-0">
-            <h2 className="text-xs font-semibold text-[#E8ECF4] truncate">
+            <h2 className="text-xs font-semibold text-[#F1F5F9] truncate">
               {t('directory.title')}
             </h2>
-            <p className="font-mono-tabular text-[10px] text-zinc-400 truncate">
+            <p className="font-mono-tabular text-[10px] text-[#94A3B8] truncate">
               {projectData.poles.length} {t('directory.foldersCount')} · {totalDocuments}{' '}
               {t('directory.docsCount')}
             </p>
@@ -439,7 +439,7 @@ export function FolderDirectoryDrawer({
             type="button"
             onClick={onOpenNewFolderModal}
             title={t('header.newFolderBtn')}
-            className="p-1.5 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/10 text-zinc-200 cursor-pointer"
+            className="p-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] hover:bg-white/10 text-[#E2E8F0] cursor-pointer"
           >
             <FolderPlus className="w-3.5 h-3.5 theme-accent-text" />
           </button>
@@ -447,7 +447,7 @@ export function FolderDirectoryDrawer({
             type="button"
             onClick={() => onToggleOpen(false)}
             aria-label={t('directory.closeAction')}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -457,13 +457,13 @@ export function FolderDirectoryDrawer({
       {/* Real-time Filter Search */}
       <div className="px-3 py-2.5 border-b border-white/[0.08] shrink-0">
         <div className="relative flex items-center">
-          <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('directory.searchPlaceholder')}
-            className="w-full rounded-xl bg-[#020307]/85 border border-white/[0.09] pl-8 pr-7 py-1.5 text-xs text-[#E8ECF4] placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
+            className="w-full rounded-xl bg-[#0A0C12]/80 border border-white/[0.08] pl-8 pr-7 py-1.5 text-xs text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none focus:border-[var(--theme-border)]"
           />
           {search && (
             <button
@@ -576,7 +576,7 @@ export function FolderDirectoryDrawer({
                             onKeyDown={(e) => {
                               if (e.key === 'Escape') setInlineRename(null);
                             }}
-                            className="w-full min-w-0 px-2 py-0.5 rounded-md bg-[#020307] border border-[var(--theme-border)] text-xs text-white outline-none"
+                            className="w-full min-w-0 px-2 py-0.5 rounded-md bg-[#0A0C12] border border-[var(--theme-border)] text-xs text-[#E2E8F0] outline-none"
                           />
                           <button
                             type="submit"
@@ -675,7 +675,7 @@ export function FolderDirectoryDrawer({
                         onKeyDown={(e) => {
                           if (e.key === 'Escape') setInlineAddTarget(null);
                         }}
-                        className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-[#020307] border border-white/15 text-[11px] text-white placeholder:text-zinc-500 outline-none focus:border-[var(--theme-border)]"
+                        className="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-[#0A0C12] border border-white/[0.12] text-[11px] text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none focus:border-[var(--theme-border)]"
                       />
                       <button
                         type="submit"
@@ -714,7 +714,7 @@ export function FolderDirectoryDrawer({
       </div>
 
       {/* Footer Quick Hint */}
-      <div className="px-3.5 py-2 border-t border-white/[0.08] bg-[#020307]/65 flex items-center justify-between gap-2 text-[10px] text-zinc-400 shrink-0">
+      <div className="px-3.5 py-2 border-t border-white/[0.08] bg-[#0A0C12]/65 flex items-center justify-between gap-2 text-[10px] text-[#94A3B8] shrink-0">
         <span className="truncate">{t('directory.hintClick')}</span>
         <span className="font-mono-tabular shrink-0 opacity-70">⌘B</span>
       </div>

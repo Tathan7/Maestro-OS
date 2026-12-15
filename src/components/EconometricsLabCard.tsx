@@ -260,7 +260,7 @@ export function EconometricsLabCard({
             <select
               value={ySeries?.id || ''}
               onChange={(e) => setSelectedYId(e.target.value)}
-              className="mt-1 w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white outline-none"
+              className="mt-1 w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] outline-none"
             >
               {activeSeriesList.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -278,7 +278,7 @@ export function EconometricsLabCard({
               <select
                 value={xSeries?.id || ''}
                 onChange={(e) => setSelectedXId(e.target.value)}
-                className="mt-1 w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white outline-none"
+                className="mt-1 w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] outline-none"
               >
                 {activeSeriesList.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -296,14 +296,14 @@ export function EconometricsLabCard({
               value={manualYName}
               onChange={(e) => setManualYName(e.target.value)}
               placeholder="Y"
-              className="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+              className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-1.5 text-xs text-[#E2E8F0] outline-none"
             />
             <textarea
               rows={2}
               value={manualYText}
               onChange={(e) => setManualYText(e.target.value)}
               placeholder={t('econ.pasteValuesPh')}
-              className="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 font-mono-tabular text-[11px] text-zinc-200 outline-none resize-y"
+              className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-1.5 font-mono-tabular text-[11px] text-[#E2E8F0] outline-none resize-y"
             />
           </div>
           {tab !== 'adf' && (
@@ -312,14 +312,14 @@ export function EconometricsLabCard({
                 value={manualXName}
                 onChange={(e) => setManualXName(e.target.value)}
                 placeholder="X"
-                className="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none"
+                className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-1.5 text-xs text-[#E2E8F0] outline-none"
               />
               <textarea
                 rows={2}
                 value={manualXText}
                 onChange={(e) => setManualXText(e.target.value)}
                 placeholder={t('econ.pasteValuesPh')}
-                className="w-full bg-black/50 border border-white/15 rounded-lg px-2.5 py-1.5 font-mono-tabular text-[11px] text-zinc-200 outline-none resize-y"
+                className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-1.5 font-mono-tabular text-[11px] text-[#E2E8F0] outline-none resize-y"
               />
             </div>
           )}
@@ -327,7 +327,7 @@ export function EconometricsLabCard({
       )}
 
       {/* Parameters Bar */}
-      <div className="flex flex-wrap items-center gap-3 p-2.5 rounded-lg bg-black/45 border border-white/10 text-[11px]">
+      <div className="flex flex-wrap items-center gap-3 p-2.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08] text-[11px]">
         <Sliders className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
         {tab === 'adf' && (
           <>
@@ -423,25 +423,25 @@ export function EconometricsLabCard({
         ) : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10">
+              <div className="p-2.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08]">
                 <div className="text-[10px] text-zinc-400">ADF τ-stat</div>
                 <div className="font-mono-tabular text-sm font-bold text-white mt-0.5">
                   {adfResult.statistic.toFixed(4)}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10">
+              <div className="p-2.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08]">
                 <div className="text-[10px] text-zinc-400">p-val approx</div>
                 <div className="font-mono-tabular text-sm font-bold text-sky-300 mt-0.5">
                   {adfResult.pValueApprox.toFixed(4)}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10">
+              <div className="p-2.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08]">
                 <div className="text-[10px] text-zinc-400">MacKinnon 5%</div>
                 <div className="font-mono-tabular text-sm font-bold text-zinc-200 mt-0.5">
                   {adfResult.criticalValues.p5.toFixed(3)}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10">
+              <div className="p-2.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08]">
                 <div className="text-[10px] text-zinc-400">{t('econ.orderLabel')}</div>
                 <div
                   className={`font-mono-tabular text-sm font-bold mt-0.5 ${
@@ -484,7 +484,7 @@ export function EconometricsLabCard({
             {[grangerResult.xToY, grangerResult.yToX].map((res, idx) => (
               <div
                 key={idx}
-                className="p-3 rounded-lg bg-black/50 border border-white/12 flex flex-wrap items-center justify-between gap-2"
+                className="p-3 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08] flex flex-wrap items-center justify-between gap-2"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <GitCompareArrows className="w-3.5 h-3.5 text-sky-400 shrink-0" />
@@ -529,19 +529,19 @@ export function EconometricsLabCard({
         ) : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10">
+              <div className="p-2.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08]">
                 <div className="text-[10px] text-zinc-400">R² / Adj. R²</div>
                 <div className="font-mono-tabular text-xs font-bold text-white mt-0.5">
                   {ardlResult.ols.r2.toFixed(3)} / {ardlResult.ols.adjR2.toFixed(3)}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10">
+              <div className="p-2.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08]">
                 <div className="text-[10px] text-zinc-400">AIC / DW</div>
                 <div className="font-mono-tabular text-xs font-bold text-zinc-200 mt-0.5">
                   {ardlResult.ols.aic.toFixed(1)} / {ardlResult.ols.durbinWatson.toFixed(2)}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10">
+              <div className="p-2.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08]">
                 <div className="text-[10px] text-zinc-400">ECT λ</div>
                 <div
                   className={`font-mono-tabular text-xs font-bold mt-0.5 ${
@@ -553,7 +553,7 @@ export function EconometricsLabCard({
                   {ardlResult.speedOfAdjustment?.toFixed(4)}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10">
+              <div className="p-2.5 rounded-lg bg-[#0A0C12]/65 border border-white/[0.08]">
                 <div className="text-[10px] text-zinc-400">Bounds F-stat</div>
                 <div className="font-mono-tabular text-xs font-bold text-sky-300 mt-0.5">
                   {ardlResult.boundsFStat !== undefined
@@ -565,7 +565,7 @@ export function EconometricsLabCard({
 
             <div className="overflow-x-auto rounded-lg border border-white/10">
               <table className="w-full text-[11px] font-mono-tabular">
-                <thead className="bg-black/60 text-zinc-400">
+                <thead className="bg-[#0A0C12]/80 text-[#94A3B8]">
                   <tr>
                     <th className="py-1.5 px-2.5 text-left">Param</th>
                     <th className="py-1.5 px-2.5 text-right">Coeff</th>

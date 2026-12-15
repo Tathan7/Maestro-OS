@@ -1227,25 +1227,25 @@ export function CopilotDrawer({
       aria-label="Mozart — Maestro OS"
       style={{
         borderColor: 'var(--theme-border)',
-        boxShadow: '0 0 28px -8px var(--theme-glow), 0 24px 60px rgba(0,0,0,0.72)',
+        boxShadow: '0 24px 60px rgba(4, 6, 12, 0.58)',
       }}
-      className="maestro-surface-card fixed left-5 top-20 bottom-[74px] z-35 w-[min(420px,calc(100vw-32px))] lg:w-[385px] xl:w-[415px] rounded-2xl bg-black/60 backdrop-blur-xl border border-white/10 flex flex-col overflow-hidden select-text transition-colors"
+      className="maestro-surface-card fixed left-5 top-20 bottom-[74px] z-35 w-[min(420px,calc(100vw-32px))] lg:w-[385px] xl:w-[415px] rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] flex flex-col overflow-hidden select-text transition-colors"
     >
       {/* Header with sculptural Mozart Avatar + crisp engine indicator */}
-      <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2 bg-[#020307]/75">
+      <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#0A0C12]/70">
         <div className="flex items-center gap-2.5 min-w-0">
           <MozartAvatar isThinking={loading} size="md" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-display text-sm font-semibold tracking-tight text-[#F5F7FF]">
+              <span className="font-display text-sm font-semibold tracking-tight text-[#F1F5F9]">
                 Mozart
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 font-mono-tabular text-[10px] font-semibold text-zinc-200">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] font-mono-tabular text-[10px] font-semibold text-[#E2E8F0]">
                 <span className={`w-1.5 h-1.5 rounded-full ${engineDotClass}`} />
                 <span>{engineStatusLabel}</span>
               </span>
             </div>
-            <div className="font-mono-tabular text-[10px] tracking-[0.08em] text-[#C7D2E6]/75 truncate mt-0.5">
+            <div className="font-mono-tabular text-[10px] tracking-[0.08em] text-[#94A3B8] truncate mt-0.5">
               {roleLabel}
             </div>
           </div>
@@ -1256,7 +1256,7 @@ export function CopilotDrawer({
             type="button"
             onClick={handleResetChat}
             title={t('copilot.newChat')}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-zinc-300 hover:text-white bg-white/[0.04] border border-white/12 hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-[#E2E8F0] hover:text-[#F1F5F9] bg-white/[0.04] border border-white/[0.08] hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-3 h-3" />
             <span className="hidden sm:inline">{t('copilot.newChat')}</span>
@@ -1265,7 +1265,7 @@ export function CopilotDrawer({
             type="button"
             onClick={onClose}
             aria-label={t('copilot.close')}
-            className="text-zinc-400 hover:text-white p-1.5 rounded cursor-pointer"
+            className="text-[#94A3B8] hover:text-[#F1F5F9] p-1.5 rounded cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1273,15 +1273,15 @@ export function CopilotDrawer({
       </div>
 
       {/* 3-Tier Switcher: 1. Code Local | 2. IA Gratuite | 3. Clés API (BYOK) */}
-      <div className="px-3 py-2 border-b border-white/10 bg-[#020307]/55 space-y-2">
-        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/55 border border-white/10">
+      <div className="px-3 py-2 border-b border-white/[0.08] bg-[#0A0C12]/50 space-y-2">
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#0A0C12]/65 border border-white/[0.08]">
           <button
             type="button"
             onClick={() => selectTier('local')}
             className={`inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[10px] font-mono-tabular font-semibold cursor-pointer transition-all whitespace-nowrap ${
               tierMode === 'local'
-                ? 'bg-white/[0.14] text-[#F5F7FF] border border-white/25 shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                ? 'bg-white/[0.14] text-[#F1F5F9] border border-white/25 shadow-sm'
+                : 'text-[#94A3B8] hover:text-[#E2E8F0] border border-transparent'
             }`}
           >
             <MaestroCodeIcon size={12} className="shrink-0" />
@@ -1364,9 +1364,9 @@ export function CopilotDrawer({
 
         {/* Inline BYOK Configuration Panel (Tier 3: Groq, Gemini, OpenAI, etc.) */}
         {isByokPanelOpen && (
-          <div className="rounded-xl border border-white/12 bg-black/55 p-3 space-y-2.5 text-xs">
+          <div className="rounded-xl border border-white/[0.08] bg-[#121621]/72 p-3 space-y-2.5 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-zinc-300 font-semibold">
+              <span className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#E2E8F0] font-semibold">
                 {t('mozart.byokPanelTitle')}
               </span>
               <div className="flex items-center gap-2">
@@ -1423,13 +1423,13 @@ export function CopilotDrawer({
                 }}
                 placeholder={`${t('connectors.apiKeyPh')} (${getExpectedKeyFormat(byokProvider)})`}
                 autoComplete="off"
-                className="w-full bg-[#020307] border border-white/15 rounded-lg pl-2.5 pr-8 py-1.5 font-mono-tabular text-[11px] text-white placeholder:text-zinc-500 outline-none focus:border-sky-400"
+                className="w-full bg-[#0A0C12] border border-white/[0.12] rounded-lg pl-2.5 pr-8 py-1.5 font-mono-tabular text-[11px] text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none focus:border-sky-400"
               />
               <button
                 type="button"
                 aria-label={showByokKey ? t('byok.hideKey') : t('byok.showKey')}
                 onClick={() => setShowByokKey((v) => !v)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#94A3B8] hover:text-[#F1F5F9] cursor-pointer"
               >
                 {showByokKey ? (
                   <EyeOff className="w-3.5 h-3.5" />
@@ -1442,7 +1442,7 @@ export function CopilotDrawer({
             {/* Model picker + dynamic Groq model reload */}
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] text-zinc-400">
+                <span className="text-[10px] text-[#94A3B8]">
                   {t('connectors.modelLabel')}
                 </span>
                 {byokProvider === 'groq' && (
@@ -1469,7 +1469,7 @@ export function CopilotDrawer({
                   setByokModel(e.target.value);
                   setValidationResult(null);
                 }}
-                className="w-full bg-[#020307] border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-sky-400"
+                className="w-full bg-[#0A0C12] border border-white/[0.12] rounded-lg px-2.5 py-1.5 text-[11px] text-[#E2E8F0] outline-none focus:border-sky-400"
               >
                 {byokModelOptions.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -1602,14 +1602,14 @@ export function CopilotDrawer({
       </div>
 
       {/* Prompt suggestion chips */}
-      <div className="px-4 py-2 border-t border-white/10 flex gap-1.5 overflow-x-auto">
+      <div className="px-4 py-2 border-t border-white/[0.08] flex gap-1.5 overflow-x-auto">
         {suggestions.map((sug) => (
           <button
             key={sug}
             type="button"
             disabled={loading}
             onClick={() => void sendQuestion(sug)}
-            className="copilot-sug-chip px-2.5 py-1 rounded-md text-[11px] bg-white/[0.04] border border-white/12 text-zinc-200 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 transition-all"
+            className="copilot-sug-chip px-2.5 py-1 rounded-md text-[11px] bg-white/[0.04] border border-white/[0.08] text-[#E2E8F0] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 transition-all"
           >
             {sug}
           </button>
@@ -1618,13 +1618,13 @@ export function CopilotDrawer({
 
       <form
         onSubmit={handleSubmit}
-        className="p-3 border-t border-white/10 flex gap-2 bg-black/40"
+        className="p-3 border-t border-white/[0.08] flex gap-2 bg-[#0A0C12]/65"
       >
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={t('copilot.placeholder')}
-          className="flex-1 bg-white/[0.04] border border-white/15 rounded-lg px-3 py-2 text-xs text-white placeholder:text-zinc-500 outline-none focus:border-white/45"
+          className="flex-1 bg-[#121621]/72 border border-white/[0.10] rounded-lg px-3 py-2 text-xs text-[#E2E8F0] placeholder:text-[#94A3B8]/60 outline-none focus:border-white/35"
         />
         <button
           type="submit"

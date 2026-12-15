@@ -25,6 +25,7 @@ import type { SdkAddSpherePayload, SdkAddSphereResult } from '../utils/maestroSd
 import type { AppearanceMode } from '../utils/themes';
 import { CustomModuleView } from './CustomModuleView';
 import { EconometricsLabCard } from './EconometricsLabCard';
+import { PARTITION_STUDIO_URL } from './LandingGate';
 import { StudyModulesView } from './StudyModulesView';
 
 interface ModuleWorkspaceViewProps {
@@ -82,6 +83,8 @@ export function ModuleWorkspaceView({
   onSdkAddSphere,
   onSdkSetTheme,
 }: ModuleWorkspaceViewProps) {
+  void externalStudioHref;
+  void onSyncStudioLink;
   const { t } = useI18n();
 
   const poleIdx =
@@ -133,8 +136,8 @@ export function ModuleWorkspaceView({
     <div
       className={
         customModuleToRender
-          ? 'px-6 py-3 border-b border-white/10 bg-black/60 backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shrink-0'
-          : 'rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg'
+          ? 'px-6 py-3 border-b border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shrink-0'
+          : 'rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg'
       }
     >
       <div className="flex flex-wrap items-center gap-3 min-w-0">
@@ -147,7 +150,7 @@ export function ModuleWorkspaceView({
           <span>{t('workspace.back3d').replace(/^←\s*/, '')}</span>
         </button>
 
-        <div className="h-5 w-px bg-white/12 hidden sm:block" />
+        <div className="h-5 w-px bg-white/10 hidden sm:block" />
 
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -162,7 +165,7 @@ export function ModuleWorkspaceView({
               )}
             </span>
           </div>
-          <h1 className="text-sm sm:text-base font-semibold text-white truncate">
+          <h1 className="text-sm sm:text-base font-semibold text-[#F1F5F9] truncate">
             {activePole.name}
             {activeSub && !isStudyModule ? ` · ${activeSub.name}` : ''}
           </h1>
@@ -179,7 +182,7 @@ export function ModuleWorkspaceView({
             className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono-tabular whitespace-nowrap border cursor-pointer transition-all ${
               idx === poleIdx
                 ? 'theme-pill-active font-semibold'
-                : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white'
+                : 'bg-[#0A0C12]/60 border-white/[0.08] text-[#94A3B8] hover:text-[#F1F5F9]'
             }`}
           >
             {p.name}
@@ -235,12 +238,12 @@ export function ModuleWorkspaceView({
           />
         ) : (
           <div className="space-y-6">
-            <div className="rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
               <div>
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-semibold text-[#F1F5F9]">
                   {activePole.name}
                 </h2>
-                <p className="text-xs text-zinc-400 mt-1">{activePole.role}</p>
+                <p className="text-xs text-[#94A3B8] mt-1">{activePole.role}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {!projectData.isStudyMode && onEditCustomModule && (
@@ -254,7 +257,7 @@ export function ModuleWorkspaceView({
                           : undefined
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-sky-300 bg-sky-400/12 border border-sky-400/40 hover:bg-sky-400/22 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-sky-300 bg-sky-400/10 border border-sky-400/35 hover:bg-sky-400/18 cursor-pointer"
                   >
                     <MaestroCodeIcon size={14} />
                     <span>{t('codeStudio.editCode')}</span>
@@ -266,7 +269,7 @@ export function ModuleWorkspaceView({
                     onClick={() =>
                       onOpenCompta(activeSub?.comptaAction || 'pnl')
                     }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-emerald-300 bg-emerald-400/15 border border-emerald-400/45 hover:bg-emerald-400/25 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-emerald-300 bg-emerald-400/12 border border-emerald-400/35 hover:bg-emerald-400/20 cursor-pointer"
                   >
                     <MaestroComptaIcon size={14} />
                     <span>{t('inspector.openComptaDedicated')}</span>
@@ -278,18 +281,17 @@ export function ModuleWorkspaceView({
                       <button
                         type="button"
                         onClick={onExportPptx}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-amber-400/45 bg-amber-400/15 hover:bg-amber-400/25 text-amber-200 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border border-amber-400/35 bg-amber-400/12 hover:bg-amber-400/20 text-amber-200 cursor-pointer"
                       >
                         <Presentation className="w-3.5 h-3.5" />
                         <span>.PPTX</span>
                       </button>
                     )}
                     <a
-                      href={externalStudioHref}
+                      href={PARTITION_STUDIO_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={onSyncStudioLink}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-white text-zinc-950 hover:bg-zinc-200"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#E2E8F0] text-[#0A0C12] hover:bg-[#F1F5F9] transition-colors"
                     >
                       <span>{t('workspace.openExternalDoc')}</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -300,7 +302,7 @@ export function ModuleWorkspaceView({
             </div>
 
             {activePole.subSpheres.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-white/15 p-8 text-center text-xs text-zinc-400">
+              <div className="rounded-xl border border-dashed border-white/[0.1] p-8 text-center text-xs text-[#94A3B8]">
                 {t('inspector.noSub')}
               </div>
             ) : (
@@ -313,8 +315,8 @@ export function ModuleWorkspaceView({
                       onClick={() => onSelect('sub', poleIdx, sIdx, [sIdx])}
                       className={`w-full text-left p-3.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 backdrop-blur-xl ${
                         sIdx === subIdx
-                          ? 'border-white/45 bg-black/70 text-white'
-                          : 'border-white/10 bg-black/55 text-zinc-300 hover:border-white/30'
+                          ? 'border-[var(--theme-border)] bg-[#121621]/85 text-[#F1F5F9]'
+                          : 'border-white/[0.08] bg-[#121621]/72 text-[#E2E8F0] hover:border-white/25'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -323,13 +325,13 @@ export function ModuleWorkspaceView({
                         ) : sub.status === 'warning' ? (
                           <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                         ) : (
-                          <CircleDashed className="w-4 h-4 text-zinc-400 shrink-0" />
+                          <CircleDashed className="w-4 h-4 text-[#94A3B8] shrink-0" />
                         )}
                         <div className="min-w-0">
                           <div className="text-xs font-semibold truncate">
                             {sub.name}
                           </div>
-                          <div className="font-mono-tabular text-[10px] text-zinc-400 truncate mt-0.5">
+                          <div className="font-mono-tabular text-[10px] text-[#94A3B8] truncate mt-0.5">
                             {sub.file || sub.source}
                           </div>
                         </div>
@@ -339,7 +341,7 @@ export function ModuleWorkspaceView({
                 </div>
 
                 {activeSub && (
-                  <div className="rounded-2xl border border-white/10 bg-black/55 backdrop-blur-xl p-5 space-y-4">
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl p-5 space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         {activeSubPath.length > 1 && (
@@ -360,15 +362,15 @@ export function ModuleWorkspaceView({
                             <span>{t('inspector.backControl')}</span>
                           </button>
                         )}
-                        <h3 className="text-base font-semibold text-white">
+                        <h3 className="text-base font-semibold text-[#F1F5F9]">
                           {activeSub.name}
                         </h3>
                         {activeSub.description && (
-                          <p className="text-xs text-zinc-300 mt-1">
+                          <p className="text-xs text-[#E2E8F0] mt-1">
                             {activeSub.description}
                           </p>
                         )}
-                        <p className="font-mono-tabular text-[11px] text-zinc-400 mt-1.5">
+                        <p className="font-mono-tabular text-[11px] text-[#94A3B8] mt-1.5">
                           {t('inspector.keywords')}{' '}
                           {activeSub.keywords.join(' · ')}
                         </p>
@@ -377,7 +379,7 @@ export function ModuleWorkspaceView({
 
                     {activeSub.children && activeSub.children.length > 0 && (
                       <div className="space-y-1.5">
-                        <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-mono-tabular">
+                        <div className="text-[10px] uppercase tracking-wider text-[#94A3B8] font-mono-tabular">
                           {t('graph.childCount', {
                             count: activeSub.children.length,
                           })}
@@ -397,10 +399,10 @@ export function ModuleWorkspaceView({
                                     childPath
                                   )
                                 }
-                                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-white/12 bg-black/40 hover:border-white/35 text-xs text-zinc-200 cursor-pointer"
+                                className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-white/[0.08] bg-[#0A0C12]/60 hover:border-white/25 text-xs text-[#E2E8F0] cursor-pointer"
                               >
                                 <span className="truncate">{child.name}</span>
-                                <ArrowRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                                <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
                               </button>
                             );
                           })}
@@ -408,8 +410,8 @@ export function ModuleWorkspaceView({
                       </div>
                     )}
 
-                    <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-white/25 bg-black/35 hover:border-white/60 rounded-xl p-5 text-center text-xs text-zinc-200 cursor-pointer">
-                      <Upload className="w-4 h-4 text-zinc-300" />
+                    <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-white/20 bg-[#0A0C12]/55 hover:border-white/45 rounded-xl p-5 text-center text-xs text-[#E2E8F0] cursor-pointer">
+                      <Upload className="w-4 h-4 text-[#94A3B8]" />
                       <span>
                         {activeSub.file
                           ? t('inspector.indexedReplace', { file: activeSub.file })
@@ -429,8 +431,8 @@ export function ModuleWorkspaceView({
                       <div
                         className={`rounded-xl border p-4 space-y-2 ${
                           activeSub.audit.passed
-                            ? 'border-emerald-400/40 bg-emerald-400/[0.06]'
-                            : 'border-amber-400/45 bg-amber-400/[0.08]'
+                            ? 'border-emerald-400/35 bg-emerald-400/[0.06]'
+                            : 'border-amber-400/40 bg-amber-400/[0.08]'
                         }`}
                       >
                         <div
@@ -477,7 +479,7 @@ export function ModuleWorkspaceView({
                     )}
 
                     {activeSub.rawContent && (
-                      <div className="p-3.5 rounded-xl bg-black/55 border border-white/10 font-mono-tabular text-xs text-zinc-300 max-h-64 overflow-y-auto whitespace-pre-wrap">
+                      <div className="p-3.5 rounded-xl bg-[#0A0C12]/70 border border-white/[0.08] font-mono-tabular text-xs text-[#E2E8F0] max-h-64 overflow-y-auto whitespace-pre-wrap">
                         {activeSub.rawContent}
                       </div>
                     )}
