@@ -94,6 +94,10 @@ export function saveAppearanceMode(mode: AppearanceMode): void {
 }
 
 export function resolveContextualTheme(projectData: ProjectData): AppThemeKey {
+  if (projectData.workspaceProfile === 'study') return 'purple';
+  if (projectData.workspaceProfile === 'compta_quant') return 'green';
+  if (projectData.workspaceProfile === 'code_nu') return 'white';
+  if (projectData.workspaceProfile === 'projet') return 'red';
   if (projectData.isStudyMode) return 'purple';
   if (projectData.isComptaMode) return 'green';
   if (projectData.poles.length > 0) return 'red';

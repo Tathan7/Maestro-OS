@@ -13,7 +13,6 @@ import {
   ChevronDown,
   Copy,
   FolderPlus,
-  HelpCircle,
   Loader2,
   Radio,
   RotateCcw,
@@ -23,17 +22,16 @@ import {
   X,
 } from 'lucide-react';
 import {
+  MaestroAiCoreIcon,
   MaestroBridgeIcon,
   MaestroBuildsIcon,
   MaestroCodeIcon,
-  MaestroComptaIcon,
   MaestroConnectorsIcon,
   MaestroPartitionIcon,
   MaestroPortalIcon,
   MaestroRecenterIcon,
   MaestroSettingsIcon,
   MaestroSparkIcon,
-  MaestroStatsIcon,
   MaestroThemeNightIcon,
   MaestroThemeSunsetIcon,
   MaestroTutorialIcon,
@@ -108,6 +106,7 @@ import { InspectorPanel } from './components/InspectorPanel';
 import { DocumentStudioApp } from './components/DocumentStudioApp';
 import { ModuleWorkspaceView } from './components/ModuleWorkspaceView';
 import { InteractiveGalaxy } from './components/InteractiveGalaxy';
+import { LanguageDropdown } from './components/LanguageDropdown';
 import { MaestroLogo } from './components/MaestroLogo';
 import {
   LandingGate,
@@ -382,7 +381,7 @@ function MaestroWorkspace() {
   const [tutorialInitialTab, setTutorialInitialTab] =
     useState<TutorialTabId>('start');
   const [isComptaOpen, setIsComptaOpen] = useState(false);
-  const [comptaTab, setComptaTab] = useState<ComptaTab>('pnl');
+  const [comptaTab, setComptaTab] = useState<ComptaTab>('close');
   const [comptaState, setComptaState] = useState<ComptaState>(
     () => initialAutosave.comptaState
   );
@@ -508,12 +507,17 @@ function MaestroWorkspace() {
     });
   }, [showToast, t]);
 
-  // Changement automatique selon le contexte (Maestro Nu -> white, Standard -> red, Compta -> green, Révision -> purple)
+  // Changement automatique selon le contexte (Code & Maestro Nu -> white, Projet -> red, Compta & Quant -> green, Révision -> purple)
   useEffect(() => {
     const contextual = resolveContextualTheme(projectData);
     setAppTheme(contextual, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectData.isStudyMode, projectData.isComptaMode, projectData.poles.length]);
+  }, [
+    projectData.workspaceProfile,
+    projectData.isStudyMode,
+    projectData.isComptaMode,
+    projectData.poles.length,
+  ]);
 
   // Détection silencieuse d'Ollama (:11434), LM Studio (:1234) et WebGPU au démarrage (zéro erreur console)
   useEffect(() => {
@@ -1067,41 +1071,73 @@ function MaestroWorkspace() {
   }
 
   function handleOpenComptaDirect() {
-    handleLoadPreset('compta');
-    setComptaTab('pnl');
+    handleLoadPreset('compta_quant');
+    setComptaTab('close');
     setIsComptaOpen(true);
   }
+
+  function handleUpdateProjectData(
+    updater: (prev: ProjectData) => ProjectData
+  ) {
+    setProjectData((prev) => updater(prev));
+    setIsModified(true);
+  }
+
+  const handleDeployComptaPlanets = useCallback(() => {
+    pushUndoSnapshot();
+    const fresh = cloneProject(PRESETS.compta_quant);
+    setProjectData((prev) => ({
+      ...prev,
+      isComptaMode: true,
+      isStudyMode: false,
+      workspaceProfile: 'compta_quant',
+      poles: fresh.poles,
+      edges: [],
+    }));
+    setSelection({ type: 'control', poleIdx: -1, subIdx: -1 });
+    setIsWorkspaceOpen(false);
+    triggerBeam(0x10b981);
+    showToast(t('comptaDeploy.deployedToast'));
+  }, [pushUndoSnapshot, showToast, t, triggerBeam]);
+
+  const handleStartComptaBlank = useCallback(() => {
+    pushUndoSnapshot();
+    setProjectData((prev) => ({
+      ...prev,
+      isComptaMode: true,
+      isStudyMode: false,
+      workspaceProfile: 'compta_quant',
+      poles: [],
+      edges: [],
+    }));
+    setSelection({ type: 'control', poleIdx: -1, subIdx: -1 });
+    setIsWorkspaceOpen(false);
+    triggerBeam(0xe2e8f0);
+    showToast(t('comptaDeploy.blankToast'));
+  }, [pushUndoSnapshot, showToast, t, triggerBeam]);
 
   function handleCreateConfiguredSpace(params: {
     config: ConfigurationKind;
     name: string;
     mode: ViewMode;
+    comptaBlank?: boolean;
   }) {
     const cleanName = params.name.trim();
     handleSelectViewMode(params.mode);
 
-    if (params.config === 'blank') {
-      const empty = cloneProject(EMPTY_MAESTRO_PROJECT);
+    if (params.config === 'code_nu') {
+      const codeSpace = cloneProject(PRESETS.code_nu);
+      codeSpace.workspaceProfile = 'code_nu';
+      codeSpace.isStudyMode = false;
+      codeSpace.isComptaMode = false;
       if (cleanName) {
-        empty.title = cleanName;
-        empty.poles = [
-          {
-            id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-            name: `01. ${cleanName}`,
-            role: cleanName,
-            subSpheres: [],
-          },
-        ];
+        codeSpace.title = cleanName;
       }
       undoStackRef.current = [];
       setUndoCount(0);
-      setBaseSnapshot(cloneProject(empty));
-      setProjectData(empty);
-      setSelection(
-        empty.poles.length > 0
-          ? { type: 'pole', poleIdx: 0, subIdx: -1 }
-          : { type: 'control', poleIdx: -1, subIdx: -1 }
-      );
+      setBaseSnapshot(cloneProject(codeSpace));
+      setProjectData(codeSpace);
+      setSelection({ type: 'control', poleIdx: -1, subIdx: -1 });
       setIsWorkspaceOpen(false);
       setStudioLink(null);
       setIsModified(false);
@@ -1116,13 +1152,23 @@ function MaestroWorkspace() {
     }
 
     const presetKey: PresetKey =
-      params.config === 'compta'
-        ? 'compta'
-        : params.config === 'dev'
-          ? 'dev'
-          : 'econ';
+      params.config === 'compta_quant'
+        ? 'compta_quant'
+        : params.config === 'projet'
+          ? 'projet'
+          : 'code_nu';
     const chosen = cloneProject(PRESETS[presetKey]);
     chosen.isStudyMode = false;
+    chosen.workspaceProfile =
+      params.config === 'compta_quant'
+        ? 'compta_quant'
+        : params.config === 'projet'
+          ? 'projet'
+          : 'code_nu';
+    if (params.config === 'compta_quant' && params.comptaBlank) {
+      chosen.poles = [];
+      chosen.edges = [];
+    }
     if (cleanName) {
       chosen.title = cleanName;
     }
@@ -1136,9 +1182,17 @@ function MaestroWorkspace() {
     setIsModified(false);
     setIsPortalOpen(false);
     triggerBeam(
-      presetKey === 'compta' ? 0x34d399 : presetKey === 'dev' ? 0x38bdf8 : 0xf59e0b
+      presetKey === 'compta_quant'
+        ? 0x34d399
+        : presetKey === 'projet'
+          ? 0xef4444
+          : 0xffffff
     );
-    showToast(t('toast.archLoaded', { title: chosen.title }));
+    showToast(
+      params.config === 'compta_quant' && params.comptaBlank
+        ? t('comptaDeploy.blankToast')
+        : t('toast.archLoaded', { title: chosen.title })
+    );
   }
 
   function handleToggleComptaMode() {
@@ -2749,12 +2803,15 @@ function MaestroWorkspace() {
         onSphereOpen={handleSphereOpen}
       />
 
-      {/* Classic Editorial View */}
+      {/* Classic Editorial & Fused Dashboards View */}
       {viewMode === 'classic' && !isWorkspaceOpen && (
         <ClassicView
           projectData={projectData}
           selection={selection}
           canUndo={undoCount > 0}
+          comptaState={comptaState}
+          sdk={hostMaestroSdk}
+          terminalInitialSnippet={terminalInitialSnippet}
           onUndo={handleUndo}
           onSelect={handleSelect}
           onOpenModule={handleSphereOpen}
@@ -2762,6 +2819,25 @@ function MaestroWorkspace() {
           onDeletePole={handleDeletePole}
           onEditSubSphere={handleEditSubSphere}
           onDeleteSubSphere={handleDeleteSubSphere}
+          onUpdateProjectData={handleUpdateProjectData}
+          onOpenCompta={(tab = 'pnl') => {
+            setComptaTab(tab);
+            setIsComptaOpen(true);
+          }}
+          onDeployComptaPlanets={handleDeployComptaPlanets}
+          onStartComptaBlank={handleStartComptaBlank}
+          onSwitchTo3d={() => {
+            handleSelectViewMode('3d');
+            setIsWorkspaceOpen(false);
+          }}
+          onOpenAiPlanetCreator={() =>
+            handleOpenCodeStudio(undefined, undefined, { focusAi: true })
+          }
+          onExportPptx={() => void handleExportPptx()}
+          onSyncStudioLink={() => void syncExternalStudioLink(false)}
+          onResetLocal={handleTerminalResetLocal}
+          onExportLocal={handleTerminalExportLocal}
+          onToast={showToast}
         />
       )}
 
@@ -2833,7 +2909,7 @@ function MaestroWorkspace() {
           </button>
         </div>
 
-        {/* ZONE CENTRE : Sélecteur mode visuel */}
+        {/* ZONE CENTRE : Menu ergonomique Visuel (Ambiance | Couleur du dossier | Densité d'affichage) */}
         <div className="flex items-center gap-2 pointer-events-auto shrink-0">
           <div ref={visualMenuRef} className="relative">
             <button
@@ -2845,9 +2921,9 @@ function MaestroWorkspace() {
                 setIsVisualMenuOpen((prev) => !prev);
               }}
               className={`inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shadow-lg transition-all ${
-                visualMode === 'visual'
+                isVisualMenuOpen || visualMode === 'visual'
                   ? 'theme-pill-active'
-                  : 'bg-[#121621]/72 backdrop-blur-xl border-white/[0.08] text-[#E2E8F0] hover:border-[var(--theme-border)]'
+                  : 'bg-[rgba(12,15,24,0.82)] backdrop-blur-xl border-white/[0.08] text-[#E2E8F0] hover:border-[var(--theme-border)]'
               }`}
             >
               {visualMode === 'simple' && !scene3dEnabled && !effectsEnabled ? (
@@ -2855,11 +2931,11 @@ function MaestroWorkspace() {
               ) : (
                 <MaestroVisualRichIcon size={14} className="shrink-0" />
               )}
-              <span>
-                {visualMode === 'simple' && !scene3dEnabled && !effectsEnabled
-                  ? t('header.visualModeSimple')
-                  : t('header.visualModeFull')}
-              </span>
+              <span>{t('header.visualMenuBtn')}</span>
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0 hidden sm:inline-block"
+                style={{ backgroundColor: THEMES[themeKey].dotColor }}
+              />
               <ChevronDown
                 className={`w-3.5 h-3.5 transition-transform ${
                   isVisualMenuOpen ? 'rotate-180' : ''
@@ -2868,87 +2944,181 @@ function MaestroWorkspace() {
             </button>
 
             {isVisualMenuOpen && (
-              <div className="maestro-surface-card absolute left-0 top-[calc(100%+8px)] w-[278px] rounded-2xl bg-[#121621]/88 backdrop-blur-xl border border-white/[0.08] p-2.5 shadow-2xl z-60 space-y-2">
+              <div className="maestro-surface-card absolute left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 top-[calc(100%+8px)] w-[308px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-84px)] overflow-y-auto rounded-2xl bg-[rgba(12,15,24,0.94)] backdrop-blur-xl border border-white/[0.08] p-3 shadow-2xl z-60 space-y-3">
+                {/* SECTION 1 : Ambiance (Nuit anti-fatigue #05070C / Coucher de soleil) */}
                 <div className="space-y-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleSelectVisualPreset('visual')}
-                    className={`w-full text-left px-3 py-2 rounded-xl border cursor-pointer transition-all ${
-                      visualMode === 'visual' && scene3dEnabled && povEnabled && effectsEnabled
-                        ? 'theme-pill-active'
-                        : 'border-white/[0.08] bg-white/[0.02] text-zinc-200 hover:border-white/25'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 font-mono-tabular text-[11px] font-semibold">
-                      <MaestroVisualRichIcon size={14} className="shrink-0" />
-                      <span>{t('header.visualModeFull')}</span>
-                    </div>
-                    <div className="text-[10px] text-zinc-400 mt-0.5">
-                      {t('header.visualModeFullDesc')}
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSelectVisualPreset('simple')}
-                    className={`w-full text-left px-3 py-2 rounded-xl border cursor-pointer transition-all ${
-                      visualMode === 'simple' && !scene3dEnabled && !povEnabled && !effectsEnabled
-                        ? 'theme-pill-active'
-                        : 'border-white/[0.08] bg-white/[0.02] text-zinc-200 hover:border-white/25'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 font-mono-tabular text-[11px] font-semibold">
-                      <MaestroVisualCleanIcon size={14} className="shrink-0" />
-                      <span>{t('header.visualModeSimple')}</span>
-                    </div>
-                    <div className="text-[10px] text-zinc-400 mt-0.5">
-                      {t('header.visualModeSimpleDesc')}
-                    </div>
-                  </button>
+                  <div className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#94A3B8] px-0.5">
+                    {t('header.visualSectionAmbience')}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-white/[0.08] bg-white/[0.03]">
+                    <button
+                      type="button"
+                      onClick={() => setAppearanceAmbience('night')}
+                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
+                        appearanceMode === 'night'
+                          ? 'theme-btn-primary font-semibold'
+                          : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <MaestroThemeNightIcon size={14} className="shrink-0" />
+                      <span>{t('appearance.nightShort')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAppearanceAmbience('sunset')}
+                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
+                        appearanceMode === 'sunset'
+                          ? 'theme-btn-primary font-semibold'
+                          : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <MaestroThemeSunsetIcon size={14} className="shrink-0" />
+                      <span>{t('appearance.sunsetShort')}</span>
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-[#8C9AB0] px-1 leading-snug">
+                    {appearanceMode === 'night'
+                      ? t('appearance.nightComfortDesc')
+                      : t('appearance.sunsetComfortDesc')}
+                  </p>
                 </div>
 
-                <div className="pt-2 border-t border-white/[0.08] space-y-1.5">
-                  <div className="font-mono-tabular text-[9px] uppercase tracking-wider text-zinc-500 px-1">
-                    {t('header.visualFineTitle')}
+                {/* SECTION 2 : Couleur du dossier */}
+                <div className="pt-2.5 border-t border-white/[0.08] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <span className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#94A3B8]">
+                      {t('header.visualSectionTheme')}
+                    </span>
+                    <span className="font-mono-tabular text-[10px] theme-accent-text truncate">
+                      {t(`theme.${themeKey}`)}
+                    </span>
+                  </div>
+                  <div
+                    role="group"
+                    aria-label={t('header.visualSectionTheme')}
+                    className="grid grid-cols-4 gap-1.5 p-1.5 rounded-xl bg-white/[0.03] border border-white/[0.08]"
+                  >
+                    {(['white', 'red', 'green', 'purple'] as AppThemeKey[]).map((key) => {
+                      const th = THEMES[key];
+                      const isActive = themeKey === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          title={t(`theme.${key}`)}
+                          aria-label={t(`theme.${key}`)}
+                          onClick={() => setAppTheme(key, true)}
+                          className={`flex items-center justify-center py-1.5 rounded-lg border transition-all cursor-pointer ${
+                            isActive
+                              ? 'border-white/30 bg-white/[0.08]'
+                              : 'border-transparent hover:bg-white/[0.04]'
+                          }`}
+                        >
+                          <span
+                            style={{
+                              backgroundColor: th.dotColor,
+                              boxShadow: isActive
+                                ? `0 0 8px ${th.dotColor}`
+                                : undefined,
+                            }}
+                            className={`w-3.5 h-3.5 rounded-full transition-transform ${
+                              isActive ? 'scale-110' : 'opacity-80'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* SECTION 3 : Densité d'affichage */}
+                <div className="pt-2.5 border-t border-white/[0.08] space-y-2">
+                  <div className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#94A3B8] px-0.5">
+                    {t('header.visualSectionDensity')}
+                  </div>
+                  <div className="space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectVisualPreset('visual')}
+                      className={`w-full text-left px-3 py-2 rounded-xl border cursor-pointer transition-all ${
+                        visualMode === 'visual' && scene3dEnabled && povEnabled && effectsEnabled
+                          ? 'theme-pill-active'
+                          : 'border-white/[0.08] bg-white/[0.02] text-zinc-200 hover:border-white/25'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 font-mono-tabular text-[11px] font-semibold">
+                        <MaestroVisualRichIcon size={14} className="shrink-0" />
+                        <span>{t('header.visualModeFull')}</span>
+                      </div>
+                      <div className="text-[10px] text-zinc-400 mt-0.5">
+                        {t('header.visualModeFullDesc')}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectVisualPreset('simple')}
+                      className={`w-full text-left px-3 py-2 rounded-xl border cursor-pointer transition-all ${
+                        visualMode === 'simple' && !scene3dEnabled && !povEnabled && !effectsEnabled
+                          ? 'theme-pill-active'
+                          : 'border-white/[0.08] bg-white/[0.02] text-zinc-200 hover:border-white/25'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 font-mono-tabular text-[11px] font-semibold">
+                        <MaestroVisualCleanIcon size={14} className="shrink-0" />
+                        <span>{t('header.visualModeSimple')}</span>
+                      </div>
+                      <div className="text-[10px] text-zinc-400 mt-0.5">
+                        {t('header.visualModeSimpleDesc')}
+                      </div>
+                    </button>
                   </div>
 
-                  <label className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-xs text-zinc-200">
-                    <span>{t('header.visualOpt3d')}</span>
-                    <input
-                      type="checkbox"
-                      checked={scene3dEnabled}
-                      onChange={handleToggleScene3d}
-                      className="accent-[var(--theme-main)] w-3.5 h-3.5 cursor-pointer"
-                    />
-                  </label>
+                  <div className="pt-1.5 border-t border-white/[0.06] space-y-1">
+                    <div className="font-mono-tabular text-[9px] uppercase tracking-wider text-zinc-500 px-1">
+                      {t('header.visualFineTitle')}
+                    </div>
 
-                  <label className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-xs text-zinc-200">
-                    <span>{t('header.visualOptPov')}</span>
-                    <input
-                      type="checkbox"
-                      checked={povEnabled}
-                      onChange={handleTogglePov}
-                      className="accent-[var(--theme-main)] w-3.5 h-3.5 cursor-pointer"
-                    />
-                  </label>
+                    <label className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-white/[0.04] cursor-pointer text-xs text-zinc-200">
+                      <span>{t('header.visualOpt3d')}</span>
+                      <input
+                        type="checkbox"
+                        checked={scene3dEnabled}
+                        onChange={handleToggleScene3d}
+                        className="accent-[var(--theme-main)] w-3.5 h-3.5 cursor-pointer"
+                      />
+                    </label>
 
-                  <label className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-xs text-zinc-200">
-                    <span>{t('header.visualOptEffects')}</span>
-                    <input
-                      type="checkbox"
-                      checked={effectsEnabled}
-                      onChange={handleToggleEffects}
-                      className="accent-[var(--theme-main)] w-3.5 h-3.5 cursor-pointer"
-                    />
-                  </label>
+                    <label className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-white/[0.04] cursor-pointer text-xs text-zinc-200">
+                      <span>{t('header.visualOptPov')}</span>
+                      <input
+                        type="checkbox"
+                        checked={povEnabled}
+                        onChange={handleTogglePov}
+                        className="accent-[var(--theme-main)] w-3.5 h-3.5 cursor-pointer"
+                      />
+                    </label>
+
+                    <label className="flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-white/[0.04] cursor-pointer text-xs text-zinc-200">
+                      <span>{t('header.visualOptEffects')}</span>
+                      <input
+                        type="checkbox"
+                        checked={effectsEnabled}
+                        onChange={handleToggleEffects}
+                        className="accent-[var(--theme-main)] w-3.5 h-3.5 cursor-pointer"
+                      />
+                    </label>
+                  </div>
                 </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* ZONE DROITE : Menu unique Outils (regroupe langue, thèmes, ambiance et outils avancés) */}
+        {/* ZONE DROITE : Sélecteur de langue permanent + Menu Outils allégé */}
         <div className="flex items-center gap-2 pointer-events-auto shrink-0">
+          <LanguageDropdown onSelectLanguage={handleChangeLanguage} />
+
           <div ref={toolsMenuRef} className="relative">
             <button
               type="button"
@@ -2960,7 +3130,7 @@ function MaestroWorkspace() {
               className={`inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all ${
                 isToolsMenuOpen
                   ? 'theme-pill-active'
-                  : 'border-white/[0.08] text-[#E2E8F0] bg-[#121621]/72 backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)]'
+                  : 'border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)]'
               }`}
             >
               <MaestroSettingsIcon size={14} className="shrink-0" />
@@ -2973,96 +3143,9 @@ function MaestroWorkspace() {
             </button>
 
             {isToolsMenuOpen && (
-              <div className="maestro-surface-card absolute right-0 top-[calc(100%+8px)] w-[308px] rounded-2xl bg-[#121621]/88 backdrop-blur-xl border border-white/[0.08] p-3 shadow-2xl z-60 space-y-2.5">
-                {/* Language Switcher FR | EN | 中文 */}
-                <div
-                  role="group"
-                  aria-label="Language"
-                  className="grid grid-cols-3 gap-1 p-1 rounded-xl border border-white/[0.08] bg-white/[0.03]"
-                >
-                  {(
-                    [
-                      { code: 'fr', label: 'FR' },
-                      { code: 'en', label: 'EN' },
-                      { code: 'zh', label: '中文' },
-                    ] as Array<{ code: LangCode; label: string }>
-                  ).map((item) => (
-                    <button
-                      key={item.code}
-                      type="button"
-                      onClick={() => handleChangeLanguage(item.code)}
-                      className={`font-mono-tabular px-2 py-1.5 rounded-lg text-[10px] font-semibold cursor-pointer whitespace-nowrap transition-colors ${
-                        lang === item.code
-                          ? 'theme-btn-primary'
-                          : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-
-                {/* 4 Pastilles de thèmes visuels sur une seule ligne */}
-                <div className="flex items-center justify-between gap-3 px-2.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                  <span className="font-mono-tabular text-[11px] text-zinc-300">
-                    {t('header.toolsThemes')}
-                  </span>
-                  <div role="group" aria-label={t('header.toolsThemes')} className="flex items-center gap-2.5">
-                    {(['white', 'red', 'green', 'purple'] as AppThemeKey[]).map((key) => {
-                      const th = THEMES[key];
-                      const isActive = themeKey === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          title={t(`theme.${key}`)}
-                          aria-label={t(`theme.${key}`)}
-                          onClick={() => setAppTheme(key, true)}
-                          style={{
-                            backgroundColor: th.dotColor,
-                            boxShadow: isActive
-                              ? `0 0 10px ${th.dotColor}, 0 0 0 2px #131822, 0 0 0 3.5px ${th.dotColor}`
-                              : `0 0 5px ${th.glow}`,
-                          }}
-                          className={`w-3 h-3 rounded-full cursor-pointer transition-transform ${
-                            isActive ? 'scale-110' : 'opacity-75 hover:opacity-100 hover:scale-110'
-                          }`}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Cosmic Night / Golden Hour Sunset ambience toggle */}
-                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-white/[0.08] bg-white/[0.03]">
-                  <button
-                    type="button"
-                    onClick={() => setAppearanceAmbience('night')}
-                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
-                      appearanceMode === 'night'
-                        ? 'theme-btn-primary font-semibold'
-                        : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    <MaestroThemeNightIcon size={14} className="shrink-0" />
-                    <span>{t('appearance.nightShort')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAppearanceAmbience('sunset')}
-                    className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
-                      appearanceMode === 'sunset'
-                        ? 'theme-btn-primary font-semibold'
-                        : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    <MaestroThemeSunsetIcon size={14} className="shrink-0" />
-                    <span>{t('appearance.sunsetShort')}</span>
-                  </button>
-                </div>
-
-                {/* Core system tools (zero duplicates) */}
-                <div className="space-y-1">
+              <div className="maestro-surface-card absolute right-0 top-[calc(100%+8px)] w-[272px] max-w-[calc(100vw-24px)] rounded-2xl bg-[rgba(12,15,24,0.94)] backdrop-blur-xl border border-white/[0.08] p-2.5 shadow-2xl z-60 space-y-1.5">
+                {/* Outils fonctionnels */}
+                <div className="space-y-0.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -3100,10 +3183,10 @@ function MaestroWorkspace() {
                     className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-100 hover:bg-white/[0.07] cursor-pointer transition-colors"
                   >
                     <span className="inline-flex items-center gap-2.5 min-w-0">
-                      <MaestroStatsIcon size={14} className="text-[#C7D2E6] shrink-0" />
+                      <MaestroAiCoreIcon size={14} className="text-[#C7D2E6] shrink-0" />
                       <span className="truncate">{t('connectors.tabAi')}</span>
                     </span>
-                    <span className="font-mono-tabular text-[10px] text-zinc-400 truncate max-w-[110px]">
+                    <span className="font-mono-tabular text-[10px] text-zinc-400 truncate max-w-[100px]">
                       {activeAiShortText}
                     </span>
                   </button>
@@ -3121,54 +3204,20 @@ function MaestroWorkspace() {
                       <span>{t('header.toolsBuilds')}</span>
                     </span>
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsToolsMenuOpen(false);
-                      setIsBridgeOpen(true);
-                    }}
-                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-100 hover:bg-white/[0.07] cursor-pointer transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2.5">
-                      <MaestroBridgeIcon size={14} className="text-sky-400 shrink-0" />
-                      <span>{t('header.toolsBridge')}</span>
-                    </span>
-                    {bridgeSnapshot.peers.length > 0 && (
-                      <span className="font-mono-tabular text-[10px] text-sky-300">
-                        {bridgeSnapshot.peers.length}
-                      </span>
-                    )}
-                  </button>
                 </div>
 
-                {/* Secondary Workspace Actions & Orchestra Suite */}
-                <div className="pt-2 border-t border-white/[0.08] space-y-1">
-                  {!projectData.isStudyMode && projectData.isComptaMode && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsToolsMenuOpen(false);
-                        setComptaTab('pnl');
-                        setIsComptaOpen(true);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-emerald-300 hover:bg-emerald-400/10 cursor-pointer transition-colors"
-                    >
-                      <MaestroComptaIcon size={14} className="shrink-0" />
-                      <span>{t('header.comptaBtn')}</span>
-                    </button>
-                  )}
-
+                {/* Configuration, Suite Orchestra & Tutoriel */}
+                <div className="pt-1.5 border-t border-white/[0.08] space-y-0.5">
                   <button
                     type="button"
                     onClick={() => {
                       setIsToolsMenuOpen(false);
-                      setIsAiConsoleOpen((prev) => !prev);
+                      setIsPortalOpen(true);
                     }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/[0.07] cursor-pointer transition-colors"
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#E2E8F0] hover:bg-white/[0.07] cursor-pointer transition-colors"
                   >
-                    <MaestroSparkIcon size={14} className="text-emerald-400 shrink-0" />
-                    <span>{t('console.title')}</span>
+                    <MaestroPortalIcon size={14} className="text-[#94A3B8] shrink-0" />
+                    <span>{t('header.toolsPortal')}</span>
                   </button>
 
                   <a
@@ -3189,33 +3238,12 @@ function MaestroWorkspace() {
                     type="button"
                     onClick={() => {
                       setIsToolsMenuOpen(false);
-                      setIsPortalOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#E2E8F0] hover:bg-white/[0.07] cursor-pointer transition-colors"
-                  >
-                    <MaestroPortalIcon size={14} className="text-[#94A3B8] shrink-0" />
-                    <span>{t('header.toolsPortal')}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsToolsMenuOpen(false);
                       openTutorialModal('start');
                     }}
                     className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#E2E8F0] hover:bg-white/[0.08] cursor-pointer transition-colors"
                   >
                     <MaestroTutorialIcon size={14} className="text-[#94A3B8] shrink-0" />
                     <span>{t('landingGate.tutorialBtn')}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={openMozartBriefing}
-                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-[#E2E8F0] hover:bg-white/[0.08] cursor-pointer transition-colors"
-                  >
-                    <HelpCircle className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
-                    <span>{t('mozartIntro.replayLink')}</span>
                   </button>
 
                   {isModified && (
@@ -3322,6 +3350,8 @@ function MaestroWorkspace() {
             setComptaTab(tab);
             setIsComptaOpen(true);
           }}
+          onDeployComptaPlanets={handleDeployComptaPlanets}
+          onStartComptaBlank={handleStartComptaBlank}
           onOpenPortal={() => setIsPortalOpen(true)}
           onOpenCodeStudio={handleOpenCodeStudio}
           onAddPlanet={handleAddPlanet}
@@ -3420,6 +3450,7 @@ function MaestroWorkspace() {
           isOpen={isComptaOpen}
           activeTab={comptaTab}
           comptaState={comptaState}
+          projectData={projectData}
           onChangeTab={setComptaTab}
           onUpdateField={handleUpdateComptaField}
           onBulkUpdate={handleBulkUpdateCompta}

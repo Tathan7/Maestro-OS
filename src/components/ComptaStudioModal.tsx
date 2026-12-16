@@ -1,14 +1,54 @@
-import type { ChangeEvent } from 'react';
-import { Calculator, Check, Download, Printer, Upload, X } from 'lucide-react';
-import type { ComptaState, ComptaTab } from '../types/maestro';
-import { fmtMoney } from '../data/presets';
+import { useState, type ChangeEvent } from 'react';
+import {
+  Activity,
+  BookOpen,
+  Check,
+  Database,
+  Download,
+  Lock,
+  Printer,
+  RotateCcw,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react';
+import type { ComptaState, ComptaTab, ProjectData } from '../types/maestro';
+import {
+  DEFAULT_COMPTA_STATE,
+  EMPTY_MAESTRO_PROJECT,
+  fmtMoney,
+  SAMPLE_COMPTA_STATE,
+} from '../data/presets';
 import { useI18n } from '../i18n/translations';
 import { extractBalanceRows } from '../utils/fileExtractor';
+import {
+  loadPrivacyMode,
+  SAMPLE_DEMO_EXPENSES,
+  saveExpenseItems,
+  savePrivacyMode,
+  type ComptaPrivacyMode,
+} from '../utils/comptaExpensesEngine';
+import {
+  appendAuditTrailEvent,
+  clearAuditTrail,
+  exportFecEntriesCsv,
+  loadAuditTrail,
+  loadCloseEntries,
+  runAutoLettrage,
+  SAMPLE_CLOSE_ENTRIES,
+  saveCloseEntries,
+  type AccountingEntry,
+  type AuditTrailEvent,
+} from '../utils/comptaCloseEngine';
+import { ComptaCloseTab } from './ComptaCloseTab';
+import { ComptaExpensesTab } from './ComptaExpensesTab';
+import { EconometricsLabCard } from './EconometricsLabCard';
 
 interface ComptaStudioModalProps {
   isOpen: boolean;
   activeTab: ComptaTab;
   comptaState: ComptaState;
+  projectData?: ProjectData;
   onChangeTab: (tab: ComptaTab) => void;
   onUpdateField: <K extends keyof ComptaState>(key: K, value: ComptaState[K]) => void;
   onBulkUpdate: (patch: Partial<ComptaState>) => void;
@@ -17,18 +57,51 @@ interface ComptaStudioModalProps {
   onClose: () => void;
 }
 
-const TABS: Array<{ id: ComptaTab; labelKey: string }> = [
-  { id: 'pnl', labelKey: 'compta.tab.pnl' },
-  { id: 'payslip', labelKey: 'compta.tab.payslip' },
-  { id: 'vat', labelKey: 'compta.tab.vat' },
-  { id: 'bilan', labelKey: 'compta.tab.bilan' },
-  { id: 'amort', labelKey: 'compta.tab.amort' },
+const STATEMENT_TABS: ComptaTab[] = ['pnl', 'bilan', 'payslip', 'amort'];
+
+const WORKSHOPS: Array<{
+  id: string;
+  targetTab: ComptaTab;
+  labelKey: string;
+  matches: (tab: ComptaTab) => boolean;
+}> = [
+  {
+    id: 'close',
+    targetTab: 'close',
+    labelKey: 'compta.workshop.close',
+    matches: (tab) => tab === 'close',
+  },
+  {
+    id: 'expenses',
+    targetTab: 'expenses',
+    labelKey: 'compta.workshop.expenses',
+    matches: (tab) => tab === 'expenses',
+  },
+  {
+    id: 'vat',
+    targetTab: 'vat',
+    labelKey: 'compta.workshop.vat',
+    matches: (tab) => tab === 'vat',
+  },
+  {
+    id: 'statements',
+    targetTab: 'pnl',
+    labelKey: 'compta.workshop.statements',
+    matches: (tab) => STATEMENT_TABS.includes(tab),
+  },
+  {
+    id: 'quant',
+    targetTab: 'quant',
+    labelKey: 'compta.workshop.quant',
+    matches: (tab) => tab === 'quant',
+  },
 ];
 
 export function ComptaStudioModal({
   isOpen,
   activeTab,
   comptaState,
+  projectData,
   onChangeTab,
   onUpdateField,
   onBulkUpdate,
@@ -37,7 +110,54 @@ export function ComptaStudioModal({
   onClose,
 }: ComptaStudioModalProps) {
   const { t } = useI18n();
+  const [privacyMode, setPrivacyMode] = useState<ComptaPrivacyMode>(() =>
+    loadPrivacyMode()
+  );
+  const [closeEntries, setCloseEntries] = useState<AccountingEntry[]>(() =>
+    loadCloseEntries()
+  );
+  const [auditTrail, setAuditTrail] = useState<AuditTrailEvent[]>(() =>
+    loadAuditTrail()
+  );
+  const [syncNonce, setSyncNonce] = useState(0);
+
   if (!isOpen) return null;
+
+  function refreshAuditTrail() {
+    setAuditTrail(loadAuditTrail());
+  }
+
+  function handleChangePrivacyMode(mode: ComptaPrivacyMode) {
+    setPrivacyMode(mode);
+    savePrivacyMode(mode);
+  }
+
+  function handleLoadSampleData() {
+    onBulkUpdate(SAMPLE_COMPTA_STATE);
+    const sampleClose = runAutoLettrage(SAMPLE_CLOSE_ENTRIES);
+    saveCloseEntries(sampleClose);
+    setCloseEntries(sampleClose);
+    saveExpenseItems(SAMPLE_DEMO_EXPENSES);
+    appendAuditTrailEvent({
+      actor: t('comptaClose.actorLocal'),
+      action: t('compta.loadSampleBtn'),
+      detail: SAMPLE_COMPTA_STATE.companyName,
+    });
+    refreshAuditTrail();
+    setSyncNonce((n) => n + 1);
+    onToast(t('compta.sampleLoadedToast'));
+  }
+
+  function handleClearAll() {
+    onBulkUpdate(DEFAULT_COMPTA_STATE);
+    saveCloseEntries([]);
+    setCloseEntries([]);
+    saveExpenseItems([]);
+    clearAuditTrail();
+    setAuditTrail([]);
+    setSyncNonce((n) => n + 1);
+    onToast(t('compta.clearedAllToast'));
+  }
 
   const cur = comptaState.currency;
 
@@ -48,9 +168,10 @@ export function ComptaStudioModal({
     min?: number,
     max?: number
   ) {
+    const rawVal = Number(comptaState[key]);
     return (
       <div className="mb-2.5">
-        <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.07em] text-zinc-400 mb-1">
+        <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.07em] text-[#94A3B8] mb-1">
           {label}
         </label>
         <input
@@ -58,32 +179,34 @@ export function ComptaStudioModal({
           step={step}
           min={min}
           max={max}
-          value={Number(comptaState[key])}
+          placeholder="0,00"
+          value={rawVal === 0 ? '' : rawVal}
           onChange={(e) =>
             onUpdateField(
               key,
               (parseFloat(e.target.value) || 0) as ComptaState[typeof key]
             )
           }
-          className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] font-mono-tabular outline-none focus:border-emerald-400"
+          className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] placeholder:text-zinc-600 font-mono-tabular tabular-nums outline-none focus:border-emerald-500/50"
         />
       </div>
     );
   }
 
-  function textInput(label: string, key: keyof ComptaState) {
+  function textInput(label: string, key: keyof ComptaState, placeholder = '') {
     return (
       <div className="mb-2.5">
-        <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.07em] text-zinc-400 mb-1">
+        <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.07em] text-[#94A3B8] mb-1">
           {label}
         </label>
         <input
           type="text"
+          placeholder={placeholder}
           value={String(comptaState[key])}
           onChange={(e) =>
             onUpdateField(key, e.target.value as ComptaState[typeof key])
           }
-          className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] font-mono-tabular outline-none focus:border-emerald-400"
+          className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] placeholder:text-zinc-600 font-mono-tabular outline-none focus:border-emerald-500/50"
         />
       </div>
     );
@@ -292,32 +415,48 @@ export function ComptaStudioModal({
       className="fixed inset-0 z-55 bg-[#0A0C12]/82 backdrop-blur-md flex items-center justify-center p-4 pt-20 md:p-6 md:pt-20"
     >
       <div className="maestro-surface-card w-full max-w-[1240px] max-h-[calc(100vh-96px)] h-[90vh] bg-[#0F131C] border border-white/[0.08] rounded-2xl flex flex-col overflow-hidden shadow-2xl select-text">
-        {/* Top bar */}
+        {/* Top bar (surgical emerald dot + smoked dark glass buttons) */}
         <div className="px-5 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-[#121621]/90">
-          <div className="flex flex-wrap items-center gap-3">
-            <Calculator className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span className="font-mono-tabular text-xs font-bold tracking-[0.14em] text-emerald-400">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+            <span className="font-mono-tabular text-xs font-bold tracking-[0.14em] text-[#E2E8F0]">
               {t('compta.title')}
             </span>
-            <span className="hidden sm:inline font-mono-tabular text-[10px] px-2 py-0.5 rounded bg-emerald-400/10 border border-emerald-400/30 text-emerald-300 tracking-wider">
+            <span className="hidden sm:inline font-mono-tabular text-[10px] px-2 py-0.5 rounded bg-white/[0.04] border border-white/10 text-[#94A3B8] tracking-wider">
               {t('compta.badge')}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleExportJournalCSV}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-400 border border-emerald-400/40 bg-emerald-400/5 hover:bg-emerald-400/15 cursor-pointer whitespace-nowrap"
+              onClick={handleLoadSampleData}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#94A3B8] border border-white/10 bg-white/[0.04] hover:text-[#E2E8F0] hover:bg-white/[0.08] cursor-pointer whitespace-nowrap transition-colors"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Database className="w-3 h-3 shrink-0" />
+              <span>{t('compta.loadSampleBtn')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-[#94A3B8] border border-white/10 bg-white/[0.04] hover:text-rose-300 hover:border-rose-400/30 cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <RotateCcw className="w-3 h-3 shrink-0" />
+              <span>{t('compta.clearAllBtn')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJournalCSV}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#E2E8F0] border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] cursor-pointer whitespace-nowrap transition-colors"
+            >
+              <Download className="w-3.5 h-3.5 text-[#94A3B8]" />
               <span>{t('compta.exportCsv')}</span>
             </button>
             <button
               type="button"
               onClick={onInjectToProject}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-400/15 border border-emerald-400/45 hover:bg-emerald-400/25 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#E2E8F0] border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] cursor-pointer whitespace-nowrap transition-colors"
             >
-              <Check className="w-3.5 h-3.5" />
+              <Check className="w-3.5 h-3.5 text-[#94A3B8]" />
               <span>{t('compta.inject')}</span>
             </button>
             <button
@@ -331,7 +470,7 @@ export function ComptaStudioModal({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs text-zinc-300 border border-white/15 hover:bg-white/10 hover:text-white cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs text-[#94A3B8] border border-white/10 hover:bg-white/[0.06] hover:text-white cursor-pointer whitespace-nowrap"
             >
               <X className="w-3.5 h-3.5" />
               <span>{t('compta.close')}</span>
@@ -339,26 +478,136 @@ export function ComptaStudioModal({
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-1.5 px-5 py-2.5 border-b border-white/[0.08] bg-[#0A0C12]/55 overflow-x-auto">
-          {TABS.map((tab) => (
+        {/* Bouclier Confidentialité Zéro Fuite */}
+        <div className="px-5 py-2.5 border-b border-white/[0.08] bg-[#0A0C12]/80 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-tabular uppercase tracking-wider text-[#94A3B8] font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#94A3B8]" />
+              <span>{t('comptaExp.shieldTitle')}</span>
+            </span>
+            <span className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md text-[10px] font-mono-tabular border border-white/10 bg-white/[0.04] text-[#E2E8F0]">
+              <span
+                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                  privacyMode === 'local_airgap' ? 'bg-emerald-400' : 'bg-sky-400'
+                }`}
+              />
+              {privacyMode === 'local_airgap' ? (
+                <Lock className="w-3 h-3 text-[#94A3B8] shrink-0" />
+              ) : (
+                <ShieldCheck className="w-3 h-3 text-[#94A3B8] shrink-0" />
+              )}
+              <span>
+                {privacyMode === 'local_airgap'
+                  ? t('comptaExp.modeLocalBadge')
+                  : t('comptaExp.modePiiBadge')}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
-              key={tab.id}
               type="button"
-              onClick={() => onChangeTab(tab.id)}
-              className={`font-mono-tabular px-3.5 py-2 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-emerald-400 text-zinc-950 border-emerald-400'
-                  : 'bg-white/[0.03] border-white/10 text-zinc-400 hover:text-white hover:border-white/30'
+              onClick={() => handleChangePrivacyMode('local_airgap')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                privacyMode === 'local_airgap'
+                  ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-300'
+                  : 'bg-white/[0.04] border-white/10 text-[#94A3B8] hover:text-[#E2E8F0]'
               }`}
             >
-              {t(tab.labelKey)}
+              {t('comptaExp.modeLocal')}
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => handleChangePrivacyMode('pii_anonymized')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                privacyMode === 'pii_anonymized'
+                  ? 'bg-white/[0.08] border-white/25 text-[#E2E8F0]'
+                  : 'bg-white/[0.04] border-white/10 text-[#94A3B8] hover:text-[#E2E8F0]'
+              }`}
+            >
+              {t('comptaExp.modePii')}
+            </button>
+          </div>
         </div>
 
+        {/* 5 Workshops Navigation (smoked glass active focus, zero neon block) */}
+        <div className="flex gap-1.5 px-5 py-2.5 border-b border-white/[0.08] bg-[#0A0C12]/55 overflow-x-auto">
+          {WORKSHOPS.map((ws) => {
+            const active = ws.matches(activeTab);
+            return (
+              <button
+                key={ws.id}
+                type="button"
+                onClick={() => {
+                  if (ws.id === 'vat') {
+                    setCloseEntries(loadCloseEntries());
+                    refreshAuditTrail();
+                  }
+                  if (ws.id === 'statements' && STATEMENT_TABS.includes(activeTab)) {
+                    return;
+                  }
+                  onChangeTab(ws.targetTab);
+                }}
+                className={`font-mono-tabular px-3.5 py-2 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-300'
+                    : 'bg-white/[0.04] border-white/10 text-[#94A3B8] hover:text-[#E2E8F0] hover:border-white/20'
+                }`}
+              >
+                {t(ws.labelKey)}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sub-navigation for Workshop 4: Financial Statements (SIG, Bilan, BFR & Paie) */}
+        {STATEMENT_TABS.includes(activeTab) && (
+          <div className="flex flex-wrap items-center gap-1.5 px-5 py-2 border-b border-white/[0.06] bg-[#0A0C12]/40">
+            {(
+              [
+                ['pnl', 'compta.tab.pnl'],
+                ['bilan', 'compta.tab.bilan'],
+                ['payslip', 'compta.tab.payslip'],
+                ['amort', 'compta.tab.amort'],
+              ] as const
+            ).map(([subId, labelKey]) => (
+              <button
+                key={subId}
+                type="button"
+                onClick={() => onChangeTab(subId)}
+                className={`font-mono-tabular px-3 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap border transition-colors cursor-pointer ${
+                  activeTab === subId
+                    ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-300'
+                    : 'bg-white/[0.03] border-white/10 text-[#94A3B8] hover:text-[#E2E8F0]'
+                }`}
+              >
+                {t(labelKey)}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-5">
+        <div
+          className={`flex-1 overflow-y-auto p-6 ${
+            activeTab === 'close' || activeTab === 'expenses' || activeTab === 'quant'
+              ? 'block'
+              : 'grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-5 items-start'
+          }`}
+        >
+          {/* WORKSHOP 1: CONTINUOUS CLOSE & LETTRAGE */}
+          {activeTab === 'close' && (
+            <ComptaCloseTab
+              key={`close-${syncNonce}`}
+              companyName={comptaState.companyName}
+              fiscalYear={comptaState.fiscalYear}
+              currency={comptaState.currency}
+              privacyMode={privacyMode}
+              onEntriesUpdated={setCloseEntries}
+              onAuditEvent={refreshAuditTrail}
+              onToast={onToast}
+            />
+          )}
           {/* TAB 1: PNL */}
           {activeTab === 'pnl' && (
             <>
@@ -379,16 +628,16 @@ export function ComptaStudioModal({
                 </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-[1.2fr_0.9fr_0.7fr] gap-3">
-                  {textInput(t('compta.company'), 'companyName')}
-                  {textInput(t('compta.fiscalYear'), 'fiscalYear')}
+                  {textInput(t('compta.company'), 'companyName', t('compta.ph.company'))}
+                  {textInput(t('compta.fiscalYear'), 'fiscalYear', t('compta.ph.fiscalYear'))}
                   <div className="mb-2.5">
-                    <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.07em] text-zinc-400 mb-1">
+                    <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.07em] text-[#94A3B8] mb-1">
                       {t('compta.currency')}
                     </label>
                     <select
                       value={comptaState.currency}
                       onChange={(e) => onUpdateField('currency', e.target.value)}
-                      className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] font-mono-tabular outline-none focus:border-emerald-400"
+                      className="w-full bg-[#0A0C12]/70 border border-white/[0.10] rounded-lg px-2.5 py-2 text-xs text-[#E2E8F0] font-mono-tabular outline-none focus:border-emerald-500/50"
                     >
                       <option value="€">EUR (€)</option>
                       <option value="$">USD ($)</option>
@@ -423,16 +672,18 @@ export function ComptaStudioModal({
               >
                 <div className="flex justify-between items-start border-b border-white/12 pb-3">
                   <div>
-                    <div className="font-mono-tabular text-[10px] text-emerald-400 tracking-[0.12em]">
+                    <div className="font-mono-tabular text-[10px] text-[#94A3B8] tracking-[0.12em]">
                       {t('compta.tab.pnl')}
                     </div>
                     <div className="text-lg font-semibold text-white mt-1">
-                      {comptaState.companyName}
+                      {comptaState.companyName.trim() || (
+                        <span className="text-zinc-500 font-normal">{t('compta.ph.company')}</span>
+                      )}
                     </div>
                   </div>
-                  <div className="font-mono-tabular text-[11px] text-zinc-400 text-right">
-                    <div>{comptaState.fiscalYear}</div>
-                    <div className="text-emerald-400 mt-0.5">
+                  <div className="font-mono-tabular text-[11px] text-[#94A3B8] text-right">
+                    <div>{comptaState.fiscalYear.trim() || '—'}</div>
+                    <div className={`${netResult >= 0 ? 'text-emerald-300' : 'text-rose-300'} mt-0.5`}>
                       {t('compta.ebeShort')}: {ebeMargin}% · {t('compta.netShort')}: {netMargin}%
                     </div>
                   </div>
@@ -601,12 +852,12 @@ export function ComptaStudioModal({
                   {t('compta.tab.payslip')}
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
-                  {textInput(t('compta.employee'), 'empName')}
-                  {textInput(t('compta.roleQualif'), 'empRole')}
+                  {textInput(t('compta.employee'), 'empName', t('compta.ph.employee'))}
+                  {textInput(t('compta.roleQualif'), 'empRole', t('compta.ph.role'))}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  {textInput(t('compta.payPeriod'), 'payPeriod')}
-                  {textInput(t('compta.siret'), 'empSiret')}
+                  {textInput(t('compta.payPeriod'), 'payPeriod', t('compta.ph.payPeriod'))}
+                  {textInput(t('compta.siret'), 'empSiret', t('compta.ph.siret'))}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {numInput(t('compta.baseGross'), 'baseGross')}
@@ -632,21 +883,23 @@ export function ComptaStudioModal({
               >
                 <div className="flex justify-between items-start border-b border-white/12 pb-3">
                   <div>
-                    <div className="font-mono-tabular text-[10px] text-emerald-400 tracking-[0.12em]">
+                    <div className="font-mono-tabular text-[10px] text-[#94A3B8] tracking-[0.12em]">
                       {t('compta.payslipPreview')}
                     </div>
                     <div className="text-base font-semibold text-white mt-1">
-                      {comptaState.empName}{' '}
+                      {comptaState.empName.trim() || (
+                        <span className="text-zinc-500 font-normal">{t('compta.ph.employee')}</span>
+                      )}{' '}
                       <span className="font-normal text-zinc-400">
-                        — {comptaState.empRole}
+                        {comptaState.empRole.trim() ? `— ${comptaState.empRole}` : ''}
                       </span>
                     </div>
                     <div className="font-mono-tabular text-[10px] text-zinc-400 mt-0.5">
-                      {comptaState.companyName} · {comptaState.empSiret}
+                      {comptaState.companyName.trim() || t('compta.ph.company')} · {comptaState.empSiret.trim() || '—'}
                     </div>
                   </div>
-                  <div className="font-mono-tabular text-xs text-white text-right">
-                    {comptaState.payPeriod}
+                  <div className="font-mono-tabular text-xs text-[#E2E8F0] text-right">
+                    {comptaState.payPeriod.trim() || '—'}
                   </div>
                 </div>
 
@@ -815,7 +1068,7 @@ export function ComptaStudioModal({
                 id="compta-print-target"
                 className="bg-[#0b0c10] border border-white/15 rounded-xl p-5"
               >
-                <div className="font-mono-tabular text-[10px] text-emerald-400 tracking-[0.12em]">
+                <div className="font-mono-tabular text-[10px] text-[#94A3B8] tracking-[0.12em]">
                   {t('compta.tab.vat')}
                 </div>
                 <table className="w-full border-collapse mt-3 text-xs">
@@ -846,7 +1099,7 @@ export function ComptaStudioModal({
                       <td className="py-2 px-2 text-right font-mono-tabular">-{fmtMoney(comptaState.vatCreditPrev, cur)}</td>
                       <td className="py-2 px-2 text-right font-mono-tabular">—</td>
                     </tr>
-                    <tr className="bg-emerald-400/10 font-semibold text-emerald-400">
+                    <tr className="bg-emerald-500/10 font-semibold text-emerald-300">
                       <td className="py-2.5 px-2">
                         {vatDue >= 0 ? t('compta.vatDue') : t('compta.vatCredit')}
                       </td>
@@ -909,6 +1162,117 @@ export function ComptaStudioModal({
                   </tbody>
                 </table>
               </div>
+
+              {/* Interactive General Ledger & Timestamped Audit Trail (Workshop 3) */}
+              <div className="lg:col-span-2 grid grid-cols-1 xl:grid-cols-[1.35fr_1fr] gap-5">
+                <div className="bg-white/[0.02] border border-white/10 rounded-xl p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-[#94A3B8]" />
+                      <h3 className="text-sm font-semibold text-white">
+                        {t('compta.ledgerTitle')}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        exportFecEntriesCsv(closeEntries, comptaState.fiscalYear);
+                        onToast(t('comptaClose.fecExported'));
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[#E2E8F0] border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#94A3B8]" />
+                      <span>{t('comptaClose.exportFecBtn')}</span>
+                    </button>
+                  </div>
+
+                  {closeEntries.length === 0 ? (
+                    <div className="py-8 text-center text-xs text-zinc-500 border border-dashed border-white/10 rounded-xl">
+                      {t('compta.ledgerEmpty')}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
+                      <table className="w-full border-collapse text-xs">
+                        <thead>
+                          <tr className="border-b border-white/10 text-zinc-400 text-[10px] uppercase tracking-wider">
+                            <th className="py-2 px-2 text-left">{t('compta.csv.colDate')}</th>
+                            <th className="py-2 px-2 text-left">{t('compta.csv.colJournal')}</th>
+                            <th className="py-2 px-2 text-left">{t('compta.col.account')}</th>
+                            <th className="py-2 px-2 text-left">{t('compta.col.label')}</th>
+                            <th className="py-2 px-2 text-right">{t('compta.col.debit')}</th>
+                            <th className="py-2 px-2 text-right">{t('compta.col.credit')}</th>
+                            <th className="py-2 px-2 text-right">{t('compta.col.lettrage')}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/[0.06]">
+                          {closeEntries.slice(0, 30).map((entry) => (
+                            <tr key={entry.id} className="hover:bg-white/[0.02]">
+                              <td className="py-1.5 px-2 font-mono-tabular text-zinc-400 whitespace-nowrap">
+                                {entry.entryDate}
+                              </td>
+                              <td className="py-1.5 px-2 font-mono-tabular text-zinc-300">
+                                {entry.journalCode}
+                              </td>
+                              <td className="py-1.5 px-2 font-mono-tabular text-[#E2E8F0]">
+                                {entry.accountNum}
+                              </td>
+                              <td className="py-1.5 px-2 text-zinc-300 max-w-[220px] truncate">
+                                {entry.party} — {entry.label}
+                              </td>
+                              <td className="py-1.5 px-2 text-right font-mono-tabular tabular-nums text-zinc-200">
+                                {entry.debit > 0 ? fmtMoney(entry.debit, cur) : '—'}
+                              </td>
+                              <td className="py-1.5 px-2 text-right font-mono-tabular tabular-nums text-zinc-200">
+                                {entry.credit > 0 ? fmtMoney(entry.credit, cur) : '—'}
+                              </td>
+                              <td className="py-1.5 px-2 text-right font-mono-tabular">
+                                {entry.lettrageCode ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-500/35 text-emerald-300 text-[10px]">
+                                    {entry.lettrageCode}
+                                  </span>
+                                ) : (
+                                  <span className="text-zinc-500 text-[10px]">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-white/[0.02] border border-white/10 rounded-xl p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-[#94A3B8]" />
+                    <h3 className="text-sm font-semibold text-white">
+                      {t('compta.auditTrailTitle')}
+                    </h3>
+                  </div>
+
+                  {auditTrail.length === 0 ? (
+                    <p className="text-xs text-zinc-500 py-8 text-center border border-dashed border-white/10 rounded-xl">
+                      {t('compta.auditTrailEmpty')}
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                      {auditTrail.slice(0, 30).map((ev) => (
+                        <div
+                          key={ev.id}
+                          className="rounded-lg border border-white/[0.07] bg-[#0A0C12]/70 px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tabular text-zinc-400">
+                            <span className="text-[#E2E8F0] font-semibold">{ev.actor}</span>
+                            <span>{ev.timestamp.replace('T', ' ').slice(0, 19)}</span>
+                          </div>
+                          <div className="font-medium text-white mt-0.5">{ev.action}</div>
+                          <div className="text-[11px] text-zinc-400 truncate">{ev.detail}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             </>
           )}
 
@@ -942,7 +1306,7 @@ export function ComptaStudioModal({
                 id="compta-print-target"
                 className="bg-[#0b0c10] border border-white/15 rounded-xl p-5 space-y-4"
               >
-                <div className="font-mono-tabular text-[10px] text-emerald-400 tracking-[0.12em]">
+                <div className="font-mono-tabular text-[10px] text-[#94A3B8] tracking-[0.12em]">
                   {t('compta.tab.bilan')}
                 </div>
 
@@ -1100,13 +1464,13 @@ export function ComptaStudioModal({
                 <h3 className="text-sm font-semibold text-white mb-3">
                   {t('compta.amortScheduleTitle')}
                 </h3>
-                {textInput(t('compta.assetName'), 'assetName')}
+                {textInput(t('compta.assetName'), 'assetName', t('compta.ph.assetName'))}
                 <div className="grid grid-cols-2 gap-3">
                   {numInput(t('compta.assetValueHt'), 'assetValueHT')}
                   {numInput(t('compta.assetYears'), 'assetYears', '1', 1, 20)}
                 </div>
                 <div className="mb-2.5">
-                  <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.07em] text-zinc-400 mb-1">
+                  <label className="block font-mono-tabular text-[10px] uppercase tracking-[0.07em] text-[#94A3B8] mb-1">
                     {t('compta.assetMethod')}
                   </label>
                   <select
@@ -1117,7 +1481,7 @@ export function ComptaStudioModal({
                         e.target.value as 'lineaire' | 'degressif'
                       )
                     }
-                    className="w-full bg-black/55 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white font-mono-tabular outline-none focus:border-emerald-400"
+                    className="w-full bg-black/55 border border-white/15 rounded-lg px-2.5 py-2 text-xs text-white font-mono-tabular outline-none focus:border-emerald-500/50"
                   >
                     <option value="lineaire">{t('compta.linear')}</option>
                     <option value="degressif">{t('compta.declining')}</option>
@@ -1129,8 +1493,9 @@ export function ComptaStudioModal({
                 id="compta-print-target"
                 className="bg-[#0b0c10] border border-white/15 rounded-xl p-5"
               >
-                <div className="font-mono-tabular text-[10px] text-emerald-400 tracking-[0.12em]">
-                  {t('compta.amortScheduleTitle')} — {comptaState.assetName.toUpperCase()}
+                <div className="font-mono-tabular text-[10px] text-[#94A3B8] tracking-[0.12em]">
+                  {t('compta.amortScheduleTitle')}
+                  {comptaState.assetName.trim() ? ` — ${comptaState.assetName.toUpperCase()}` : ''}
                 </div>
                 <table className="w-full border-collapse mt-3 text-xs">
                   <thead>
@@ -1158,6 +1523,23 @@ export function ComptaStudioModal({
                 </table>
               </div>
             </>
+          )}
+          {/* WORKSHOP 2: EXPENSES & JURISPRUDENCE */}
+          {activeTab === 'expenses' && (
+            <ComptaExpensesTab
+              key={`exp-${syncNonce}`}
+              companyName={comptaState.companyName}
+              defaultCurrency={comptaState.currency}
+              defaultEmployee={comptaState.empName}
+              privacyMode={privacyMode}
+              onToast={onToast}
+              onAuditEvent={refreshAuditTrail}
+            />
+          )}
+
+          {/* WORKSHOP 5: QUANTITATIVE & ECONOMETRICS LAB */}
+          {activeTab === 'quant' && (
+            <EconometricsLabCard projectData={projectData || EMPTY_MAESTRO_PROJECT} />
           )}
         </div>
       </div>

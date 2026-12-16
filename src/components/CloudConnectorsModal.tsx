@@ -21,6 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import {
+  MaestroAiCoreIcon,
   MaestroCodeIcon,
   MaestroConnectorsIcon,
   MaestroKeyIcon,
@@ -817,7 +818,7 @@ export function CloudConnectorsModal({
                 : 'border-transparent text-zinc-400 hover:text-white'
             }`}
           >
-            <MaestroConnectorsIcon size={14} className="text-emerald-400" />
+            <MaestroAiCoreIcon size={14} className="text-emerald-400" />
             <span>{t('connectors.tabAi')}</span>
             <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] px-2 py-0.5 rounded bg-white/10 text-zinc-200">
               <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />

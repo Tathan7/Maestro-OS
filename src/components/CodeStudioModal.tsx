@@ -108,6 +108,7 @@ type StudioViewTab = 'reader' | 'editor' | 'repl';
 
 interface CodeStudioModalProps {
   isOpen: boolean;
+  embedded?: boolean;
   projectData: ProjectData;
   sdk: HostMaestroSdk;
   initialSnippet?: string | null;
@@ -193,6 +194,7 @@ function extractFencedCode(raw: string): { code: string; langHint?: string } | n
 
 export function CodeStudioModal({
   isOpen,
+  embedded = false,
   projectData,
   sdk,
   initialSnippet,
@@ -294,12 +296,12 @@ export function CodeStudioModal({
         setReplInput(trimmed);
       }
     }
-  }, [isOpen, initialSnippet]);
+  }, [isOpen, embedded, initialSnippet]);
 
   useEffect(() => {
     if (!scrollRef.current) return;
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [lines, isOpen, isMinimized]);
+  }, [lines, isOpen, embedded, isMinimized]);
 
   // Reset folds on tab change
   useEffect(() => {
@@ -369,7 +371,7 @@ export function CodeStudioModal({
 
   // Ctrl/Cmd + F shortcut inside modal
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen && !embedded) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
@@ -379,9 +381,9 @@ export function CodeStudioModal({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen]);
+  }, [isOpen, embedded]);
 
-  if (!isOpen || !activeTab) return null;
+  if ((!isOpen && !embedded) || !activeTab) return null;
 
   function appendLine(kind: TerminalLine['kind'], text: string) {
     setLines((prev) => [
@@ -767,10 +769,26 @@ export function CodeStudioModal({
   const activeMeta = getLanguageMeta(activeTab.language);
   const extractedMozartBlock = mozartResult ? extractFencedCode(mozartResult) : null;
 
+  const outerWrapperClass = embedded
+    ? 'w-full'
+    : 'fixed inset-0 z-55 bg-[#0A0C12]/80 backdrop-blur-md flex items-center justify-center p-3 pt-20 sm:p-5 sm:pt-20';
+
+  const frameClass = embedded
+    ? `bg-[#0A0C12]/96 border rounded-2xl shadow-xl flex flex-col overflow-hidden transition-all duration-150 w-full h-[640px] ${
+        dragOver ? 'border-sky-400/70 ring-2 ring-sky-400/30' : 'border-white/[0.10]'
+      }`
+    : `bg-[#0A0C12]/96 border rounded-2xl shadow-[0_28px_80px_rgba(4,6,12,0.8)] flex flex-col overflow-hidden transition-all duration-150 ${
+        dragOver ? 'border-sky-400/70 ring-2 ring-sky-400/30' : 'border-white/[0.10]'
+      } ${
+        isExpanded
+          ? 'w-full max-w-6xl h-[calc(100vh-100px)]'
+          : 'w-full max-w-4xl h-[600px] max-h-[calc(100vh-110px)]'
+      } ${isMinimized ? '!h-auto' : ''}`;
+
   return (
     <div
-      role="dialog"
-      aria-modal="true"
+      role={embedded ? 'region' : 'dialog'}
+      aria-modal={embedded ? undefined : 'true'}
       aria-label={t('codeTerm.title')}
       onDragOver={(e) => {
         e.preventDefault();
@@ -778,42 +796,40 @@ export function CodeStudioModal({
       }}
       onDragLeave={() => setDragOver(false)}
       onDrop={handleDrop}
-      className="fixed inset-0 z-55 bg-[#0A0C12]/80 backdrop-blur-md flex items-center justify-center p-3 pt-20 sm:p-5 sm:pt-20"
+      className={outerWrapperClass}
     >
-      <div
-        className={`bg-[#0A0C12]/96 border rounded-2xl shadow-[0_28px_80px_rgba(4,6,12,0.8)] flex flex-col overflow-hidden transition-all duration-150 ${
-          dragOver ? 'border-sky-400/70 ring-2 ring-sky-400/30' : 'border-white/[0.10]'
-        } ${
-          isExpanded
-            ? 'w-full max-w-6xl h-[calc(100vh-100px)]'
-            : 'w-full max-w-4xl h-[600px] max-h-[calc(100vh-110px)]'
-        } ${isMinimized ? '!h-auto' : ''}`}
-      >
+      <div className={frameClass}>
         {/* Classic macOS Window Title Bar */}
         <div className="relative h-9 px-3.5 bg-[#0F131C] border-b border-white/[0.08] flex items-center justify-between select-none shrink-0">
-          <div className="flex items-center gap-2 z-10">
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t('workspace.close')}
-              className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E] hover:brightness-110 cursor-pointer"
-            />
-            <button
-              type="button"
-              onClick={() => setIsMinimized((v) => !v)}
-              aria-label="Minimize"
-              className="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123] hover:brightness-110 cursor-pointer"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setIsMinimized(false);
-                setIsExpanded((v) => !v);
-              }}
-              aria-label="Zoom"
-              className="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29] hover:brightness-110 cursor-pointer"
-            />
-          </div>
+          {!embedded ? (
+            <div className="flex items-center gap-2 z-10">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t('workspace.close')}
+                className="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E] hover:brightness-110 cursor-pointer"
+              />
+              <button
+                type="button"
+                onClick={() => setIsMinimized((v) => !v)}
+                aria-label="Minimize"
+                className="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123] hover:brightness-110 cursor-pointer"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMinimized(false);
+                  setIsExpanded((v) => !v);
+                }}
+                aria-label="Zoom"
+                className="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29] hover:brightness-110 cursor-pointer"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 z-10 text-[11px] font-mono-tabular text-[#94A3B8]">
+              <Terminal className="w-3.5 h-3.5 text-slate-200" />
+            </div>
+          )}
 
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <span

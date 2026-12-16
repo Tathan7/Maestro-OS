@@ -6,20 +6,30 @@
     --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-    --surface-canvas: #0A0C12;
-    --surface-card: rgba(18, 22, 33, 0.72);
-    --surface-elevated: rgba(20, 25, 38, 0.84);
-    --surface-border: rgba(255, 255, 255, 0.08);
-    --text-primary: #E2E8F0;
-    --text-secondary: #94A3B8;
-    --text-muted: #64748B;
+    --surface-canvas: #05070C;
+    --surface-card: rgba(12, 15, 24, 0.82);
+    --surface-elevated: rgba(14, 18, 28, 0.90);
+    --surface-border: rgba(255, 255, 255, 0.07);
+    --text-primary: #DCE4F0;
+    --text-secondary: #8C9AB0;
+    --text-muted: #5E6C84;
 
     --theme-main: #E2E8F0;
     --theme-bright: #F1F5F9;
     --theme-soft: rgba(226, 232, 240, 0.08);
     --theme-border: rgba(199, 210, 230, 0.24);
     --theme-glow: rgba(199, 210, 230, 0.16);
-    --theme-contrast: #0A0C12;
+    --theme-contrast: #05070C;
+  }
+
+  html[data-appearance="night"] {
+    --surface-canvas: #05070C;
+    --surface-card: rgba(12, 15, 24, 0.82);
+    --surface-elevated: rgba(14, 18, 28, 0.90);
+    --surface-border: rgba(255, 255, 255, 0.07);
+    --text-primary: #DCE4F0;
+    --text-secondary: #8C9AB0;
+    --text-muted: #5E6C84;
   }
 
   html[data-appearance="sunset"] {
@@ -93,25 +103,25 @@
 .portal-backdrop {
   background-color: var(--surface-canvas);
   background-image:
-    linear-gradient(180deg, rgba(10, 12, 18, 0.96) 0%, rgba(15, 19, 28, 0.96) 100%);
+    linear-gradient(180deg, rgba(5, 7, 12, 0.97) 0%, rgba(9, 12, 20, 0.97) 100%);
   transition: background-image 320ms ease, background-color 240ms ease;
 }
 
 .portal-card {
-  background-color: rgba(18, 22, 33, 0.72);
+  background-color: rgba(12, 15, 24, 0.82);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.62),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    0 24px 64px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
   transition: border-color 260ms ease, box-shadow 260ms ease, background-color 240ms ease;
 }
 
 .theme-card-surface {
   border-color: var(--theme-border);
-  background-color: rgba(18, 22, 33, 0.72);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  background-color: rgba(12, 15, 24, 0.82);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
 }
 
 .theme-input {
@@ -479,6 +489,32 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.45);
+}
+
+/* Deep anti-glare Night mode (#05070C + dark smoked glass rgba(12, 15, 24, 0.82) + reduced eye-strain luminance) */
+html[data-appearance="night"] .maestro-surface-canvas {
+  background-color: #05070C;
+  background-image: linear-gradient(180deg, #05070C 0%, #070A12 58%, #0A0D16 100%);
+}
+
+html[data-appearance="night"] .maestro-surface-card,
+html[data-appearance="night"] #ai-copilot-drawer,
+html[data-appearance="night"] #folder-directory-drawer,
+html[data-appearance="night"] #study-memory-panel,
+html[data-appearance="night"] aside {
+  background-color: rgba(12, 15, 24, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+html[data-appearance="night"] header .bg-\[\#121621\]\/72,
+html[data-appearance="night"] .maestro-surface-canvas .bg-\[\#121621\]\/72,
+html[data-appearance="night"] .maestro-surface-canvas .bg-\[\#121621\]\/78 {
+  background-color: rgba(12, 15, 24, 0.82) !important;
+}
+
+html[data-appearance="night"] .maestro-3d-label {
+  color: #D2DCEB !important;
+  text-shadow: 0 1px 10px rgba(3, 4, 8, 0.96);
 }
 
 /* Golden Hour "Coucher de soleil" mode: warm twilight gradient & warm smoked translucent glass rgba(22, 18, 28, 0.78) */

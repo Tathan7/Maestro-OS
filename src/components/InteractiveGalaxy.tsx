@@ -15,7 +15,6 @@ interface StarParticle {
   phase: number;
   twinkleSpeed: number;
   isPlatinum: boolean;
-  flare: boolean;
 }
 
 interface SpiralParticle {
@@ -33,33 +32,6 @@ interface ShockwavePulse {
   radius: number;
   maxRadius: number;
   alpha: number;
-}
-
-function createStarSprite(isPlatinum: boolean): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return canvas;
-
-  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  if (isPlatinum) {
-    grad.addColorStop(0, 'rgba(226, 232, 240, 0.88)');
-    grad.addColorStop(0.18, 'rgba(186, 200, 224, 0.68)');
-    grad.addColorStop(0.48, 'rgba(148, 163, 184, 0.16)');
-    grad.addColorStop(0.8, 'rgba(120, 140, 175, 0.03)');
-    grad.addColorStop(1, 'rgba(10, 12, 18, 0)');
-  } else {
-    grad.addColorStop(0, 'rgba(241, 245, 249, 0.90)');
-    grad.addColorStop(0.16, 'rgba(226, 232, 240, 0.72)');
-    grad.addColorStop(0.45, 'rgba(199, 210, 230, 0.18)');
-    grad.addColorStop(0.78, 'rgba(148, 163, 184, 0.04)');
-    grad.addColorStop(1, 'rgba(10, 12, 18, 0)');
-  }
-
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 64, 64);
-  return canvas;
 }
 
 export function InteractiveGalaxy({
@@ -84,10 +56,7 @@ export function InteractiveGalaxy({
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const animateMotion = effectsEnabled && !prefersReducedMotion;
 
-    const whiteSprite = createStarSprite(false);
-    const platinumSprite = createStarSprite(true);
-
-    // 3-layer parallax starfield: dust, medium halo stars, bright twinkling beacon stars
+    // 3-layer parallax starfield: crisp round luminous points (1px to 2.5px diameter)
     const stars: StarParticle[] = [];
     const layerCounts: Array<{ layer: 0 | 1 | 2; count: number }> = [
       { layer: 0, count: 165 },
@@ -96,12 +65,13 @@ export function InteractiveGalaxy({
     ];
     for (const { layer, count } of layerCounts) {
       for (let i = 0; i < count; i++) {
+        // Radius 0.5px -> 1.25px so diameter is strictly 1px -> 2.5px
         const radius =
           layer === 0
-            ? 0.8 + Math.random() * 0.85
+            ? 0.5 + Math.random() * 0.25
             : layer === 1
-              ? 1.55 + Math.random() * 1.25
-              : 2.5 + Math.random() * 1.5;
+              ? 0.72 + Math.random() * 0.28
+              : 0.95 + Math.random() * 0.3;
         stars.push({
           nx: Math.random(),
           ny: Math.random(),
@@ -109,34 +79,33 @@ export function InteractiveGalaxy({
           radius,
           baseAlpha:
             layer === 0
-              ? 0.26 + Math.random() * 0.34
+              ? 0.28 + Math.random() * 0.32
               : layer === 1
-                ? 0.42 + Math.random() * 0.38
-                : 0.68 + Math.random() * 0.32,
+                ? 0.45 + Math.random() * 0.35
+                : 0.68 + Math.random() * 0.3,
           phase: Math.random() * Math.PI * 2,
           twinkleSpeed: 0.85 + Math.random() * 1.75,
           isPlatinum: i % 3 === 1,
-          flare: layer === 2 && i % 3 === 0,
         });
       }
     }
 
-    // 4-arm logarithmic spiral galaxy (2,000 soft round micro-stars)
+    // 4-arm logarithmic spiral galaxy (1,600 crisp round micro-stars, 1px to 2px)
     const spiralStars: SpiralParticle[] = [];
     const armCount = 4;
-    const perArm = 500;
+    const perArm = 400;
     for (let arm = 0; arm < armCount; arm++) {
       const armOffset = (arm / armCount) * Math.PI * 2;
       for (let i = 0; i < perArm; i++) {
         const t = Math.pow((i + 1) / perArm, 0.86);
         const spiralTwist = t * Math.PI * 2.65;
-        const spread = (Math.random() - 0.5) * (0.20 + t * 0.46);
+        const spread = (Math.random() - 0.5) * (0.2 + t * 0.46);
         const radialJitter = (Math.random() - 0.5) * (0.04 + t * 0.09);
         spiralStars.push({
           angle: armOffset + spiralTwist + spread,
           distNorm: Math.max(0.04, 0.05 + t * 0.96 + radialJitter),
-          radius: 0.42 + (1 - t * 0.58) * 0.88 + Math.random() * 0.32,
-          baseAlpha: (0.12 + (1 - t) * 0.36) * (0.5 + Math.random() * 0.5),
+          radius: 0.48 + (1 - t * 0.5) * 0.42 + Math.random() * 0.16,
+          baseAlpha: (0.14 + (1 - t) * 0.34) * (0.55 + Math.random() * 0.45),
           phase: Math.random() * Math.PI * 2,
           isPlatinum: (arm + i) % 3 !== 0,
         });
@@ -169,9 +138,9 @@ export function InteractiveGalaxy({
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, '#0A0C12');
-      bgGrad.addColorStop(0.55, '#0D1018');
-      bgGrad.addColorStop(1, '#0F131C');
+      bgGrad.addColorStop(0, '#05070C');
+      bgGrad.addColorStop(0.55, '#070910');
+      bgGrad.addColorStop(1, '#0A0D16');
     };
     resize();
 
@@ -219,6 +188,39 @@ export function InteractiveGalaxy({
 
     const screenPts: Array<{ x: number; y: number; distToCursor: number; alpha: number }> = [];
 
+    const drawRoundStar = (
+      x: number,
+      y: number,
+      r: number,
+      alpha: number,
+      isPlatinum: boolean,
+      withSoftHalo: boolean
+    ) => {
+      if (withSoftHalo) {
+        const haloR = r * 3.1;
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, haloR);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+        grad.addColorStop(
+          0.35,
+          isPlatinum
+            ? `rgba(198, 212, 236, ${(alpha * 0.38).toFixed(3)})`
+            : `rgba(226, 234, 248, ${(alpha * 0.42).toFixed(3)})`
+        );
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, haloR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = isPlatinum
+        ? `rgba(218, 228, 245, ${alpha.toFixed(3)})`
+        : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
     const drawFrame = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
@@ -234,16 +236,17 @@ export function InteractiveGalaxy({
       boostMix += (targetBoost - boostMix) * (animateMotion ? 1 - Math.exp(-6 * dt) : 1);
 
       const isWorkspace = intensityRef.current === 'workspace';
-      const intensityScale = isWorkspace ? 0.34 : 0.62;
+      const intensityScale = isWorkspace ? 0.38 : 0.65;
 
-      // Soft restful night gradient #0A0C12 -> #0F131C
-      ctx.fillStyle = bgGrad || '#0A0C12';
+      // Deep anti-glare night gradient #05070C -> #0A0D16
+      ctx.fillStyle = bgGrad || '#05070C';
       ctx.fillRect(0, 0, width, height);
 
-      // Subtle cool grey-silver & muted stellar haze
+      // Ultra-dimmed cool grey-silver radial nebula drawn with arc (zero giant square fills)
       const centerX = width * 0.5 - pointer.currentNormX * 12;
       const centerY = height * (isWorkspace ? 0.48 : 0.41) - pointer.currentNormY * 9;
       const maxDim = Math.max(width, height);
+      const nebRadius = maxDim * 0.42;
 
       const coreNebula = ctx.createRadialGradient(
         centerX,
@@ -251,31 +254,35 @@ export function InteractiveGalaxy({
         0,
         centerX,
         centerY,
-        maxDim * 0.46
+        nebRadius
       );
       coreNebula.addColorStop(
         0,
-        `rgba(203, 213, 225, ${(0.045 + boostMix * 0.025) * intensityScale})`
+        `rgba(186, 198, 218, ${(0.024 + boostMix * 0.016) * intensityScale})`
       );
       coreNebula.addColorStop(
         0.38,
-        `rgba(148, 163, 184, ${(0.024 + boostMix * 0.015) * intensityScale})`
+        `rgba(130, 145, 170, ${(0.012 + boostMix * 0.009) * intensityScale})`
       );
-      coreNebula.addColorStop(0.74, 'rgba(18, 22, 33, 0.014)');
-      coreNebula.addColorStop(1, 'rgba(10, 12, 18, 0)');
+      coreNebula.addColorStop(1, 'rgba(5, 7, 12, 0)');
       ctx.fillStyle = coreNebula;
-      ctx.fillRect(0, 0, width, height);
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, nebRadius, 0, Math.PI * 2);
+      ctx.fill();
 
       // Secondary faint cool silver veil offset for cosmic depth
       const veilX = width * 0.72 - pointer.currentNormX * 8;
       const veilY = height * 0.24 - pointer.currentNormY * 6;
-      const veil = ctx.createRadialGradient(veilX, veilY, 0, veilX, veilY, maxDim * 0.34);
-      veil.addColorStop(0, `rgba(148, 163, 184, ${0.018 * intensityScale})`);
-      veil.addColorStop(1, 'rgba(10, 12, 18, 0)');
+      const veilRadius = maxDim * 0.3;
+      const veil = ctx.createRadialGradient(veilX, veilY, 0, veilX, veilY, veilRadius);
+      veil.addColorStop(0, `rgba(130, 145, 170, ${0.01 * intensityScale})`);
+      veil.addColorStop(1, 'rgba(5, 7, 12, 0)');
       ctx.fillStyle = veil;
-      ctx.fillRect(0, 0, width, height);
+      ctx.beginPath();
+      ctx.arc(veilX, veilY, veilRadius, 0, Math.PI * 2);
+      ctx.fill();
 
-      // Slowly rotating 2,000-star galactic spiral (calm & non-fatiguing)
+      // Slowly rotating galactic spiral of crisp round stars
       const spiralRadius =
         Math.min(width, height) * ((isWorkspace ? 0.48 : 0.38) + boostMix * 0.02);
       const spiralRot = elapsed * ((isWorkspace ? 0.014 : 0.022) + boostMix * 0.014);
@@ -293,7 +300,7 @@ export function InteractiveGalaxy({
         const sx = centerX + rx;
         const sy = centerY + ry;
 
-        if (sx < -20 || sx > width + 20 || sy < -20 || sy > height + 20) {
+        if (sx < -10 || sx > width + 10 || sy < -10 || sy > height + 10) {
           continue;
         }
 
@@ -301,19 +308,11 @@ export function InteractiveGalaxy({
           ? 0.84 + 0.16 * Math.sin(elapsed * 0.85 + sp.phase)
           : 0.9;
         const alpha = Math.min(
-          0.75,
+          0.72,
           sp.baseAlpha * twinkle * intensityScale * (1 + boostMix * 0.2)
         );
-        const drawSize = sp.radius * 4.4;
 
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(
-          sp.isPlatinum ? platinumSprite : whiteSprite,
-          sx - drawSize * 0.5,
-          sy - drawSize * 0.5,
-          drawSize,
-          drawSize
-        );
+        drawRoundStar(sx, sy, sp.radius, alpha, sp.isPlatinum, false);
       }
 
       // Advance & draw click stellar shockwave pulses (gate mode)
@@ -327,15 +326,14 @@ export function InteractiveGalaxy({
           continue;
         }
 
-        ctx.globalAlpha = pulse.alpha * 0.55;
-        ctx.strokeStyle = 'rgba(235, 242, 255, 0.85)';
+        ctx.strokeStyle = `rgba(235, 242, 255, ${(pulse.alpha * 0.55).toFixed(3)})`;
         ctx.lineWidth = 1.1;
         ctx.beginPath();
         ctx.arc(pulse.x, pulse.y, pulse.radius, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Draw 3-layer parallax stars & collect screen coordinates for cursor constellations
+      // Draw 3-layer parallax stars as crisp luminous round points (1px to 2.5px)
       screenPts.length = 0;
       const proximityRadius = isWorkspace ? 115 : 145;
 
@@ -372,48 +370,25 @@ export function InteractiveGalaxy({
           ? 0.82 + 0.18 * Math.sin(elapsed * s.twinkleSpeed * 0.65 + s.phase)
           : 0.9;
         const alpha = Math.min(
-          0.85,
+          0.92,
           s.baseAlpha * twinkle * intensityScale + cursorBoost * 0.7 + pulseBoost * 0.6
         );
-        const drawR = s.radius * (1 + cursorBoost * 0.25 + pulseBoost * 0.3);
-        const drawSize = drawR * 5.2;
+        const drawR = Math.min(1.25, s.radius * (1 + cursorBoost * 0.15 + pulseBoost * 0.15));
 
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(
-          s.isPlatinum ? platinumSprite : whiteSprite,
-          sx - drawSize * 0.5,
-          sy - drawSize * 0.5,
-          drawSize,
-          drawSize
-        );
-
-        // Subtle 4-point star cross flare on bright foreground stars (gate only for calm workspace readability)
-        if (s.flare && !isWorkspace) {
-          const flareLen = drawR * 3.1;
-          ctx.globalAlpha = alpha * 0.42;
-          ctx.strokeStyle = 'rgba(226, 232, 240, 0.82)';
-          ctx.lineWidth = 0.65;
-          ctx.beginPath();
-          ctx.moveTo(sx - flareLen, sy);
-          ctx.lineTo(sx + flareLen, sy);
-          ctx.moveTo(sx, sy - flareLen);
-          ctx.lineTo(sx, sy + flareLen);
-          ctx.stroke();
-        }
+        drawRoundStar(sx, sy, drawR, alpha, s.isPlatinum, s.layer >= 1);
 
         if (s.layer >= 1 && distCursor < proximityRadius) {
           screenPts.push({ x: sx, y: sy, distToCursor: distCursor, alpha });
         }
       }
 
-      // Ephemeral translucent constellation lines near cursor
+      // Ephemeral translucent constellation lines near cursor (gate mode)
       if (pointer.active && screenPts.length > 0 && !isWorkspace) {
         ctx.lineWidth = 0.8;
         for (let i = 0; i < screenPts.length; i++) {
           const a = screenPts[i];
           const cursorFade = 1 - a.distToCursor / proximityRadius;
-          ctx.globalAlpha = cursorFade * 0.28;
-          ctx.strokeStyle = 'rgba(235, 242, 255, 0.85)';
+          ctx.strokeStyle = `rgba(235, 242, 255, ${(cursorFade * 0.28).toFixed(3)})`;
           ctx.beginPath();
           ctx.moveTo(pointer.x, pointer.y);
           ctx.lineTo(a.x, a.y);
@@ -426,7 +401,7 @@ export function InteractiveGalaxy({
               const pairAlpha =
                 (1 - pairDist / 105) *
                 Math.min(cursorFade, 1 - b.distToCursor / proximityRadius);
-              ctx.globalAlpha = pairAlpha * 0.34;
+              ctx.strokeStyle = `rgba(235, 242, 255, ${(pairAlpha * 0.34).toFixed(3)})`;
               ctx.beginPath();
               ctx.moveTo(a.x, a.y);
               ctx.lineTo(b.x, b.y);

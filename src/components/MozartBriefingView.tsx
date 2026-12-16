@@ -8,9 +8,9 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import type { LangCode } from '../types/maestro';
 import { useI18n } from '../i18n/translations';
 import { InteractiveGalaxy } from './InteractiveGalaxy';
+import { LanguageDropdown } from './LanguageDropdown';
 import { PARTITION_STUDIO_URL } from './LandingGate';
 import { MaestroPartitionIcon } from './MaestroIcons';
 import { MaestroLogo } from './MaestroLogo';
@@ -53,7 +53,7 @@ export function MozartBriefingView({
   onContinueToConfigs,
   onOpenAiConnectors,
 }: MozartBriefingViewProps) {
-  const { lang, setLang, t } = useI18n();
+  const { t } = useI18n();
   const [selectedFaq, setSelectedFaq] = useState<FaqId>('q1');
   const [ringPulse, setRingPulse] = useState(false);
   const [skipIntro, setSkipIntro] = useState<boolean>(() =>
@@ -142,7 +142,7 @@ export function MozartBriefingView({
       role="dialog"
       aria-modal="true"
       aria-label={t('mozartIntro.title')}
-      className="fixed inset-0 z-[55] flex flex-col items-center justify-center px-4 py-8 sm:px-6 bg-gradient-to-b from-[#0A0C12] to-[#0F131C] text-[#E2E8F0] overflow-y-auto select-none"
+      className="fixed inset-0 z-[55] flex flex-col items-center justify-center px-4 py-8 sm:px-6 bg-gradient-to-b from-[#05070C] to-[#0A0D16] text-[#E2E8F0] overflow-y-auto select-none"
     >
       {/* Interactive Galaxy Backdrop (strictly pointer-events-none) */}
       <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
@@ -157,13 +157,13 @@ export function MozartBriefingView({
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 38%, transparent 25%, rgba(10,12,18,0.62) 100%)',
+            'radial-gradient(circle at 50% 38%, transparent 22%, rgba(5,7,12,0.72) 100%)',
         }}
       />
 
-      {/* Top Bar: Compact Brand + Language Switcher + Instant Skip */}
+      {/* Top Bar: Compact Brand + Language Dropdown + Instant Skip */}
       <div className="fixed top-4 left-4 right-4 z-50 flex items-center justify-between gap-3 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-[#121621]/72 border border-white/[0.08] backdrop-blur-xl">
+        <div className="pointer-events-auto flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-[rgba(12,15,24,0.82)] border border-white/[0.08] backdrop-blur-xl">
           <MaestroLogo size="sm" variant="compact" effectsEnabled={effectsEnabled} />
           <span className="font-mono-tabular text-[10px] uppercase tracking-[0.14em] text-[#94A3B8] hidden sm:inline">
             {t('mozartIntro.badge')}
@@ -171,31 +171,12 @@ export function MozartBriefingView({
         </div>
 
         <div className="pointer-events-auto flex items-center gap-2">
-          <div
-            role="group"
-            aria-label="Language"
-            className="inline-flex items-center rounded-xl bg-[#121621]/72 border border-white/[0.08] p-0.5 backdrop-blur-xl"
-          >
-            {(['fr', 'en', 'zh'] as LangCode[]).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLang(code)}
-                className={`font-mono-tabular px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors ${
-                  lang === code
-                    ? 'bg-[#E2E8F0] text-[#0A0C12]'
-                    : 'text-[#94A3B8] hover:text-[#F1F5F9]'
-                }`}
-              >
-                {code === 'zh' ? '中文' : code.toUpperCase()}
-              </button>
-            ))}
-          </div>
+          <LanguageDropdown />
 
           <button
             type="button"
             onClick={onContinueToConfigs}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#121621]/72 hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] backdrop-blur-xl cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[rgba(12,15,24,0.82)] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] backdrop-blur-xl cursor-pointer transition-colors"
           >
             <span>{t('mozartIntro.skipBtn')}</span>
             <ArrowRight className="w-3.5 h-3.5" />

@@ -1,38 +1,50 @@
 import { useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
   ArrowRight,
-  BarChart3,
   Check,
   FileText,
   FolderUp,
   GraduationCap,
   HelpCircle,
-  Layers,
   Loader2,
   Plus,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
-import type { Pole, PresetKey, ProjectData, SubSphere, ViewMode } from '../types/maestro';
+import type {
+  Pole,
+  PresetKey,
+  ProjectData,
+  ProjectTemplateKey,
+  SubSphere,
+  ViewMode,
+} from '../types/maestro';
 import { useI18n } from '../i18n/translations';
 import { extractTextFromAnyFile, normalizeAllDocuments } from '../utils/fileExtractor';
 import { analyzeProjectSemantically } from '../utils/semanticParser';
 import { createStudyProject } from '../utils/studyEngine';
+import {
+  PROJECT_TEMPLATES,
+  generateAdaptiveProjectSystem,
+} from '../utils/projectEngine';
 import { THEMES, type AppThemeKey } from '../utils/themes';
 import {
   MaestroCodeIcon,
   MaestroComptaIcon,
   MaestroConnectorsIcon,
   MaestroModulesIcon,
+  MaestroProjectIcon,
   MaestroSparkIcon,
+  MaestroStatsIcon,
   MaestroStudyIcon,
   MaestroVisualCleanIcon,
   MaestroVisualRichIcon,
 } from './MaestroIcons';
 import { MaestroLogo } from './MaestroLogo';
+import { LanguageDropdown } from './LanguageDropdown';
 
-export type ConfigurationKind = 'study' | 'compta' | 'dev' | 'econ' | 'blank';
+export type ConfigurationKind = 'study' | 'compta_quant' | 'code_nu' | 'projet';
 
 interface DraftPlanet {
   id: string;
@@ -58,6 +70,7 @@ interface LandingPortalProps {
     config: ConfigurationKind;
     name: string;
     mode: ViewMode;
+    comptaBlank?: boolean;
   }) => void;
   onDismiss: () => void;
   onLogoClick?: () => void;
@@ -99,9 +112,17 @@ export function LandingPortal({
   // Unified Configuration Catalog State
   const [selectedConfig, setSelectedConfig] = useState<ConfigurationKind>('study');
   const [folderName, setFolderName] = useState('');
+  const [comptaDeployMode, setComptaDeployMode] = useState<'full' | 'blank'>('full');
   const [studyFiles, setStudyFiles] = useState<UploadedStudyFile[]>([]);
   const [studyDragOver, setStudyDragOver] = useState(false);
   const [isGeneratingStudy, setIsGeneratingStudy] = useState(false);
+
+  // Projet Configuration State (Template + Brief + Deadline)
+  const [projectTemplate, setProjectTemplate] =
+    useState<ProjectTemplateKey>('software');
+  const [projectObjective, setProjectObjective] = useState('');
+  const [projectDeadline, setProjectDeadline] = useState('2026-12-20');
+  const [isGeneratingProject, setIsGeneratingProject] = useState(false);
 
   // Option B: Manual Quick Planet Builder state
   const [builderTitle, setBuilderTitle] = useState('');
@@ -128,7 +149,7 @@ export function LandingPortal({
 
   if (!isOpen) return null;
 
-  const busy = isAnalyzing || isGeneratingStudy;
+  const busy = isAnalyzing || isGeneratingStudy || isGeneratingProject;
 
   function previewSectionTheme(next: AppThemeKey) {
     if (themeKey !== next) {
@@ -142,7 +163,7 @@ export function LandingPortal({
     desc: string;
     theme: AppThemeKey;
     modules: string[];
-    icon: typeof MaestroStudyIcon | typeof BarChart3;
+    icon: typeof MaestroStudyIcon;
   }> = [
     {
       id: 'study',
@@ -158,56 +179,43 @@ export function LandingPortal({
             : ['Fiche Couleur', 'Simulateur QCM', 'Flashcards', 'Examen', 'Feynman', 'Tuteur IA'],
     },
     {
-      id: 'compta',
-      title: t('portal.configs.comptaTitle'),
-      desc: t('portal.configs.comptaDesc'),
+      id: 'compta_quant',
+      title: t('portal.configs.comptaQuantTitle'),
+      desc: t('portal.configs.comptaQuantDesc'),
       theme: 'green',
       icon: MaestroComptaIcon,
       modules:
         lang === 'en'
-          ? ['COMPTA OS', 'P&L & KPIs', 'Payroll & Taxes', 'VAT', 'Balance Sheet', 'Report']
+          ? ['Compta Studio', 'Expenses & Air-Gap', 'P&L & Payroll', 'ADF / Granger / ARDL', 'VAR & CSV']
           : lang === 'zh'
-            ? ['COMPTA OS', '损益与指标', '薪酬社保', '增值税', '资产负债表', '报告']
-            : ['COMPTA OS', 'P&L & SIG', 'Paie & Urssaf', 'TVA', 'Bilan', 'Plaquette'],
+            ? ['财务工作室', '报销与零泄漏护盾', '损益薪酬', 'ADF/Granger/ARDL', 'VAR建模']
+            : ['Compta Studio', 'Notes de frais (Local)', 'P&L & TVA', 'ADF / Granger / ARDL', 'Modèle VAR'],
     },
     {
-      id: 'dev',
-      title: t('portal.configs.devTitle'),
-      desc: t('portal.configs.devDesc'),
+      id: 'code_nu',
+      title: t('portal.configs.codeNuTitle'),
+      desc: t('portal.configs.codeNuDesc'),
       theme: 'white',
       icon: MaestroCodeIcon,
       modules:
         lang === 'en'
-          ? ['Universal Terminal', 'Syntax Reader', 'JS/TS/Py Sandbox', 'Mozart Debug', 'API Core']
+          ? ['Maestro Nu (Blank)', 'Universal Terminal', 'Syntax Reader', 'JS/TS/Py Sandbox', 'Free Modules']
           : lang === 'zh'
-            ? ['多语言终端', '语法阅读器', 'JS/TS/Py沙盒', 'Mozart调试', 'API核心']
-            : ['Terminal Universel', 'Lecteur Pliable', 'Sandbox JS/Py/HTML', 'Mozart Debug', 'API'],
+            ? ['Maestro Nu 空白空间', '多语言终端', '语法阅读器', 'JS/TS/Py沙盒', '自由模块']
+            : ['Maestro Nu (Vierge)', 'Terminal Universel', 'Lecteur Pliable', 'Sandbox JS/Py/HTML', 'Modules Libres'],
     },
     {
-      id: 'econ',
-      title: t('portal.configs.econTitle'),
-      desc: t('portal.configs.econDesc'),
+      id: 'projet',
+      title: t('portal.configs.projetTitle'),
+      desc: t('portal.configs.projetDesc'),
       theme: 'red',
-      icon: BarChart3,
+      icon: MaestroProjectIcon,
       modules:
         lang === 'en'
-          ? ['CSV/Excel Import', 'ADF & PP Tests', 'Granger / ARDL', 'VAR Impulse', 'Report']
+          ? ['Adaptive Planets', 'Roadmap & Kanban', 'Mozart Breakdown', 'Bottleneck Scan', 'Partition Studio']
           : lang === 'zh'
-            ? ['CSV/Excel导入', 'ADF平稳检验', 'Granger/ARDL', 'VAR脉冲', '分析报告']
-            : ['Données CSV/Excel', 'Tests ADF & PP', 'Granger / ARDL', 'Modèle VAR', 'Livrable'],
-    },
-    {
-      id: 'blank',
-      title: t('portal.configs.blankTitle'),
-      desc: t('portal.configs.blankDesc'),
-      theme: 'white',
-      icon: MaestroModulesIcon,
-      modules:
-        lang === 'en'
-          ? ['Spatial Core', 'Custom Spheres', 'AI Document Import', '3D & Classic']
-          : lang === 'zh'
-            ? ['空间核心', '自由星体构建', 'AI文档导入', '3D与经典视图']
-            : ['Cœur Spatial', 'Constructeur Libre', 'Import IA', '3D & Classique'],
+            ? ['自适应星体系统', '路线图与看板', 'Mozart目标拆解', '瓶颈扫描', 'Partition Studio']
+            : ['Planètes Adaptatives', 'Roadmap & Kanban', 'Décomposition Mozart', 'Détecteur Goulots', 'Partition Studio'],
     },
   ];
 
@@ -285,10 +293,35 @@ export function LandingPortal({
       return;
     }
 
+    if (selectedConfig === 'projet') {
+      setIsGeneratingProject(true);
+      setBadgeStatus('loading');
+      setBadgeText(t('projet.generatingPlan'));
+      try {
+        onSelectViewMode(viewMode);
+        const generatedProject = await generateAdaptiveProjectSystem({
+          title: cleanName,
+          template: projectTemplate,
+          objective: projectObjective,
+          deadline: projectDeadline,
+          lang,
+        });
+        setBadgeStatus('ok');
+        onLaunchGenerated(
+          generatedProject,
+          t('toast.universeGenerated', { count: generatedProject.poles.length })
+        );
+      } finally {
+        setIsGeneratingProject(false);
+      }
+      return;
+    }
+
     onCreateConfiguredSpace({
       config: selectedConfig,
       name: cleanName,
       mode: viewMode,
+      comptaBlank: selectedConfig === 'compta_quant' && comptaDeployMode === 'blank',
     });
   }
 
@@ -553,6 +586,8 @@ export function LandingPortal({
                 </button>
               )}
 
+              <LanguageDropdown align="right" />
+
               <button
                 type="button"
                 disabled={busy}
@@ -622,11 +657,12 @@ export function LandingPortal({
             </div>
           </div>
 
-          {/* 5 Configuration Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {/* 4 Configuration Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {configurationsCatalog.map((cfg) => {
               const Icon = cfg.icon;
               const isSelected = selectedConfig === cfg.id;
+              const dotHex = THEMES[cfg.theme].dotColor;
               return (
                 <button
                   key={cfg.id}
@@ -636,16 +672,33 @@ export function LandingPortal({
                     setSelectedConfig(cfg.id);
                     previewSectionTheme(cfg.theme);
                   }}
-                  className={`group text-left rounded-xl border p-3.5 transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                  style={
                     isSelected
-                      ? 'border-white/40 bg-white/[0.07] ring-1 ring-white/25'
+                      ? {
+                          borderColor: `${dotHex}88`,
+                          boxShadow: `0 0 0 1px ${dotHex}33`,
+                        }
+                      : undefined
+                  }
+                  className={`group text-left rounded-xl border p-4 transition-all cursor-pointer flex flex-col justify-between gap-3 ${
+                    isSelected
+                      ? 'bg-white/[0.07]'
                       : 'border-white/[0.08] bg-[#0A0C12]/60 hover:border-white/25 hover:bg-white/[0.04]'
                   }`}
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center shrink-0">
-                        <Icon className="w-4 h-4 theme-accent-text" />
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center shrink-0">
+                          <Icon
+                            className="w-4 h-4"
+                            style={{ color: dotHex }}
+                          />
+                        </div>
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: dotHex }}
+                        />
                       </div>
                       {isSelected && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#F5F7FF] text-[#05070E] font-mono-tabular text-[9px] font-semibold uppercase tracking-wider">
@@ -685,7 +738,7 @@ export function LandingPortal({
                 ))}
               </div>
 
-              {selectedConfig === 'compta' && (
+              {selectedConfig === 'compta_quant' && (
                 <button
                   type="button"
                   disabled={busy}
@@ -695,12 +748,12 @@ export function LandingPortal({
                   {t('portal.optC.studioDirect')}
                 </button>
               )}
-              {selectedConfig === 'dev' && onOpenCodeStudio && (
+              {selectedConfig === 'code_nu' && onOpenCodeStudio && (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => onOpenCodeStudio({ focusAi: false })}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-300 hover:text-sky-200 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-200 hover:text-white cursor-pointer"
                 >
                   <MaestroCodeIcon size={13} />
                   <span>{t('terminal.headerBtn')}</span>
@@ -711,7 +764,9 @@ export function LandingPortal({
             <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_auto] gap-3 items-end">
               <div>
                 <label className="block font-mono-tabular text-[10px] uppercase tracking-wider text-[#94A3B8] mb-1.5">
-                  {t('portal.configs.folderNameLabel')}
+                  {selectedConfig === 'projet'
+                    ? t('projet.projectNameLabel')
+                    : t('portal.configs.folderNameLabel')}
                 </label>
                 <input
                   value={folderName}
@@ -723,7 +778,11 @@ export function LandingPortal({
                       void handleLaunchConfiguredSpace();
                     }
                   }}
-                  placeholder={t('portal.configs.folderNamePh')}
+                  placeholder={
+                    selectedConfig === 'projet'
+                      ? t('projet.projectNamePlaceholder')
+                      : t('portal.configs.folderNamePh')
+                  }
                   className="theme-input w-full bg-[#121621]/90 border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-sm text-[#F1F5F9] placeholder:text-[#64748B] outline-none focus:border-white/35"
                 />
               </div>
@@ -735,10 +794,14 @@ export function LandingPortal({
                   onClick={() => void handleLaunchConfiguredSpace()}
                   className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#F5F7FF] text-[#05070E] hover:bg-white disabled:opacity-45 cursor-pointer whitespace-nowrap shadow-lg transition-all"
                 >
-                  {isGeneratingStudy ? (
+                  {isGeneratingStudy || isGeneratingProject ? (
                     <>
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>{t('portal.study.generating')}</span>
+                      <span>
+                        {isGeneratingProject
+                          ? t('projet.generatingPlan')
+                          : t('portal.study.generating')}
+                      </span>
                     </>
                   ) : (
                     <>
@@ -762,6 +825,154 @@ export function LandingPortal({
                 </button>
               </div>
             </div>
+
+            {/* Compta & Quant 4-Planet System vs Blank Model Selector */}
+            {selectedConfig === 'compta_quant' && (
+              <div className="pt-3 border-t border-white/[0.08] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 font-mono-tabular text-[10px] uppercase tracking-wider text-emerald-300">
+                    <MaestroModulesIcon size={13} className="text-emerald-400" />
+                    <span>{t('comptaDeploy.title')}</span>
+                  </div>
+                  <span className="text-[11px] text-[#94A3B8]">
+                    {t('comptaDeploy.orbitPreviewLabel')}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setComptaDeployMode('full')}
+                    className={`text-left rounded-xl border px-3.5 py-2.5 transition cursor-pointer ${
+                      comptaDeployMode === 'full'
+                        ? 'border-emerald-400/55 bg-emerald-500/14 text-emerald-100'
+                        : 'border-white/[0.08] bg-[#121621]/70 text-slate-300 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold">
+                        {t('comptaDeploy.deployFullBtn')}
+                      </span>
+                      {comptaDeployMode === 'full' && (
+                        <Check className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                      )}
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setComptaDeployMode('blank')}
+                    className={`text-left rounded-xl border px-3.5 py-2.5 transition cursor-pointer ${
+                      comptaDeployMode === 'blank'
+                        ? 'border-white/40 bg-white/[0.09] text-[#F1F5F9]'
+                        : 'border-white/[0.08] bg-[#121621]/70 text-slate-300 hover:border-white/25'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold">
+                        {t('comptaDeploy.startBlankBtn')}
+                      </span>
+                      {comptaDeployMode === 'blank' && (
+                        <Check className="w-3.5 h-3.5 text-[#E2E8F0] shrink-0" />
+                      )}
+                    </div>
+                  </button>
+                </div>
+
+                <div
+                  className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 transition-opacity ${
+                    comptaDeployMode === 'blank' ? 'opacity-45' : 'opacity-100'
+                  }`}
+                >
+                  {(
+                    [
+                      t('comptaDeploy.planet1'),
+                      t('comptaDeploy.planet2'),
+                      t('comptaDeploy.planet3'),
+                      t('comptaDeploy.planet4'),
+                    ] as const
+                  ).map((planetLabel) => (
+                    <div
+                      key={planetLabel}
+                      className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#0A0C12]/70 px-2.5 py-1.5 text-[11px] text-[#E2E8F0]"
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          comptaDeployMode === 'full'
+                            ? 'bg-emerald-400'
+                            : 'bg-slate-500'
+                        }`}
+                      />
+                      <span className="truncate">{planetLabel}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Adaptive Projet Template + Brief + Deadline Configurator */}
+            {selectedConfig === 'projet' && (
+              <div className="pt-3 border-t border-white/[0.08] space-y-3">
+                <div>
+                  <div className="font-mono-tabular text-[10px] uppercase tracking-wider text-red-300 mb-2">
+                    {t('projet.templatePickerLabel')}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                    {PROJECT_TEMPLATES.map((tpl) => {
+                      const active = projectTemplate === tpl.id;
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => setProjectTemplate(tpl.id)}
+                          className={`text-left rounded-xl border px-3 py-2.5 transition cursor-pointer ${
+                            active
+                              ? 'border-red-400/50 bg-red-500/15 text-red-100'
+                              : 'border-white/[0.08] bg-[#121621]/70 text-slate-300 hover:border-white/25'
+                          }`}
+                        >
+                          <div className="text-xs font-semibold">{t(tpl.labelKey)}</div>
+                          <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">
+                            {t(tpl.descKey)}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="md:col-span-2">
+                    <label className="block font-mono-tabular text-[10px] uppercase tracking-wider text-[#94A3B8] mb-1">
+                      {t('projet.briefLabel')}
+                    </label>
+                    <input
+                      type="text"
+                      value={projectObjective}
+                      disabled={busy}
+                      onChange={(e) => setProjectObjective(e.target.value)}
+                      placeholder={t('projet.briefPlaceholder')}
+                      className="w-full rounded-xl bg-[#121621]/90 border border-white/[0.12] px-3 py-2 text-xs text-[#F1F5F9] placeholder:text-[#64748B] outline-none focus:border-red-400/50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono-tabular text-[10px] uppercase tracking-wider text-[#94A3B8] mb-1">
+                      {t('projet.deadlineLabel')}
+                    </label>
+                    <input
+                      type="date"
+                      value={projectDeadline}
+                      disabled={busy}
+                      onChange={(e) => setProjectDeadline(e.target.value)}
+                      className="w-full rounded-xl bg-[#121621]/90 border border-white/[0.12] px-3 py-2 text-xs text-[#F1F5F9] font-mono-tabular outline-none focus:border-red-400/50"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Study Course Upload (shown cleanly inside launch bar when Student config is active) */}
             {selectedConfig === 'study' && (
@@ -1071,27 +1282,38 @@ export function LandingPortal({
                 </button>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-white/[0.08] grid grid-cols-2 gap-2">
+              <div className="mt-4 pt-3 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => onLoadPreset('saas')}
-                  className="text-left rounded-lg px-3 py-2 border border-white/[0.08] bg-[#0A0C12]/55 hover:border-[var(--theme-border)] transition-colors cursor-pointer"
+                  onClick={() => onLoadPreset('compta_quant')}
+                  className="text-left rounded-lg px-3 py-2 border border-white/[0.08] bg-[#0A0C12]/55 hover:border-emerald-400/40 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E2E8F0]">
-                    <Layers className="w-3 h-3 theme-accent-text shrink-0" />
-                    <span className="truncate">{t('portal.optC.saasPreset')}</span>
+                    <MaestroStatsIcon size={13} className="text-emerald-300 shrink-0" />
+                    <span className="truncate">{t('portal.configs.comptaQuantTitle')}</span>
                   </div>
                 </button>
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => onLoadPreset('dev')}
-                  className="text-left rounded-lg px-3 py-2 border border-white/[0.08] bg-[#0A0C12]/55 hover:border-[var(--theme-border)] transition-colors cursor-pointer"
+                  onClick={() => onLoadPreset('code_nu')}
+                  className="text-left rounded-lg px-3 py-2 border border-white/[0.08] bg-[#0A0C12]/55 hover:border-white/35 transition-colors cursor-pointer"
                 >
                   <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E2E8F0]">
-                    <MaestroCodeIcon size={13} className="theme-accent-text shrink-0" />
-                    <span className="truncate">{t('portal.configs.devTitle')}</span>
+                    <MaestroCodeIcon size={13} className="text-slate-200 shrink-0" />
+                    <span className="truncate">{t('portal.configs.codeNuTitle')}</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onLoadPreset('projet')}
+                  className="text-left rounded-lg px-3 py-2 border border-white/[0.08] bg-[#0A0C12]/55 hover:border-red-400/40 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#E2E8F0]">
+                    <MaestroProjectIcon size={13} className="text-red-300 shrink-0" />
+                    <span className="truncate">{t('portal.configs.projetTitle')}</span>
                   </div>
                 </button>
               </div>

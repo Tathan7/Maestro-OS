@@ -362,3 +362,48 @@ export function MaestroSparkIcon({
     </svg>
   );
 }
+
+/** Projet A à Z (système orbital étoile centrale + anneaux carmin + nœuds jalons) */
+export function MaestroProjectIcon({
+  size = 16,
+  className = '',
+  ...rest
+}: MaestroIconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <circle cx="12" cy="12" r="3.1" fill={STAR_NODE} stroke="none" />
+      <circle cx="12" cy="12" r="6.5" strokeOpacity="0.65" />
+      <ellipse cx="12" cy="12" rx="9.5" ry="4.4" transform="rotate(-24 12 12)" />
+      <circle cx="18.2" cy="8.1" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="5.8" cy="15.9" r="1.2" fill={STAR_NODE} stroke="none" />
+      <circle cx="12" cy="5.5" r="1.15" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** Moteurs IA (noyau IA / étoile orbitale à 4 branches entourée d'un anneau Éclipse) */
+export function MaestroAiCoreIcon({
+  size = 16,
+  className = '',
+  ...rest
+}: MaestroIconProps) {
+  return (
+    <svg
+      {...baseProps(size, className, rest)}
+      strokeWidth={1.3}
+    >
+      <circle cx="12" cy="12" r="8.6" strokeOpacity="0.62" />
+      <ellipse
+        cx="12"
+        cy="12"
+        rx="10.2"
+        ry="4.2"
+        transform="rotate(-26 12 12)"
+        strokeOpacity="0.45"
+      />
+      <path d="M12 5.4Q12.85 11.15 18.6 12Q12.85 12.85 12 18.6Q11.15 12.85 5.4 12Q11.15 11.15 12 5.4Z" />
+      <circle cx="12" cy="12" r="1.35" fill={STAR_NODE} stroke="none" />
+      <circle cx="18.4" cy="6.1" r="1.05" fill={STAR_NODE} stroke="none" />
+    </svg>
+  );
+}

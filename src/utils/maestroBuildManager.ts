@@ -45,6 +45,8 @@ export interface MaestroBuildCartridge {
   spatial: {
     title: string;
     domain?: string;
+    workspaceProfile?: ProjectData['workspaceProfile'];
+    projectMeta?: ProjectData['projectMeta'];
     isComptaMode: boolean;
     isStudyMode?: boolean;
     poles: Pole[];
@@ -577,6 +579,8 @@ export function validateMaestroBuild(
       spatial: {
         title: repairMojibake(pd.title).trim() || 'Maestro Universe',
         domain: typeof pd.domain === 'string' ? pd.domain : undefined,
+        workspaceProfile: pd.workspaceProfile,
+        projectMeta: pd.projectMeta,
         isComptaMode: Boolean(pd.isComptaMode),
         isStudyMode: Boolean(pd.isStudyMode),
         poles,
@@ -694,6 +698,17 @@ export function validateMaestroBuild(
         typeof spatial.domain === 'string'
           ? repairMojibake(spatial.domain).trim().slice(0, 120)
           : undefined,
+      workspaceProfile:
+        spatial.workspaceProfile === 'study' ||
+        spatial.workspaceProfile === 'compta_quant' ||
+        spatial.workspaceProfile === 'code_nu' ||
+        spatial.workspaceProfile === 'projet'
+          ? spatial.workspaceProfile
+          : undefined,
+      projectMeta:
+        spatial.projectMeta && typeof spatial.projectMeta === 'object'
+          ? (spatial.projectMeta as ProjectData['projectMeta'])
+          : undefined,
       isComptaMode: Boolean(spatial.isComptaMode),
       isStudyMode: Boolean(spatial.isStudyMode),
       poles: sanitizedPoles,
@@ -762,6 +777,8 @@ export function cartridgeToProjectData(cartridge: MaestroBuildCartridge): Projec
   return {
     title: cartridge.spatial.title || cartridge.metadata.name,
     domain: cartridge.spatial.domain,
+    workspaceProfile: cartridge.spatial.workspaceProfile,
+    projectMeta: cartridge.spatial.projectMeta,
     isComptaMode: cartridge.spatial.isComptaMode,
     isStudyMode: cartridge.spatial.isStudyMode,
     studyData: cartridge.personalData?.studyData,

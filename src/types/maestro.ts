@@ -1,8 +1,26 @@
 export type LangCode = 'fr' | 'en' | 'zh';
-export type ComptaTab = 'pnl' | 'payslip' | 'vat' | 'bilan' | 'amort';
+export type ComptaTab =
+  | 'close'
+  | 'expenses'
+  | 'vat'
+  | 'pnl'
+  | 'payslip'
+  | 'bilan'
+  | 'amort'
+  | 'quant';
 export type ViewMode = '3d' | 'classic';
-export type PresetKey = 'compta' | 'saas' | 'econ' | 'dev';
+export type PresetKey =
+  | 'compta'
+  | 'saas'
+  | 'econ'
+  | 'dev'
+  | 'compta_quant'
+  | 'code_nu'
+  | 'projet';
+export type WorkspaceProfile = 'study' | 'compta_quant' | 'code_nu' | 'projet';
+export type ProjectTemplateKey = 'software' | 'research' | 'business' | 'custom';
 export type SubSphereStatus = 'empty' | 'verified' | 'warning';
+export type ProjectWorkStatus = 'todo' | 'in_progress' | 'done' | 'blocked';
 export type CopilotPersonaId = 'nu' | 'project' | 'compta' | 'study';
 
 export type StudyModuleId =
@@ -135,11 +153,16 @@ export interface AuditResult {
 export interface SubSphere {
   id: string;
   name: string;
+  translationKey?: string;
   description?: string;
   keywords: string[];
   source: string;
   url: string;
   status: SubSphereStatus;
+  workStatus?: ProjectWorkStatus;
+  dueDate?: string;
+  assignee?: string;
+  notes?: string;
   file: string;
   rawContent: string;
   audit: AuditResult | null;
@@ -153,7 +176,11 @@ export interface SubSphere {
 export interface Pole {
   id: string;
   name: string;
+  translationKey?: string;
   role: string;
+  weight?: number;
+  progressPct?: number;
+  dueDate?: string;
   subSpheres: SubSphere[];
   studyModule?: StudyModuleId;
   customModule?: CustomSphereModule;
@@ -332,9 +359,35 @@ export interface StudyDataset {
   savedFeynmanResults?: Record<string, StudyFeynmanResult>;
 }
 
+export interface ProjectRiskItem {
+  id: string;
+  label: string;
+  severity: 'low' | 'medium' | 'high';
+  mitigation: string;
+}
+
+export interface ProjectResourceItem {
+  id: string;
+  role: string;
+  allocation: string;
+}
+
+export interface ProjectPlanMeta {
+  template: ProjectTemplateKey;
+  objective: string;
+  deadline: string;
+  executiveSummary: string;
+  risks: ProjectRiskItem[];
+  resources: ProjectResourceItem[];
+  workingNotes: string;
+}
+
 export interface ProjectData {
   title: string;
+  translationKey?: string;
   domain?: string;
+  workspaceProfile?: WorkspaceProfile;
+  projectMeta?: ProjectPlanMeta;
   analysisMode?: 'ai' | 'heuristic';
   isComptaMode: boolean;
   isStudyMode?: boolean;

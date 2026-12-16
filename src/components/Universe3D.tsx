@@ -217,6 +217,7 @@ function serializeSubTree(subs: SubSphere[] | undefined): unknown[] {
     id: s.id,
     name: s.name,
     status: s.status,
+    workStatus: s.workStatus || '',
     accent: s.accentColor || s.customModule?.accentColor || '',
     children: serializeSubTree(s.children),
   }));
@@ -226,9 +227,13 @@ function getHierarchySignature(data: ProjectData, currentLang: LangCode): string
   return JSON.stringify({
     lang: currentLang,
     isStudy: Boolean(data.isStudyMode),
+    workspaceProfile: data.workspaceProfile || '',
+    hasProjectMeta: Boolean(data.projectMeta),
     poles: data.poles.map((p) => ({
       id: p.id,
       name: p.name,
+      weight: p.weight ?? 0,
+      progressPct: p.progressPct ?? 0,
       accent: p.customModule?.accentColor || '',
       subs: serializeSubTree(p.subSpheres),
     })),
@@ -339,9 +344,9 @@ export function Universe3D({
 
     const scene = new THREE.Scene();
     const isInitSunset = appearanceModeRef.current === 'sunset';
-    const initBgHex = isInitSunset ? 0x261a33 : 0x0a0c12;
+    const initBgHex = isInitSunset ? 0x261a33 : 0x05070c;
     scene.background = new THREE.Color(initBgHex);
-    scene.fog = new THREE.FogExp2(isInitSunset ? 0x4b2b3d : 0x0a0c12, isInitSunset ? 0.00028 : 0.00022);
+    scene.fog = new THREE.FogExp2(isInitSunset ? 0x4b2b3d : 0x05070c, isInitSunset ? 0.00028 : 0.00028);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -435,10 +440,10 @@ export function Universe3D({
     skyDome.visible = isInitSunset;
     scene.add(skyDome);
 
-    // Atmospheric & Studio Lighting Rig (supports Cosmic Night & Golden Hour Sunset)
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x09090b, 0.65);
+    // Atmospheric & Studio Lighting Rig (supports Deep Anti-Glare Night & Golden Hour Sunset)
+    const hemiLight = new THREE.HemisphereLight(0xcbd8f0, 0x05070c, 0.44);
     scene.add(hemiLight);
-    const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.0);
+    const keyLight = new THREE.DirectionalLight(0xeef2fa, 1.48);
     keyLight.position.set(6, 12, 8);
     scene.add(keyLight);
     const sunsetSunLight = new THREE.DirectionalLight(0xffb36b, 0);
@@ -1135,30 +1140,30 @@ export function Universe3D({
           n.sprite.material.color.setHex(0xf4a27e);
         });
       } else {
-        // Cosmic Night atmosphere (#0A0C12 softened galactic night)
-        scene.background = new THREE.Color(0x0a0c12);
-        scene.fog = new THREE.FogExp2(0x0a0c12, 0.00022);
+        // Deep Anti-Glare Night atmosphere (#05070C + ultra-dimmed nebulae & calm starfield)
+        scene.background = new THREE.Color(0x05070c);
+        scene.fog = new THREE.FogExp2(0x05070c, 0.00028);
 
-        hemiLight.color.setHex(0xdbeafe);
-        hemiLight.groundColor.setHex(0x0a0c12);
-        hemiLight.intensity = 0.65;
+        hemiLight.color.setHex(0xcbd8f0);
+        hemiLight.groundColor.setHex(0x05070c);
+        hemiLight.intensity = 0.44;
 
-        keyLight.color.setHex(0xf5f7ff);
-        keyLight.intensity = 2.0;
+        keyLight.color.setHex(0xeef2fa);
+        keyLight.intensity = 1.48;
         keyLight.position.set(6, 12, 8);
 
         sunsetSunLight.intensity = 0;
 
-        dustMat.color.setHex(0xffffff);
-        dustMat.opacity = 0.65;
-        mediumMat.color.setHex(0xffffff);
-        mediumMat.opacity = 0.85;
-        twinkleMat.uniforms.uTint.value.setHex(0xffffff);
-        twinkleMat.uniforms.uOpacity.value = 0.95;
+        dustMat.color.setHex(0xd8e2f4);
+        dustMat.opacity = 0.42;
+        mediumMat.color.setHex(0xe2eaf8);
+        mediumMat.opacity = 0.56;
+        twinkleMat.uniforms.uTint.value.setHex(0xdce6f7);
+        twinkleMat.uniforms.uOpacity.value = 0.65;
 
         nebulaSprites.forEach((n) => {
-          n.sprite.material.opacity = n.baseOpacity;
-          n.sprite.material.color.setHex(0xdbeafe);
+          n.sprite.material.opacity = n.baseOpacity * 0.34;
+          n.sprite.material.color.setHex(0x7d92bd);
         });
       }
 
@@ -1439,8 +1444,31 @@ export function Universe3D({
                   ? 0x6ee7b7
                   : th.hex;
 
-        const poleRadius = 0.42;
-        const poleOrb = createBrightStarOrb(poleRadius, pTint, 2.0, {
+        const isAdaptiveProject =
+          data.workspaceProfile === 'projet' || Boolean(data.projectMeta);
+        const weight = Math.max(
+          1,
+          Math.min(5, Math.round(pole.weight ?? 2 + Math.min(3, pole.subSpheres.length)))
+        );
+        const doneCount = pole.subSpheres.filter(
+          (s) => s.workStatus === 'done' || s.status === 'verified'
+        ).length;
+        const inProgCount = pole.subSpheres.filter(
+          (s) => s.workStatus === 'in_progress'
+        ).length;
+        const doneRatio =
+          pole.subSpheres.length > 0
+            ? (doneCount + inProgCount * 0.5) / pole.subSpheres.length
+            : Math.max(0, Math.min(1, (pole.progressPct ?? 0) / 100));
+
+        const poleRadius = isAdaptiveProject
+          ? 0.32 + weight * 0.052 + doneRatio * 0.075
+          : 0.42;
+        const orbIntensity = isAdaptiveProject
+          ? 1.65 + doneRatio * 0.95
+          : 2.0;
+
+        const poleOrb = createBrightStarOrb(poleRadius, pTint, orbIntensity, {
           type: 'pole',
           poleIdx: pIdx,
           subIdx: -1,
@@ -1448,7 +1476,7 @@ export function Universe3D({
         group.add(poleOrb.group);
         interactiveMeshes.push(poleOrb.hitMesh);
 
-        const ringSys = createPlanetaryRingSystem(0.46, pTint);
+        const ringSys = createPlanetaryRingSystem(poleRadius * 1.1, pTint);
         const planetaryRings = ringSys.group;
         group.add(planetaryRings);
 
@@ -1458,7 +1486,9 @@ export function Universe3D({
           poleLbl.type = 'button';
           poleLbl.className =
             'maestro-3d-label absolute -translate-x-1/2 -translate-y-1/2 text-[13px] font-medium tracking-wide text-[#E8ECF4] whitespace-nowrap pointer-events-auto cursor-pointer drop-shadow-[0_0_12px_rgba(0,0,0,0.95)] transition-transform duration-150 hover:scale-105 bg-transparent border-0';
-          poleLbl.innerText = pole.name;
+          poleLbl.innerText = isAdaptiveProject
+            ? `${pole.name} · ${Math.round(doneRatio * 100)}%`
+            : pole.name;
           poleLbl.onclick = () => handleSphereInteraction('pole', pIdx, -1);
           poleLbl.onmouseenter = () => {
             hoveredDomLabelKey = nodeKey;
@@ -1470,7 +1500,7 @@ export function Universe3D({
           labelItems.push({
             el: poleLbl,
             obj: poleOrb.group,
-            offsetY: -0.68,
+            offsetY: -(poleRadius + 0.26),
             nodeKey,
             depth: 0,
             poleIdx: pIdx,

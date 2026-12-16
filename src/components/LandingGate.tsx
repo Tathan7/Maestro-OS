@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import type { LangCode } from '../types/maestro';
 import { useI18n } from '../i18n/translations';
 import { InteractiveGalaxy } from './InteractiveGalaxy';
+import { LanguageDropdown } from './LanguageDropdown';
 import { MaestroLogo } from './MaestroLogo';
 import { MaestroPartitionIcon, MaestroTutorialIcon } from './MaestroIcons';
 
@@ -43,7 +43,7 @@ export function LandingGate({
   onUnlock,
   onOpenTutorial,
 }: LandingGateProps) {
-  const { lang, setLang, t } = useI18n();
+  const { t } = useI18n();
   const [isRendered, setIsRendered] = useState(isOpen);
   const [isExiting, setIsExiting] = useState(false);
   const [isCtaHovered, setIsCtaHovered] = useState(false);
@@ -114,7 +114,7 @@ export function LandingGate({
       role="dialog"
       aria-modal="true"
       aria-label="Maestro OS — Orchestra Suite"
-      className={`fixed inset-0 z-[60] flex flex-col items-center justify-center px-6 py-10 bg-gradient-to-b from-[#0A0C12] to-[#0F131C] text-[#E2E8F0] overflow-hidden select-none transition-opacity duration-300 ease-out ${
+      className={`fixed inset-0 z-[60] flex flex-col items-center justify-center px-6 py-10 bg-gradient-to-b from-[#05070C] to-[#0A0D16] text-[#E2E8F0] overflow-hidden select-none transition-opacity duration-300 ease-out ${
         isExiting
           ? 'opacity-0 pointer-events-none'
           : 'opacity-100 pointer-events-auto'
@@ -134,30 +134,13 @@ export function LandingGate({
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 42%, transparent 28%, rgba(10,12,18,0.52) 100%)',
+            'radial-gradient(circle at 50% 42%, transparent 24%, rgba(5,7,12,0.68) 100%)',
         }}
       />
 
-      {/* Top-right discrete Language Switcher */}
-      <div
-        role="group"
-        aria-label="Language"
-        className="absolute top-5 right-5 z-50 pointer-events-auto inline-flex items-center rounded-xl bg-[#121621]/72 border border-white/[0.08] p-0.5 backdrop-blur-xl"
-      >
-        {(['fr', 'en', 'zh'] as LangCode[]).map((code) => (
-          <button
-            key={code}
-            type="button"
-            onClick={() => setLang(code)}
-            className={`font-mono-tabular px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer transition-colors ${
-              lang === code
-                ? 'bg-[#E2E8F0] text-[#0A0C12]'
-                : 'text-[#94A3B8] hover:text-[#F1F5F9]'
-            }`}
-          >
-            {code === 'zh' ? '中文' : code.toUpperCase()}
-          </button>
-        ))}
+      {/* Top-right compact permanent Language Dropdown */}
+      <div className="absolute top-5 right-5 z-50 pointer-events-auto">
+        <LanguageDropdown />
       </div>
 
       {/* Main Centered Editorial Hero & Interactive Controls */}
