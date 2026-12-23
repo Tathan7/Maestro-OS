@@ -967,17 +967,17 @@ export function ClassicView({
           {isProjet && (
             <div className="mt-5 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex rounded-xl border border-red-400/25 bg-[#0A0C12]/80 p-1 gap-1">
+                <div className="maestro-surface-card inline-flex rounded-xl border border-red-400/30 bg-[#0A0C12]/80 p-1 gap-1">
                   <button
                     type="button"
                     onClick={() => setProjetTab('operational')}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
                       projetTab === 'operational'
-                        ? 'bg-red-500/20 text-red-200 border border-red-400/40'
-                        : 'text-slate-400 hover:text-slate-100 border border-transparent'
+                        ? 'maestro-primary-cta bg-red-600 text-[#F8FAFC] border border-red-500'
+                        : 'text-slate-300 hover:text-slate-100 border border-transparent'
                     }`}
                   >
-                    <MaestroProjectIcon size={14} className="text-red-300" />
+                    <MaestroProjectIcon size={14} />
                     <span>{t('dashboard.tabs.projetOperational')}</span>
                   </button>
                   <button
@@ -985,11 +985,11 @@ export function ClassicView({
                     onClick={() => setProjetTab('planets')}
                     className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
                       projetTab === 'planets'
-                        ? 'bg-red-500/20 text-red-200 border border-red-400/40'
-                        : 'text-slate-400 hover:text-slate-100 border border-transparent'
+                        ? 'maestro-primary-cta bg-red-600 text-[#F8FAFC] border border-red-500'
+                        : 'text-slate-300 hover:text-slate-100 border border-transparent'
                     }`}
                   >
-                    <MaestroModulesIcon size={14} className="text-red-300" />
+                    <MaestroModulesIcon size={14} />
                     <span>{t('dashboard.tabs.projetPlanets')}</span>
                   </button>
                 </div>

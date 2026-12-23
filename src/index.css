@@ -784,7 +784,9 @@ html.maestro-light-ui .text-\[\#F1F5F9\],
 html.maestro-light-ui .text-\[\#E2E8F0\],
 html.maestro-light-ui .text-\[\#E8ECF4\],
 html.maestro-light-ui .text-zinc-100,
-html.maestro-light-ui .text-zinc-200 {
+html.maestro-light-ui .text-zinc-200,
+html.maestro-light-ui .text-slate-100,
+html.maestro-light-ui .text-slate-200 {
   color: #0F172A !important;
 }
 
@@ -795,13 +797,18 @@ html.maestro-light-ui .text-\[\#8C9AB0\],
 html.maestro-light-ui .text-\[\#64748B\],
 html.maestro-light-ui .text-zinc-300,
 html.maestro-light-ui .text-zinc-400,
-html.maestro-light-ui .text-zinc-500 {
+html.maestro-light-ui .text-zinc-500,
+html.maestro-light-ui .text-slate-300,
+html.maestro-light-ui .text-slate-400,
+html.maestro-light-ui .text-slate-500 {
   color: #334155 !important;
 }
 
 html.maestro-light-ui .hover\:text-white:hover,
 html.maestro-light-ui .hover\:text-\[\#F1F5F9\]:hover,
-html.maestro-light-ui .hover\:text-\[\#E2E8F0\]:hover {
+html.maestro-light-ui .hover\:text-\[\#E2E8F0\]:hover,
+html.maestro-light-ui .hover\:text-slate-100:hover,
+html.maestro-light-ui .hover\:text-slate-200:hover {
   color: #0F172A !important;
 }
 
@@ -915,24 +922,37 @@ html.maestro-light-ui .theme-pill-active {
 }
 
 /* Darken pastel accent text slightly on light surfaces for WCAG readability */
+html.maestro-light-ui .text-emerald-100,
+html.maestro-light-ui .text-emerald-200,
 html.maestro-light-ui .text-emerald-300,
 html.maestro-light-ui .text-emerald-400 {
   color: #047857 !important;
 }
+html.maestro-light-ui .text-red-100,
+html.maestro-light-ui .text-red-200,
 html.maestro-light-ui .text-red-300,
-html.maestro-light-ui .text-red-400 {
+html.maestro-light-ui .text-red-400,
+html.maestro-light-ui .text-rose-100,
+html.maestro-light-ui .text-rose-200,
+html.maestro-light-ui .text-rose-300 {
   color: #B91C1C !important;
 }
+html.maestro-light-ui .text-amber-100,
 html.maestro-light-ui .text-amber-200,
 html.maestro-light-ui .text-amber-300,
 html.maestro-light-ui .text-amber-400 {
   color: #92400E !important;
 }
+html.maestro-light-ui .text-sky-100,
 html.maestro-light-ui .text-sky-200,
 html.maestro-light-ui .text-sky-300,
 html.maestro-light-ui .text-sky-400 {
   color: #0369A1 !important;
 }
+html.maestro-light-ui .text-violet-100,
+html.maestro-light-ui .text-violet-200,
+html.maestro-light-ui .text-violet-300,
+html.maestro-light-ui .text-purple-200,
 html.maestro-light-ui .text-purple-300,
 html.maestro-light-ui .text-purple-400 {
   color: #6D28D9 !important;
