@@ -27,8 +27,10 @@ import {
   WrapText,
   X,
 } from 'lucide-react';
-import type { ProjectData } from '../types/maestro';
+import type { LangCode, ProjectData } from '../types/maestro';
 import { useI18n } from '../i18n/translations';
+import { SimpleVocabBanner, VocabularyToggle } from './VocabularyToggle';
+import { getCodeStudioVocabHint, useVocabularyMode } from '../utils/vocabularyMode';
 import { runSmartAI } from '../utils/aiProviderConfig';
 import {
   CODE_FILE_ACCEPT,
@@ -203,6 +205,8 @@ export function CodeStudioModal({
   onExportLocal,
 }: CodeStudioModalProps) {
   const { lang, t } = useI18n();
+  const { vocabMode } = useVocabularyMode();
+  const codeVocabHint = getCodeStudioVocabHint(lang as LangCode, vocabMode);
 
   // Multi-file tabs state
   const [tabs, setTabs] = useState<CodeTab[]>(() => [
@@ -842,6 +846,7 @@ export function CodeStudioModal({
           </div>
 
           <div className="flex items-center gap-1.5 z-10">
+            <VocabularyToggle variant="compact" />
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -866,6 +871,7 @@ export function CodeStudioModal({
 
         {!isMinimized && (
           <>
+            <SimpleVocabBanner hint={codeVocabHint} className="mx-3 mt-2 !py-1.5 !px-3 shrink-0" />
             {/* Multi-File Tab Bar */}
             <div className="bg-[#0F131C]/80 border-b border-white/[0.08] px-3 py-1.5 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
               <div className="flex items-center gap-1 min-w-0 overflow-x-auto">

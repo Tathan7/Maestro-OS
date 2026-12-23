@@ -29,9 +29,12 @@ import type {
   CopilotAction,
   CopilotMessage,
   CopilotPersonaId,
+  LangCode,
   ProjectData,
   SelectionState,
 } from '../types/maestro';
+import { SimpleVocabBanner, VocabularyToggle } from './VocabularyToggle';
+import { getCopilotVocabHint, useVocabularyMode } from '../utils/vocabularyMode';
 import { fmtMoney } from '../data/presets';
 import { useI18n } from '../i18n/translations';
 import {
@@ -220,6 +223,8 @@ export function CopilotDrawer({
   onClose,
 }: CopilotDrawerProps) {
   const { lang, t } = useI18n();
+  const { vocabMode } = useVocabularyMode();
+  const copilotVocabHint = getCopilotVocabHint(lang as LangCode, vocabMode);
   const activePersona = syncCopilotPersona(themeKey);
   const welcomeKey = `copilot.welcome.${activePersona}`;
   const roleLabel = t(`copilot.role.${activePersona}`);
@@ -1274,6 +1279,13 @@ export function CopilotDrawer({
 
       {/* 3-Tier Switcher: 1. Code Local | 2. IA Gratuite | 3. Clés API (BYOK) */}
       <div className="px-3 py-2 border-b border-white/[0.08] bg-[#0A0C12]/50 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono-tabular text-[10px] text-[#94A3B8]">
+            {copilotVocabHint.badge}
+          </span>
+          <VocabularyToggle variant="compact" />
+        </div>
+        <SimpleVocabBanner hint={copilotVocabHint} className="!py-2 !px-2.5" />
         <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#0A0C12]/65 border border-white/[0.08]">
           <button
             type="button"

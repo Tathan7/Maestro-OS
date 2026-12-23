@@ -12,7 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { ComptaState, ComptaTab, ProjectData } from '../types/maestro';
+import type { ComptaState, ComptaTab, LangCode, ProjectData } from '../types/maestro';
 import {
   DEFAULT_COMPTA_STATE,
   EMPTY_MAESTRO_PROJECT,
@@ -43,6 +43,8 @@ import {
 import { ComptaCloseTab } from './ComptaCloseTab';
 import { ComptaExpensesTab } from './ComptaExpensesTab';
 import { EconometricsLabCard } from './EconometricsLabCard';
+import { SimpleVocabBanner, VocabularyToggle } from './VocabularyToggle';
+import { getComptaVocabHint, useVocabularyMode } from '../utils/vocabularyMode';
 
 interface ComptaStudioModalProps {
   isOpen: boolean;
@@ -109,7 +111,9 @@ export function ComptaStudioModal({
   onToast,
   onClose,
 }: ComptaStudioModalProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const { vocabMode } = useVocabularyMode();
+  const comptaVocabHint = getComptaVocabHint(lang as LangCode, vocabMode);
   const [privacyMode, setPrivacyMode] = useState<ComptaPrivacyMode>(() =>
     loadPrivacyMode()
   );
@@ -426,6 +430,7 @@ export function ComptaStudioModal({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <VocabularyToggle variant="compact" />
             <button
               type="button"
               onClick={handleLoadSampleData}
@@ -584,13 +589,15 @@ export function ComptaStudioModal({
         )}
 
         {/* Body */}
-        <div
-          className={`flex-1 overflow-y-auto p-6 ${
-            activeTab === 'close' || activeTab === 'expenses' || activeTab === 'quant'
-              ? 'block'
-              : 'grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-5 items-start'
-          }`}
-        >
+        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+          <SimpleVocabBanner hint={comptaVocabHint} />
+          <div
+            className={
+              activeTab === 'close' || activeTab === 'expenses' || activeTab === 'quant'
+                ? 'block'
+                : 'grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-5 items-start'
+            }
+          >
           {/* WORKSHOP 1: CONTINUOUS CLOSE & LETTRAGE */}
           {activeTab === 'close' && (
             <ComptaCloseTab
@@ -1537,6 +1544,7 @@ export function ComptaStudioModal({
           {activeTab === 'quant' && (
             <EconometricsLabCard projectData={projectData || EMPTY_MAESTRO_PROJECT} />
           )}
+          </div>
         </div>
       </div>
     </div>

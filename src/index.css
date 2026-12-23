@@ -714,15 +714,23 @@ html.maestro-light-ui [class*="bg-[#121622]" i],
 html.maestro-light-ui [class*="bg-[#12141c]" i],
 html.maestro-light-ui [class*="bg-[rgba(12,15,24" i],
 html.maestro-light-ui [class*="bg-[#131822]" i],
+html.maestro-light-ui [class*="bg-[#141927]" i],
 html.maestro-light-ui [class*="bg-[#161B28]" i],
+html.maestro-light-ui [class*="bg-[#171327]" i],
 html.maestro-light-ui [class*="bg-[#171C2B]" i],
+html.maestro-light-ui [class*="bg-[#1D1812]" i],
+html.maestro-light-ui [class*="bg-[#111A24]" i],
+html.maestro-light-ui [class*="bg-[#101827]" i],
 html.maestro-light-ui [class*="bg-[#0F131C]" i],
+html.maestro-light-ui [class*="bg-[#0F131E]" i],
 html.maestro-light-ui [class*="bg-[#10141F]" i],
 html.maestro-light-ui [class*="bg-[#0D1018]" i],
 html.maestro-light-ui [class*="bg-[#0D111A]" i],
 html.maestro-light-ui [class*="bg-[#0D121D]" i],
+html.maestro-light-ui .bg-slate-800,
+html.maestro-light-ui .bg-zinc-700,
 html.maestro-light-ui .bg-zinc-800 {
-  background-color: rgba(255, 255, 255, 0.88) !important;
+  background-color: rgba(255, 255, 255, 0.90) !important;
   border-color: rgba(15, 23, 42, 0.14) !important;
 }
 
@@ -737,6 +745,7 @@ html.maestro-light-ui [class*="bg-[#07080d]" i],
 html.maestro-light-ui [class*="bg-[#07080e]" i],
 html.maestro-light-ui [class*="bg-[#07080f]" i],
 html.maestro-light-ui [class*="bg-[#07090E]" i],
+html.maestro-light-ui [class*="bg-[#070A12]" i],
 html.maestro-light-ui [class*="bg-[#08090d]" i],
 html.maestro-light-ui [class*="bg-[#08090f]" i],
 html.maestro-light-ui [class*="bg-[#080b13]" i],
@@ -751,7 +760,8 @@ html.maestro-light-ui [class*="to-[#0A0D16]" i],
 html.maestro-light-ui .bg-black,
 html.maestro-light-ui [class*="bg-black/"],
 html.maestro-light-ui .bg-zinc-900,
-html.maestro-light-ui .bg-zinc-950 {
+html.maestro-light-ui .bg-zinc-950,
+html.maestro-light-ui .bg-slate-950 {
   background-color: var(--surface-canvas) !important;
   background-image: none !important;
 }
@@ -764,17 +774,29 @@ html[data-surface="editorial"] .maestro-modal-backdrop {
   background-color: rgba(246, 245, 242, 0.78) !important;
 }
 
-html.maestro-light-ui [class*="bg-white/["] {
-  background-color: rgba(15, 23, 42, 0.05) !important;
+html.maestro-light-ui [class*="bg-white/["],
+html.maestro-light-ui .bg-white\/5,
+html.maestro-light-ui .bg-white\/10,
+html.maestro-light-ui .bg-white\/15,
+html.maestro-light-ui .bg-white\/20 {
+  background-color: rgba(15, 23, 42, 0.06) !important;
 }
 
-html.maestro-light-ui [class*="hover:bg-white/["]:hover {
-  background-color: rgba(15, 23, 42, 0.10) !important;
+html.maestro-light-ui [class*="hover:bg-white/["]:hover,
+html.maestro-light-ui .hover\:bg-white\/5:hover,
+html.maestro-light-ui .hover\:bg-white\/10:hover,
+html.maestro-light-ui .hover\:bg-white\/15:hover,
+html.maestro-light-ui .hover\:bg-white\/20:hover {
+  background-color: rgba(15, 23, 42, 0.12) !important;
 }
 
 html.maestro-light-ui [class*="border-white/"],
-html.maestro-light-ui [class*="divide-white/"] > :not(:first-child) {
-  border-color: rgba(15, 23, 42, 0.14) !important;
+html.maestro-light-ui [class*="divide-white/"] > :not(:first-child),
+html.maestro-light-ui .border-zinc-700,
+html.maestro-light-ui .border-zinc-800,
+html.maestro-light-ui .border-slate-700,
+html.maestro-light-ui .border-slate-800 {
+  border-color: rgba(15, 23, 42, 0.15) !important;
 }
 
 /* Crisp anti-fatigue typography caps for light surfaces */
@@ -783,6 +805,7 @@ html.maestro-light-ui .text-\[\#F5F7FF\],
 html.maestro-light-ui .text-\[\#F1F5F9\],
 html.maestro-light-ui .text-\[\#E2E8F0\],
 html.maestro-light-ui .text-\[\#E8ECF4\],
+html.maestro-light-ui .text-\[\#CBD5E1\],
 html.maestro-light-ui .text-zinc-100,
 html.maestro-light-ui .text-zinc-200,
 html.maestro-light-ui .text-slate-100,
@@ -798,6 +821,7 @@ html.maestro-light-ui .text-\[\#64748B\],
 html.maestro-light-ui .text-zinc-300,
 html.maestro-light-ui .text-zinc-400,
 html.maestro-light-ui .text-zinc-500,
+html.maestro-light-ui .text-zinc-600,
 html.maestro-light-ui .text-slate-300,
 html.maestro-light-ui .text-slate-400,
 html.maestro-light-ui .text-slate-500 {
@@ -925,7 +949,11 @@ html.maestro-light-ui .theme-pill-active {
 html.maestro-light-ui .text-emerald-100,
 html.maestro-light-ui .text-emerald-200,
 html.maestro-light-ui .text-emerald-300,
-html.maestro-light-ui .text-emerald-400 {
+html.maestro-light-ui .text-emerald-400,
+html.maestro-light-ui .text-teal-100,
+html.maestro-light-ui .text-teal-200,
+html.maestro-light-ui .text-teal-300,
+html.maestro-light-ui .text-teal-400 {
   color: #047857 !important;
 }
 html.maestro-light-ui .text-red-100,
@@ -934,28 +962,59 @@ html.maestro-light-ui .text-red-300,
 html.maestro-light-ui .text-red-400,
 html.maestro-light-ui .text-rose-100,
 html.maestro-light-ui .text-rose-200,
-html.maestro-light-ui .text-rose-300 {
+html.maestro-light-ui .text-rose-300,
+html.maestro-light-ui .text-rose-400,
+html.maestro-light-ui .text-\[\#FCA5A5\] {
   color: #B91C1C !important;
 }
 html.maestro-light-ui .text-amber-100,
 html.maestro-light-ui .text-amber-200,
 html.maestro-light-ui .text-amber-300,
-html.maestro-light-ui .text-amber-400 {
+html.maestro-light-ui .text-amber-400,
+html.maestro-light-ui .text-orange-100,
+html.maestro-light-ui .text-orange-200,
+html.maestro-light-ui .text-orange-300,
+html.maestro-light-ui .text-yellow-100,
+html.maestro-light-ui .text-yellow-200,
+html.maestro-light-ui .text-yellow-300 {
   color: #92400E !important;
 }
 html.maestro-light-ui .text-sky-100,
 html.maestro-light-ui .text-sky-200,
 html.maestro-light-ui .text-sky-300,
-html.maestro-light-ui .text-sky-400 {
+html.maestro-light-ui .text-sky-400,
+html.maestro-light-ui .text-cyan-100,
+html.maestro-light-ui .text-cyan-200,
+html.maestro-light-ui .text-cyan-300,
+html.maestro-light-ui .text-cyan-400,
+html.maestro-light-ui .text-blue-100,
+html.maestro-light-ui .text-blue-200,
+html.maestro-light-ui .text-blue-300,
+html.maestro-light-ui .text-blue-400 {
   color: #0369A1 !important;
 }
 html.maestro-light-ui .text-violet-100,
 html.maestro-light-ui .text-violet-200,
 html.maestro-light-ui .text-violet-300,
+html.maestro-light-ui .text-violet-400,
+html.maestro-light-ui .text-indigo-100,
+html.maestro-light-ui .text-indigo-200,
+html.maestro-light-ui .text-indigo-300,
+html.maestro-light-ui .text-indigo-400,
+html.maestro-light-ui .text-purple-100,
 html.maestro-light-ui .text-purple-200,
 html.maestro-light-ui .text-purple-300,
-html.maestro-light-ui .text-purple-400 {
+html.maestro-light-ui .text-purple-400,
+html.maestro-light-ui .text-fuchsia-200,
+html.maestro-light-ui .text-fuchsia-300,
+html.maestro-light-ui .text-pink-200,
+html.maestro-light-ui .text-pink-300 {
   color: #6D28D9 !important;
+}
+
+/* Keep disabled buttons clearly legible instead of chalky white-on-white in light mode */
+html.maestro-light-ui button:disabled {
+  opacity: 0.72;
 }
 
 /* Ensure crisp 3D labels in light & editorial surfaces */

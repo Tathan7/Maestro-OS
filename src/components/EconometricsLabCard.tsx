@@ -7,8 +7,10 @@ import {
   Play,
   Sliders,
 } from 'lucide-react';
-import type { ProjectData } from '../types/maestro';
+import type { LangCode, ProjectData } from '../types/maestro';
 import { useI18n } from '../i18n/translations';
+import { SimpleVocabBanner, VocabularyToggle } from './VocabularyToggle';
+import { getEconometricsVocabHint, useVocabularyMode } from '../utils/vocabularyMode';
 import {
   extractNumericSeriesFromProject,
   parseNumericToken,
@@ -58,7 +60,9 @@ export function EconometricsLabCard({
   projectData,
   initialTab = 'adf',
 }: EconometricsLabCardProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const { vocabMode } = useVocabularyMode();
+  const econVocabHint = getEconometricsVocabHint(lang as LangCode, vocabMode);
 
   const extractedSeries = useMemo(
     () => extractNumericSeriesFromProject(projectData),
@@ -271,6 +275,7 @@ export function EconometricsLabCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <VocabularyToggle variant="compact" className="mr-1" />
           {(['adf', 'granger', 'ardl'] as const).map((mode) => (
             <button
               key={mode}
@@ -292,6 +297,8 @@ export function EconometricsLabCard({
           ))}
         </div>
       </div>
+
+      <SimpleVocabBanner hint={econVocabHint} />
 
       {/* Data Source Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">

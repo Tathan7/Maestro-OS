@@ -37,6 +37,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { ActiveQcmSimulator } from './ActiveQcmSimulator';
+import { SimpleVocabBanner, VocabularyToggle } from './VocabularyToggle';
+import {
+  getStudyVocabHint,
+  useVocabularyMode,
+} from '../utils/vocabularyMode';
 import {
   MaestroConnectorsIcon,
   MaestroSparkIcon,
@@ -232,9 +237,14 @@ export function StudyModulesView({
     }
   }
 
+  const { vocabMode } = useVocabularyMode();
+  const studyVocabHint = getStudyVocabHint(lang as LangCode, vocabMode);
+
   return (
     <div className="w-full space-y-5 select-text">
-      <div className="w-full space-y-5">
+      <div className="w-full space-y-4">
+        <VocabularyToggle variant="bar" />
+        <SimpleVocabBanner hint={studyVocabHint} />
         {/* Bandeau de diagnostic adaptatif + bouton Cours complet généré + sélecteur manuel */}
         <div
           id="study-diagnostic-banner"

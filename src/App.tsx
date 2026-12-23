@@ -17,6 +17,8 @@ import {
   Copy,
   Download,
   FolderPlus,
+  FolderTree,
+  Gamepad2,
   GraduationCap,
   HelpCircle,
   Layers,
@@ -130,6 +132,8 @@ import { InspectorPanel } from './components/InspectorPanel';
 import { ModuleWorkspaceView } from './components/ModuleWorkspaceView';
 import { InteractiveGalaxy } from './components/InteractiveGalaxy';
 import { LanguageDropdown } from './components/LanguageDropdown';
+import { VocabularyToggle } from './components/VocabularyToggle';
+import { RobotMiniGameModal } from './components/RobotMiniGameModal';
 import { MaestroLogo } from './components/MaestroLogo';
 import {
   LandingGate,
@@ -527,6 +531,7 @@ function MaestroWorkspace() {
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
   const [connectorsTab, setConnectorsTab] = useState<'drive' | 'ai'>('drive');
   const [isBuildsModalOpen, setIsBuildsModalOpen] = useState(false);
+  const [isRobotGameOpen, setIsRobotGameOpen] = useState(false);
   const [isBridgeOpen, setIsBridgeOpen] = useState(false);
   const [bridgeSnapshot, setBridgeSnapshot] = useState<MaestroBridgeSnapshot>(() =>
     maestroBridge.getSnapshot()
@@ -3306,6 +3311,36 @@ function MaestroWorkspace() {
             <FolderPlus className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden lg:inline">{t('header.newFolderBtn')}</span>
           </button>
+
+          {!isWorkspaceOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsToolsMenuOpen(false);
+                setIsVisualMenuOpen(false);
+                setIsQuickSwitchOpen(false);
+                setIsDirectoryOpen((prev) => {
+                  const next = !prev;
+                  if (next) setIsCopilotOpen(false);
+                  return next;
+                });
+              }}
+              aria-expanded={isDirectoryOpen}
+              title={t('directory.openTooltip')}
+              aria-label={t('directory.title')}
+              className={`inline-flex items-center gap-1.5 font-mono-tabular px-2.5 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all ${
+                isDirectoryOpen
+                  ? 'theme-pill-active'
+                  : 'maestro-surface-pill border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)]'
+              }`}
+            >
+              <FolderTree className="w-3.5 h-3.5 theme-accent-text shrink-0" />
+              <span className="hidden xl:inline">{t('directory.shortBtn')}</span>
+              <span className="font-mono-tabular text-[10px] px-1.5 py-0.5 rounded-md bg-white/[0.08] text-[#CBD5E1] leading-none">
+                {projectData.poles.length}
+              </span>
+            </button>
+          )}
         </div>
 
         {/* ZONE CENTRE : Sélecteur rapide de mode + Menu Visuel */}
@@ -3775,6 +3810,35 @@ function MaestroWorkspace() {
             <span className="hidden xl:inline">{t('header.guideBtn')}</span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => setIsRobotGameOpen(true)}
+            title={
+              lang === 'en'
+                ? 'Robot Mini-Game (Q, S, D, Z)'
+                : lang === 'zh'
+                  ? '机器人小游戏 (Q, S, D, Z)'
+                  : 'Mini-jeu Robot (Q, S, D, Z)'
+            }
+            aria-label={
+              lang === 'en'
+                ? 'Robot Mini-Game'
+                : lang === 'zh'
+                  ? '机器人小游戏'
+                  : 'Mini-jeu Robot'
+            }
+            className={`inline-flex items-center gap-1.5 font-mono-tabular px-2.5 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all ${
+              isRobotGameOpen
+                ? 'theme-pill-active'
+                : 'maestro-surface-pill border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)]'
+            }`}
+          >
+            <Gamepad2 className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+            <span className="hidden 2xl:inline">
+              {lang === 'en' ? 'Game' : lang === 'zh' ? '游戏' : 'Jeu'}
+            </span>
+          </button>
+
           <LanguageDropdown onSelectLanguage={handleChangeLanguage} />
 
           <div ref={toolsMenuRef} className="relative">
@@ -3879,6 +3943,28 @@ function MaestroWorkspace() {
                       <span>{t('header.toolsBuilds')}</span>
                     </span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      setIsRobotGameOpen(true);
+                    }}
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-100 hover:bg-white/[0.07] cursor-pointer transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Gamepad2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <span>
+                        {lang === 'en'
+                          ? 'Robot Mini-Game'
+                          : lang === 'zh'
+                            ? '机器人小游戏'
+                            : 'Mini-jeu Robot'}
+                      </span>
+                    </span>
+                    <span className="font-mono-tabular text-[10px] text-zinc-400">
+                      Z Q S D
+                    </span>
+                  </button>
                 </div>
 
                 {/* Configuration, Suite Orchestra & Tutoriel */}
@@ -3920,6 +4006,8 @@ function MaestroWorkspace() {
                     <MaestroTutorialIcon size={14} className="text-[#94A3B8] shrink-0" />
                     <span>{t('landingGate.tutorialBtn')}</span>
                   </button>
+
+                  <VocabularyToggle variant="menu" className="mt-1.5 px-0.5" />
 
                   {isModified && (
                     <div className="pt-1">
@@ -3967,6 +4055,7 @@ function MaestroWorkspace() {
       {!isWorkspaceOpen && !isCopilotOpen && (
         <FolderDirectoryDrawer
           isOpen={isDirectoryOpen}
+          hideFloatingButton
           projectData={projectData}
           selection={selection}
           onToggleOpen={(open) => {
@@ -4256,6 +4345,12 @@ function MaestroWorkspace() {
           />
         </Suspense>
       )}
+
+      <RobotMiniGameModal
+        isOpen={isRobotGameOpen}
+        themeKey={themeKey}
+        onClose={() => setIsRobotGameOpen(false)}
+      />
 
       {/* Maestro Bridge // Interconnexion de Suite */}
       <MaestroBridgeModal

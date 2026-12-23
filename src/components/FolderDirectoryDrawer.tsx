@@ -35,6 +35,7 @@ import { countAllSubSpheres, resolveSubPath } from '../utils/spatialGraph';
 
 interface FolderDirectoryDrawerProps {
   isOpen: boolean;
+  hideFloatingButton?: boolean;
   projectData: ProjectData;
   selection: SelectionState;
   onToggleOpen: (open: boolean) => void;
@@ -106,6 +107,7 @@ function hasAttachedDocument(sub: SubSphere): boolean {
 
 export function FolderDirectoryDrawer({
   isOpen,
+  hideFloatingButton = false,
   projectData,
   selection,
   onToggleOpen,
@@ -206,6 +208,7 @@ export function FolderDirectoryDrawer({
   }
 
   if (!isOpen) {
+    if (hideFloatingButton) return null;
     return (
       <button
         type="button"

@@ -34,11 +34,14 @@ import { PARTITION_STUDIO_URL } from './LandingGate';
 import { StructuredTaskSheetCard } from './StructuredTaskSheetCard';
 import type {
   ComptaTab,
+  LangCode,
   ProjectData,
   SelectionState,
   SpatialEdgeKind,
   StudioLinkInfo,
 } from '../types/maestro';
+import { SimpleVocabBanner, VocabularyToggle } from './VocabularyToggle';
+import { getInspectorVocabHint, useVocabularyMode } from '../utils/vocabularyMode';
 import { useI18n } from '../i18n/translations';
 import {
   getLocalizedNodeDescription,
@@ -154,6 +157,8 @@ export function InspectorPanel({
   onResizeWidth,
 }: InspectorPanelProps) {
   const { lang, t } = useI18n();
+  const { vocabMode } = useVocabularyMode();
+  const inspectorVocabHint = getInspectorVocabHint(lang as LangCode, vocabMode);
   const dragStateRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const [copied, setCopied] = useState(false);
   const [newPlanetName, setNewPlanetName] = useState('');
@@ -354,13 +359,17 @@ export function InspectorPanel({
       {/* BODY */}
       <div>
         {/* Quick Dossier Persistence & Undo Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 pb-3 mb-3 border-b border-white/[0.08]">
-          <span className="font-mono-tabular text-[10px] text-emerald-400/90 inline-flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span>{t('backup.autosaved')}</span>
-          </span>
+        <div className="space-y-2 pb-3 mb-3 border-b border-white/[0.08]">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="font-mono-tabular text-[10px] text-emerald-400/90 inline-flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span>{t('backup.autosaved')}</span>
+            </span>
+            <VocabularyToggle variant="compact" />
+          </div>
+          <SimpleVocabBanner hint={inspectorVocabHint} className="!py-2 !px-2.5" />
 
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center justify-end gap-1">
             {canUndo && (
               <button
                 type="button"

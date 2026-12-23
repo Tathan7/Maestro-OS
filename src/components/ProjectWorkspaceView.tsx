@@ -54,6 +54,7 @@ import {
   MaestroProjectIcon,
 } from './MaestroIcons';
 import { PARTITION_STUDIO_URL } from './LandingGate';
+import { VocabularyToggle } from './VocabularyToggle';
 
 interface ProjectWorkspaceViewProps {
   projectData: ProjectData;
@@ -142,7 +143,7 @@ export function ProjectWorkspaceView({
   onToast,
 }: ProjectWorkspaceViewProps) {
   const { lang, t } = useI18n();
-  const { vocabMode, isSimple, setVocabMode } = useVocabularyMode();
+  const { vocabMode, isSimple } = useVocabularyMode();
   const isLight = useIsLightUi();
   const v = getProjectVocabCopy(lang as LangCode, vocabMode);
 
@@ -496,56 +497,7 @@ export function ProjectWorkspaceView({
   return (
     <div className="space-y-5">
       {/* BARRE DE CHOIX DE VOCABULAIRE : SIMPLE (EXPLIQUÉ) VS TECHNIQUE (EXPERT) */}
-      <div
-        className={`rounded-xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 ${
-          isLight
-            ? 'border-slate-200 bg-white/95 shadow-sm'
-            : 'border-white/10 bg-[#10141F]/85'
-        }`}
-      >
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`font-mono-tabular text-[10px] uppercase tracking-wider font-semibold ${mutedText}`}>
-              {v.toggleLabel}
-            </span>
-            {isSimple && v.modeHint && (
-              <span className={`text-xs ${bodyText}`}>{v.modeHint}</span>
-            )}
-          </div>
-        </div>
-
-        <div
-          role="group"
-          aria-label={v.toggleLabel}
-          className={`inline-flex rounded-lg border p-0.5 gap-0.5 shrink-0 ${
-            isLight
-              ? 'border-slate-300 bg-slate-100'
-              : 'border-white/12 bg-[#0A0C12]'
-          }`}
-        >
-          {(['simple', 'technical'] as const).map((mode) => {
-            const active = vocabMode === mode;
-            return (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setVocabMode(mode)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
-                  active
-                    ? isLight
-                      ? 'bg-slate-900 text-[#F8FAFC] shadow-sm'
-                      : 'bg-white text-[#0A0C12] shadow-sm'
-                    : isLight
-                      ? 'text-slate-700 hover:text-slate-900'
-                      : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                {mode === 'simple' ? v.simpleBtn : v.technicalBtn}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <VocabularyToggle variant="bar" />
 
       {/* ÉTOILE CENTRALE / COEUR DU PROJET */}
       <section
