@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, HelpCircle } from 'lucide-react';
 import { useI18n } from '../i18n/translations';
 import { InteractiveGalaxy } from './InteractiveGalaxy';
 import { LanguageDropdown } from './LanguageDropdown';
 import { MaestroLogo } from './MaestroLogo';
 import { MaestroPartitionIcon, MaestroTutorialIcon } from './MaestroIcons';
+import type { AppearanceMode, SurfaceMode } from '../utils/themes';
 
 export const LANDING_GATE_SKIP_STORAGE_KEY = 'maestro_skip_landing_gate_v1';
 export const PARTITION_STUDIO_URL =
@@ -33,14 +34,20 @@ export function writeSkipLandingGatePreference(skip: boolean): void {
 interface LandingGateProps {
   isOpen: boolean;
   effectsEnabled: boolean;
+  appearanceMode?: AppearanceMode;
+  surfaceMode?: SurfaceMode;
   onUnlock: () => void;
+  onOpenBriefing?: () => void;
   onOpenTutorial: () => void;
 }
 
 export function LandingGate({
   isOpen,
   effectsEnabled,
+  appearanceMode = 'night',
+  surfaceMode = 'galaxy',
   onUnlock,
+  onOpenBriefing,
   onOpenTutorial,
 }: LandingGateProps) {
   const { t } = useI18n();
@@ -114,7 +121,7 @@ export function LandingGate({
       role="dialog"
       aria-modal="true"
       aria-label="Maestro OS — Orchestra Suite"
-      className={`fixed inset-0 z-[60] flex flex-col items-center justify-center px-6 py-10 bg-gradient-to-b from-[#05070C] to-[#0A0D16] text-[#E2E8F0] overflow-hidden select-none transition-opacity duration-300 ease-out ${
+      className={`maestro-surface-dialog fixed inset-0 z-[60] flex flex-col items-center justify-center px-6 py-10 bg-gradient-to-b from-[#05070C] to-[#0A0D16] text-[#E2E8F0] overflow-hidden select-none transition-opacity duration-300 ease-out ${
         isExiting
           ? 'opacity-0 pointer-events-none'
           : 'opacity-100 pointer-events-auto'
@@ -125,13 +132,15 @@ export function LandingGate({
         <InteractiveGalaxy
           effectsEnabled={effectsEnabled}
           hoverBoost={isCtaHovered}
+          appearanceMode={appearanceMode}
+          surfaceMode={surfaceMode}
         />
       </div>
 
       {/* Subtle deep cosmic radial vignette (strictly pointer-events-none) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
+        className="maestro-briefing-vignette pointer-events-none fixed inset-0 z-0"
         style={{
           background:
             'radial-gradient(circle at 50% 42%, transparent 24%, rgba(5,7,12,0.68) 100%)',
@@ -146,7 +155,7 @@ export function LandingGate({
       {/* Main Centered Editorial Hero & Interactive Controls */}
       <div className="relative z-50 pointer-events-auto max-w-xl w-full flex flex-col items-center text-center">
         {/* ORCHESTRA SUITE Badge */}
-        <div className="inline-flex items-center px-3 py-1 rounded-full bg-[#121621]/72 border border-white/[0.08] backdrop-blur-xl mb-7 pointer-events-none">
+        <div className="maestro-surface-pill inline-flex items-center px-3 py-1 rounded-full bg-[#121621]/72 border border-white/[0.08] backdrop-blur-xl mb-7 pointer-events-none">
           <span className="font-mono-tabular text-[10px] font-semibold tracking-[0.24em] uppercase text-[#94A3B8]">
             {t('landingGate.suiteBadge')}
           </span>
@@ -175,7 +184,7 @@ export function LandingGate({
           onClick={handleEnterWorkspace}
           onMouseEnter={() => setIsCtaHovered(true)}
           onMouseLeave={() => setIsCtaHovered(false)}
-          className="group relative z-50 pointer-events-auto inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-[#E2E8F0] hover:bg-[#F1F5F9] text-[#0A0C12] font-semibold text-sm tracking-wide shadow-lg cursor-pointer transition-all duration-200 active:scale-[0.98]"
+          className="maestro-primary-cta group relative z-50 pointer-events-auto inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-[#E2E8F0] hover:bg-[#F1F5F9] text-[#0A0C12] font-semibold text-sm tracking-wide shadow-lg cursor-pointer transition-all duration-200 active:scale-[0.98]"
         >
           <span>{t('landingGate.ctaOpen')}</span>
           <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -183,10 +192,21 @@ export function LandingGate({
 
         {/* Secondary Discrete Links */}
         <div className="relative z-50 pointer-events-auto mt-6 flex flex-wrap items-center justify-center gap-3">
+          {onOpenBriefing && (
+            <button
+              type="button"
+              onClick={onOpenBriefing}
+              className="maestro-surface-pill inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#121621]/72 hover:bg-white/[0.08] border border-white/[0.12] text-xs text-[#E2E8F0] hover:text-[#F1F5F9] backdrop-blur-xl cursor-pointer transition-colors"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-[#C7D2E6]" />
+              <span>{t('landingGate.briefingBtn')}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenTutorial}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#121621]/72 hover:bg-white/[0.08] border border-white/[0.08] text-xs text-[#94A3B8] hover:text-[#F1F5F9] backdrop-blur-xl cursor-pointer transition-colors"
+            className="maestro-surface-pill inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#121621]/72 hover:bg-white/[0.08] border border-white/[0.08] text-xs text-[#94A3B8] hover:text-[#F1F5F9] backdrop-blur-xl cursor-pointer transition-colors"
           >
             <MaestroTutorialIcon size={14} className="text-[#94A3B8]" />
             <span>{t('landingGate.tutorialBtn')}</span>
@@ -196,7 +216,7 @@ export function LandingGate({
             href={PARTITION_STUDIO_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#121621]/72 hover:bg-white/[0.08] border border-white/[0.08] text-xs text-[#94A3B8] hover:text-[#F1F5F9] backdrop-blur-xl transition-colors"
+            className="maestro-surface-pill inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#121621]/72 hover:bg-white/[0.08] border border-white/[0.08] text-xs text-[#94A3B8] hover:text-[#F1F5F9] backdrop-blur-xl transition-colors"
           >
             <MaestroPartitionIcon size={14} className="text-[#94A3B8]" />
             <span>{t('landingGate.partitionLink')}</span>
@@ -205,12 +225,12 @@ export function LandingGate({
         </div>
 
         {/* Skip on Startup Preference */}
-        <label className="relative z-50 pointer-events-auto mt-8 inline-flex items-center gap-2 text-xs text-[#94A3B8] hover:text-[#E2E8F0] cursor-pointer select-none transition-colors">
+        <label className="maestro-checkbox-label relative z-50 pointer-events-auto mt-8 inline-flex items-center gap-2 text-xs text-[#94A3B8] hover:text-[#E2E8F0] cursor-pointer select-none transition-colors">
           <input
             type="checkbox"
             checked={skipOnStartup}
             onChange={(e) => handleToggleSkip(e.target.checked)}
-            className="w-3.5 h-3.5 rounded accent-[#C7D2E6] cursor-pointer"
+            className="w-3.5 h-3.5 rounded accent-[#0F172A] cursor-pointer"
           />
           <span>{t('landingGate.skipStartup')}</span>
         </label>

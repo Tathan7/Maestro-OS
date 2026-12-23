@@ -1612,11 +1612,14 @@ export function CloudConnectorsModal({
                     disabled={scanningLocal}
                     onClick={async () => {
                       setScanningLocal(true);
-                      await Promise.all([
-                        detectLocalOllama(aiConfig.ollamaUrl),
-                        detectLocalLmStudio(aiConfig.lmstudioUrl),
-                      ]);
-                      setScanningLocal(false);
+                      try {
+                        await Promise.all([
+                          detectLocalOllama(aiConfig.ollamaUrl, { force: true }),
+                          detectLocalLmStudio(aiConfig.lmstudioUrl, { force: true }),
+                        ]);
+                      } finally {
+                        setScanningLocal(false);
+                      }
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border border-white/15 bg-white/[0.05] hover:bg-white/12 text-zinc-200 cursor-pointer disabled:opacity-50 shrink-0"
                   >

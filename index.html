@@ -16,6 +16,163 @@
   </head>
   <body class="bg-[#0A0C12] text-[#E2E8F0] antialiased overflow-hidden">
     <div id="root"></div>
+    <script>
+      (function () {
+        var OVERLAY_ID = 'maestro-fatal-crash-overlay';
+        var CLEAR_KEYS = [
+          'maestro_autosave_v1',
+          'maestro_mozart_preconfig_v1',
+          'maestro_appearance_mode_v1',
+          'maestro_surface_mode_v1',
+          'maestro_skip_landing_gate',
+          'maestro_skip_intro',
+          'maestro_terminal_user_styles_v1',
+          'maestro_doc_studio_draft_v1',
+        ];
+        function shouldIgnore(msg) {
+          if (!msg) return false;
+          var s = String(msg).toLowerCase();
+          if (s.indexOf('resizeobserver loop') !== -1) return true;
+          if (
+            s.indexOf('websocket') !== -1 &&
+            (s.indexOf('vite') !== -1 || s.indexOf('closed without opened') !== -1)
+          ) {
+            return true;
+          }
+          return false;
+        }
+        function showCrashOverlay(title, detail) {
+          if (shouldIgnore(title) || shouldIgnore(detail)) return;
+          if (document.getElementById(OVERLAY_ID)) {
+            var existingPre = document.getElementById(OVERLAY_ID + '-detail');
+            if (existingPre && detail) {
+              existingPre.textContent = existingPre.textContent + '\n\n' + String(detail);
+            }
+            return;
+          }
+          var rootHost = document.body || document.documentElement;
+          if (!rootHost) return;
+          var overlay = document.createElement('div');
+          overlay.id = OVERLAY_ID;
+          overlay.setAttribute('role', 'alert');
+          overlay.style.cssText =
+            'position:fixed;inset:0;z-index:2147483647;background:#0A0C12;color:#F1F5F9;' +
+            'display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;' +
+            'font-family:"DM Sans",system-ui,-apple-system,sans-serif;box-sizing:border-box;';
+
+          var card = document.createElement('div');
+          card.style.cssText =
+            'width:100%;max-width:680px;background:#111520;border:1px solid rgba(239,107,107,0.55);' +
+            'border-radius:16px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.65);box-sizing:border-box;';
+
+          var badge = document.createElement('div');
+          badge.textContent = 'MAESTRO OS · DIAGNOSTIC DE DÉMARRAGE';
+          badge.style.cssText =
+            'font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:700;' +
+            'letter-spacing:0.14em;color:#EF6B6B;margin-bottom:10px;';
+
+          var heading = document.createElement('h1');
+          heading.textContent = String(title || 'Erreur fatale détectée au chargement');
+          heading.style.cssText =
+            'margin:0 0 8px 0;font-size:19px;font-weight:600;line-height:1.3;color:#F1F5F9;';
+
+          var sub = document.createElement('p');
+          sub.textContent =
+            'Cette alerte a intercepté une erreur hors React pour éviter un écran blanc.';
+          sub.style.cssText = 'margin:0 0 16px 0;font-size:13px;color:#94A3B8;line-height:1.5;';
+
+          var pre = document.createElement('pre');
+          pre.id = OVERLAY_ID + '-detail';
+          pre.textContent = String(detail || 'Aucun détail supplémentaire fourni.');
+          pre.style.cssText =
+            'margin:0 0 18px 0;padding:14px;border-radius:10px;background:#07090F;' +
+            'border:1px solid rgba(255,255,255,0.12);color:#FCA5A5;font-size:11px;' +
+            'font-family:"JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word;' +
+            'max-height:240px;overflow:auto;';
+
+          var row = document.createElement('div');
+          row.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;';
+
+          var resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.textContent = 'Réinitialisation d’urgence';
+          resetBtn.style.cssText =
+            'padding:10px 16px;border-radius:10px;border:1px solid #EF6B6B;background:#E05252;' +
+            'color:#F6F5F2;font-size:12px;font-weight:600;cursor:pointer;';
+          resetBtn.onclick = function () {
+            try {
+              for (var i = 0; i < CLEAR_KEYS.length; i++) {
+                localStorage.removeItem(CLEAR_KEYS[i]);
+              }
+            } catch (e) {}
+            window.location.href = window.location.pathname || '/';
+          };
+
+          var reloadBtn = document.createElement('button');
+          reloadBtn.type = 'button';
+          reloadBtn.textContent = 'Recharger';
+          reloadBtn.style.cssText =
+            'padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);' +
+            'background:rgba(255,255,255,0.07);color:#F1F5F9;font-size:12px;font-weight:600;cursor:pointer;';
+          reloadBtn.onclick = function () {
+            window.location.reload();
+          };
+
+          row.appendChild(resetBtn);
+          row.appendChild(reloadBtn);
+          card.appendChild(badge);
+          card.appendChild(heading);
+          card.appendChild(sub);
+          card.appendChild(pre);
+          card.appendChild(row);
+          overlay.appendChild(card);
+          rootHost.appendChild(overlay);
+        }
+
+        window.__MAESTRO_SHOW_CRASH__ = showCrashOverlay;
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event && event.target;
+            if (target && target !== window && target.tagName === 'SCRIPT') {
+              showCrashOverlay(
+                'Échec de chargement d’un module JavaScript',
+                'Script: ' + (target.src || 'inline')
+              );
+              return;
+            }
+            var err = event && event.error;
+            var msg = (event && event.message) || (err && err.message) || 'Erreur JavaScript';
+            var loc =
+              event && event.filename
+                ? '\nFichier: ' + event.filename + ':' + event.lineno + ':' + event.colno
+                : '';
+            var stack = err && err.stack ? '\n\n' + err.stack : '';
+            showCrashOverlay('Erreur d’exécution interceptée', msg + loc + stack);
+          },
+          true
+        );
+
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason;
+          var msg =
+            reason && reason.message
+              ? reason.message
+              : typeof reason === 'string'
+                ? reason
+                : 'Promesse rejetée non interceptée';
+          var stack = reason && reason.stack ? '\n\n' + reason.stack : '';
+          if (shouldIgnore(msg) || shouldIgnore(stack)) {
+            if (event && typeof event.preventDefault === 'function') {
+              event.preventDefault();
+            }
+            return;
+          }
+          showCrashOverlay('Promesse rejetée au démarrage', msg + stack);
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

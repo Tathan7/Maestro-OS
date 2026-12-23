@@ -1,4 +1,3 @@
-import Tesseract from 'tesseract.js';
 import type { LangCode } from '../types/maestro';
 import {
   cleanNormalizedText,
@@ -536,8 +535,13 @@ export async function parseReceiptOrBankFileLocally(
     options.onProgress?.(`OCR Tesseract.js: ${file.name}`);
     let ocrText = '';
     try {
-      const res = await Tesseract.recognize(file, 'fra+eng');
-      ocrText = res?.data?.text || '';
+      const tesseractMod = await import('tesseract.js');
+      const recognize =
+        tesseractMod.recognize || tesseractMod.default?.recognize;
+      if (typeof recognize === 'function') {
+        const res = await recognize(file, 'fra+eng');
+        ocrText = res?.data?.text || '';
+      }
     } catch {
       // Offline / CDN fallback: fall back cleanly to filename heuristics without failing import
       ocrText = file.name;

@@ -1,10 +1,6 @@
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import mammoth from 'mammoth';
 import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 export interface NormalizedDocument {
   name: string;
@@ -623,6 +619,13 @@ export async function extractTextFromAnyFile(file: File): Promise<string> {
   }
 
   if (name.endsWith('.pdf')) {
+    const [pdfjsLib, workerMod] = await Promise.all([
+      import('pdfjs-dist'),
+      import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+    ]);
+    if (pdfjsLib.GlobalWorkerOptions && workerMod?.default) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = workerMod.default;
+    }
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     const pages: string[] = [];
@@ -678,6 +681,30 @@ export async function extractTextFromAnyFile(file: File): Promise<string> {
       }
     }
     return cleanNormalizedText(extracted);
+  }
+
+  if (
+    name.endsWith('.png') ||
+    name.endsWith('.jpg') ||
+    name.endsWith('.jpeg') ||
+    name.endsWith('.webp')
+  ) {
+    try {
+      const tesseractMod = await import('tesseract.js');
+      const recognize =
+        tesseractMod.recognize || tesseractMod.default?.recognize;
+      if (typeof recognize === 'function') {
+        const result = await recognize(file, 'fra+eng');
+        const ocrText = cleanNormalizedText(result?.data?.text || '');
+        if (ocrText.length >= 6) {
+          return ocrText;
+        }
+      }
+    } catch {
+      // Offline or OCR worker unavailable: return structured file metadata below
+    }
+    const baseLabel = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ');
+    return `Image importee: ${baseLabel} (${file.type || 'image'}, ${Math.round(file.size / 1024)} KB)`;
   }
 
   const fallbackBuffer = await file.arrayBuffer();

@@ -1,4 +1,5 @@
-import type { Pole, ProjectData, SelectionState, SubSphere } from '../types/maestro';
+import type { LangCode, Pole, ProjectData, SelectionState, SubSphere } from '../types/maestro';
+import { getLocalizedNodeTitle } from './nodeLocalization';
 
 export interface FlattenedSpatialNode {
   id: string;
@@ -75,7 +76,45 @@ export function countAllSubSpheres(subSpheres: SubSphere[]): {
   return { total, verified, warnings };
 }
 
-export function flattenSpatialNodes(projectData: ProjectData): FlattenedSpatialNode[] {
+export function computeSubSphereCompletion(sub: SubSphere): number {
+  const sheet = sub.taskSheet;
+  const totalSteps = sheet?.steps?.length ?? 0;
+  if (totalSteps > 0 && Array.isArray(sheet?.completedSteps)) {
+    const validDone = new Set(
+      sheet.completedSteps.filter(
+        (idx) => typeof idx === 'number' && Number.isInteger(idx) && idx >= 0 && idx < totalSteps
+      )
+    ).size;
+    return Math.min(1, Math.max(0, validDone / totalSteps));
+  }
+  if (sub.workStatus === 'done' || sub.status === 'verified') return 1;
+  if (sub.workStatus === 'in_progress') return 0.5;
+  return 0;
+}
+
+export function computePoleProgressRatio(pole: Pole): number {
+  let totalNodes = 0;
+  let scoreSum = 0;
+  const walk = (items: SubSphere[]) => {
+    for (const s of items) {
+      totalNodes += 1;
+      scoreSum += computeSubSphereCompletion(s);
+      if (s.children && s.children.length > 0) {
+        walk(s.children);
+      }
+    }
+  };
+  walk(pole.subSpheres || []);
+  if (totalNodes === 0) {
+    return Math.max(0, Math.min(1, (pole.progressPct ?? 0) / 100));
+  }
+  return Math.max(0, Math.min(1, scoreSum / totalNodes));
+}
+
+export function flattenSpatialNodes(
+  projectData: ProjectData,
+  lang?: LangCode
+): FlattenedSpatialNode[] {
   const out: FlattenedSpatialNode[] = [];
 
   const walkSubs = (
@@ -88,7 +127,8 @@ export function flattenSpatialNodes(projectData: ProjectData): FlattenedSpatialN
   ) => {
     subs.forEach((s, idx) => {
       const path = [...prefixPath, idx];
-      const label = `${parentLabel} / ${s.name}`;
+      const subTitle = lang ? getLocalizedNodeTitle(s, lang) : s.name;
+      const label = `${parentLabel} / ${subTitle}`;
       out.push({
         id: s.id,
         label,
@@ -105,16 +145,17 @@ export function flattenSpatialNodes(projectData: ProjectData): FlattenedSpatialN
   };
 
   projectData.poles.forEach((pole, poleIdx) => {
+    const poleTitle = lang ? getLocalizedNodeTitle(pole, lang) : pole.name;
     out.push({
       id: pole.id,
-      label: pole.name,
+      label: poleTitle,
       kind: 'pole',
       poleIdx,
       subPath: [],
       depth: 0,
     });
     if (pole.subSpheres.length > 0) {
-      walkSubs(pole.subSpheres, poleIdx, [], 1, pole.id, pole.name);
+      walkSubs(pole.subSpheres, poleIdx, [], 1, pole.id, poleTitle);
     }
   });
 

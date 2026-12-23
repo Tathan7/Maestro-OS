@@ -19,6 +19,12 @@ import type {
   StudyModuleId,
 } from '../types/maestro';
 import { useI18n } from '../i18n/translations';
+import {
+  getLocalizedNodeDescription,
+  getLocalizedNodeFile,
+  getLocalizedNodeSource,
+  getLocalizedNodeTitle,
+} from '../utils/nodeLocalization';
 import { getSubSphereAtPath, resolveSubPath } from '../utils/spatialGraph';
 import { extractNumericSeriesFromProject } from '../utils/econometricsEngine';
 import type { SdkAddSpherePayload, SdkAddSphereResult } from '../utils/maestroSdkBridge';
@@ -26,6 +32,7 @@ import type { AppearanceMode } from '../utils/themes';
 import { CustomModuleView } from './CustomModuleView';
 import { EconometricsLabCard } from './EconometricsLabCard';
 import { PARTITION_STUDIO_URL } from './LandingGate';
+import { StructuredTaskSheetCard } from './StructuredTaskSheetCard';
 import { StudyModulesView } from './StudyModulesView';
 
 interface ModuleWorkspaceViewProps {
@@ -61,6 +68,12 @@ interface ModuleWorkspaceViewProps {
   onSdkSetTheme?: (
     themeOrColor: string
   ) => Promise<{ ok: boolean; applied: string }> | { ok: boolean; applied: string };
+  onToggleTaskStep?: (
+    poleIdx: number,
+    subPath: number[],
+    stepIndex: number,
+    nextCompleted: number[]
+  ) => void;
 }
 
 export function ModuleWorkspaceView({
@@ -82,10 +95,11 @@ export function ModuleWorkspaceView({
   onOpenAiConnectors,
   onSdkAddSphere,
   onSdkSetTheme,
+  onToggleTaskStep,
 }: ModuleWorkspaceViewProps) {
   void externalStudioHref;
   void onSyncStudioLink;
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
 
   const poleIdx =
     selection.poleIdx >= 0 && projectData.poles[selection.poleIdx]
@@ -119,16 +133,24 @@ export function ModuleWorkspaceView({
       ? activeSub?.customModule
       : activePole.customModule;
 
+  const activePoleTitle = getLocalizedNodeTitle(activePole, lang);
+  const activePoleRole = getLocalizedNodeDescription(activePole, lang);
+  const activeSubTitle = activeSub ? getLocalizedNodeTitle(activeSub, lang) : '';
+  const activeSubDesc = activeSub ? getLocalizedNodeDescription(activeSub, lang) : '';
+  const activeSubFile = activeSub ? getLocalizedNodeFile(activeSub, lang) : '';
+
   const isEconContext =
     /analyse|modele|modèle|stat|econ|adf|granger|ardl|var/i.test(
-      `${activePole.id} ${activePole.name} ${activeSub?.name || ''} ${activeSub?.source || ''}`
+      `${activePole.id} ${activePole.name} ${activePoleTitle} ${activeSub?.name || ''} ${activeSubTitle} ${activeSub?.source || ''}`
     ) || extractNumericSeriesFromProject(projectData).length > 0;
 
   const defaultEconTab: 'adf' | 'granger' | 'ardl' = /ardl/i.test(
-    `${activeSub?.name || ''} ${activePole.name}`
+    `${activeSub?.name || ''} ${activeSubTitle} ${activePole.name} ${activePoleTitle}`
   )
     ? 'ardl'
-    : /granger|var|causal/i.test(`${activeSub?.name || ''} ${activePole.name}`)
+    : /granger|var|causal/i.test(
+          `${activeSub?.name || ''} ${activeSubTitle} ${activePole.name} ${activePoleTitle}`
+        )
       ? 'granger'
       : 'adf';
 
@@ -166,8 +188,8 @@ export function ModuleWorkspaceView({
             </span>
           </div>
           <h1 className="text-sm sm:text-base font-semibold text-[#F1F5F9] truncate">
-            {activePole.name}
-            {activeSub && !isStudyModule ? ` · ${activeSub.name}` : ''}
+            {activePoleTitle}
+            {activeSub && !isStudyModule ? ` · ${activeSubTitle}` : ''}
           </h1>
         </div>
       </div>
@@ -185,7 +207,7 @@ export function ModuleWorkspaceView({
                 : 'bg-[#0A0C12]/60 border-white/[0.08] text-[#94A3B8] hover:text-[#F1F5F9]'
             }`}
           >
-            {p.name}
+            {getLocalizedNodeTitle(p, lang)}
           </button>
         ))}
       </div>
@@ -196,7 +218,7 @@ export function ModuleWorkspaceView({
     return (
       <section
         id="module-workspace-view"
-        aria-label={activePole.name}
+        aria-label={activePoleTitle}
         className="fixed inset-0 z-25 pt-16 bg-transparent flex flex-col overflow-hidden transition-colors"
       >
         {workspaceNavBar}
@@ -220,7 +242,7 @@ export function ModuleWorkspaceView({
   return (
     <section
       id="module-workspace-view"
-      aria-label={activePole.name}
+      aria-label={activePoleTitle}
       className="fixed inset-0 z-25 overflow-y-auto overflow-x-hidden bg-transparent select-text transition-colors"
     >
       <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-12 box-border space-y-5">
@@ -241,9 +263,9 @@ export function ModuleWorkspaceView({
             <div className="rounded-2xl border border-white/[0.08] bg-[#121621]/72 backdrop-blur-xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-lg">
               <div>
                 <h2 className="text-lg font-semibold text-[#F1F5F9]">
-                  {activePole.name}
+                  {activePoleTitle}
                 </h2>
-                <p className="text-xs text-[#94A3B8] mt-1">{activePole.role}</p>
+                <p className="text-xs text-[#94A3B8] mt-1">{activePoleRole}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {!projectData.isStudyMode && onEditCustomModule && (
@@ -329,10 +351,10 @@ export function ModuleWorkspaceView({
                         )}
                         <div className="min-w-0">
                           <div className="text-xs font-semibold truncate">
-                            {sub.name}
+                            {getLocalizedNodeTitle(sub, lang)}
                           </div>
                           <div className="font-mono-tabular text-[10px] text-[#94A3B8] truncate mt-0.5">
-                            {sub.file || sub.source}
+                            {getLocalizedNodeFile(sub, lang) || getLocalizedNodeSource(sub, lang)}
                           </div>
                         </div>
                       </div>
@@ -363,11 +385,11 @@ export function ModuleWorkspaceView({
                           </button>
                         )}
                         <h3 className="text-base font-semibold text-[#F1F5F9]">
-                          {activeSub.name}
+                          {activeSubTitle}
                         </h3>
-                        {activeSub.description && (
+                        {activeSubDesc && (
                           <p className="text-xs text-[#E2E8F0] mt-1">
-                            {activeSub.description}
+                            {activeSubDesc}
                           </p>
                         )}
                         <p className="font-mono-tabular text-[11px] text-[#94A3B8] mt-1.5">
@@ -376,6 +398,20 @@ export function ModuleWorkspaceView({
                         </p>
                       </div>
                     </div>
+
+                    {activeSub.taskSheet && (
+                      <StructuredTaskSheetCard
+                        sheet={activeSub.taskSheet}
+                        onToggleStep={(stepIdx, nextCompleted) =>
+                          onToggleTaskStep?.(
+                            poleIdx,
+                            activeSubPath,
+                            stepIdx,
+                            nextCompleted
+                          )
+                        }
+                      />
+                    )}
 
                     {activeSub.children && activeSub.children.length > 0 && (
                       <div className="space-y-1.5">
@@ -401,7 +437,7 @@ export function ModuleWorkspaceView({
                                 }
                                 className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-white/[0.08] bg-[#0A0C12]/60 hover:border-white/25 text-xs text-[#E2E8F0] cursor-pointer"
                               >
-                                <span className="truncate">{child.name}</span>
+                                <span className="truncate">{getLocalizedNodeTitle(child, lang)}</span>
                                 <ArrowRight className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
                               </button>
                             );
@@ -413,8 +449,8 @@ export function ModuleWorkspaceView({
                     <label className="flex flex-col items-center justify-center gap-2 border border-dashed border-white/20 bg-[#0A0C12]/55 hover:border-white/45 rounded-xl p-5 text-center text-xs text-[#E2E8F0] cursor-pointer">
                       <Upload className="w-4 h-4 text-[#94A3B8]" />
                       <span>
-                        {activeSub.file
-                          ? t('inspector.indexedReplace', { file: activeSub.file })
+                        {activeSubFile
+                          ? t('inspector.indexedReplace', { file: activeSubFile })
                           : t('inspector.dropDoc')}
                       </span>
                       <input

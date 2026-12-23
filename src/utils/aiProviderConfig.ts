@@ -417,18 +417,42 @@ export function chooseBestOllamaModel(models: string[]): string | null {
   return models[0];
 }
 
+function shouldSkipAutoLoopbackProbe(baseUrl: string, force?: boolean): boolean {
+  if (force || typeof window === 'undefined') return false;
+  try {
+    const parsed = new URL(baseUrl);
+    const isLoopbackTarget =
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '127.0.0.1' ||
+      parsed.hostname === '::1';
+    const isPageHttps = window.location.protocol === 'https:';
+    const isPageLocal =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname === '::1';
+    return isLoopbackTarget && isPageHttps && !isPageLocal;
+  } catch {
+    return true;
+  }
+}
+
 export async function detectLocalOllama(
-  customUrl?: string
+  customUrl?: string,
+  options?: { force?: boolean }
 ): Promise<OllamaDetectionState> {
   const cfg = loadAiConfig();
   const baseUrl = (customUrl || cfg.ollamaUrl || 'http://localhost:11434')
     .trim()
     .replace(/\/+$/, '');
 
-  if (!/^https?:\/\//i.test(baseUrl)) {
+  if (
+    !/^https?:\/\//i.test(baseUrl) ||
+    (cfg.provider !== 'ollama' && shouldSkipAutoLoopbackProbe(baseUrl, options?.force))
+  ) {
     emitOllamaState({
       detected: false,
       checking: false,
+      url: baseUrl,
       selectedModel: null,
       availableModels: [],
       checkedAt: Date.now(),
@@ -527,7 +551,8 @@ export function subscribeLmStudioDetection(
 }
 
 export async function detectLocalLmStudio(
-  customUrl?: string
+  customUrl?: string,
+  options?: { force?: boolean }
 ): Promise<LmStudioDetectionState> {
   const cfg = loadAiConfig();
   const rawBase = (customUrl || cfg.lmstudioUrl || 'http://localhost:1234/v1')
@@ -535,10 +560,14 @@ export async function detectLocalLmStudio(
     .replace(/\/+$/, '');
   const baseUrl = rawBase.endsWith('/v1') ? rawBase : `${rawBase}/v1`;
 
-  if (!/^https?:\/\//i.test(baseUrl)) {
+  if (
+    !/^https?:\/\//i.test(baseUrl) ||
+    (cfg.provider !== 'lmstudio' && shouldSkipAutoLoopbackProbe(baseUrl, options?.force))
+  ) {
     emitLmStudioState({
       detected: false,
       checking: false,
+      url: baseUrl,
       selectedModel: null,
       availableModels: [],
       checkedAt: Date.now(),
@@ -1289,7 +1318,7 @@ export async function testAiConnection(
   }
 
   if (cfg.provider === 'ollama') {
-    const snap = await detectLocalOllama(cfg.ollamaUrl);
+    const snap = await detectLocalOllama(cfg.ollamaUrl, { force: true });
     if (!snap.detected) {
       return {
         ok: false,
@@ -1329,7 +1358,7 @@ export async function testAiConnection(
   }
 
   if (cfg.provider === 'lmstudio') {
-    const snap = await detectLocalLmStudio(cfg.lmstudioUrl);
+    const snap = await detectLocalLmStudio(cfg.lmstudioUrl, { force: true });
     const chosenModel = snap.selectedModel || cfg.model || 'local-model';
     try {
       const text = await callOpenAiCompatibleChat(

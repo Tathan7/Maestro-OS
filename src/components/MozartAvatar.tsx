@@ -1,6 +1,6 @@
 interface MozartAvatarProps {
   isThinking?: boolean;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
 }
 
@@ -10,9 +10,21 @@ export function MozartAvatar({
   className = '',
 }: MozartAvatarProps) {
   const boxSize =
-    size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-10 h-10' : 'w-9 h-9';
+    size === 'xs'
+      ? 'w-5 h-5'
+      : size === 'sm'
+        ? 'w-7 h-7'
+        : size === 'lg'
+          ? 'w-10 h-10'
+          : 'w-9 h-9';
   const coreSize =
-    size === 'sm' ? 'w-3 h-3' : size === 'lg' ? 'w-4 h-4' : 'w-3.5 h-3.5';
+    size === 'xs'
+      ? 'w-2 h-2'
+      : size === 'sm'
+        ? 'w-3 h-3'
+        : size === 'lg'
+          ? 'w-4 h-4'
+          : 'w-3.5 h-3.5';
 
   return (
     <div

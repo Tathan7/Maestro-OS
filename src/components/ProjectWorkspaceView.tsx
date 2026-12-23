@@ -25,6 +25,12 @@ import type {
   SubSphere,
 } from '../types/maestro';
 import { useI18n } from '../i18n/translations';
+import {
+  getLocalizedNodeDescription,
+  getLocalizedNodeTitle,
+  getLocalizedProjectObjective,
+  getLocalizedProjectSummary,
+} from '../utils/nodeLocalization';
 import { cloneProject } from '../data/presets';
 import {
   analyzeProjectBottlenecks,
@@ -402,10 +408,11 @@ export function ProjectWorkspaceView({
     }> = [];
     projectData.poles.forEach((pole, poleIdx) => {
       if (kanbanPoleFilter >= 0 && kanbanPoleFilter !== poleIdx) return;
+      const localizedPoleName = getLocalizedNodeTitle(pole, lang);
       pole.subSpheres.forEach((sub, subIdx) => {
         list.push({
           poleIdx,
-          poleName: pole.name,
+          poleName: localizedPoleName,
           subIdx,
           sub,
           ws: resolveSubWorkStatus(sub),
@@ -413,7 +420,7 @@ export function ProjectWorkspaceView({
       });
     });
     return list;
-  }, [projectData.poles, kanbanPoleFilter]);
+  }, [projectData.poles, kanbanPoleFilter, lang]);
 
   return (
     <div className="space-y-5">
@@ -437,7 +444,7 @@ export function ProjectWorkspaceView({
                 </label>
                 <input
                   type="text"
-                  value={meta.objective}
+                  value={getLocalizedProjectObjective(meta, lang)}
                   onChange={(e) => updateMeta({ objective: e.target.value })}
                   placeholder={t('projet.objectivePlaceholder')}
                   className="w-full rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-red-400/50"
@@ -458,7 +465,7 @@ export function ProjectWorkspaceView({
 
             {meta.executiveSummary && (
               <p className="text-xs text-slate-300 leading-relaxed">
-                {meta.executiveSummary}
+                {getLocalizedProjectSummary(meta, lang)}
               </p>
             )}
           </div>
@@ -550,7 +557,7 @@ export function ProjectWorkspaceView({
               <option value={-1}>{t('projet.mozartNewPhaseOption')}</option>
               {projectData.poles.map((p, idx) => (
                 <option key={p.id} value={idx}>
-                  {p.name}
+                  {getLocalizedNodeTitle(p, lang)}
                 </option>
               ))}
             </select>
@@ -732,10 +739,10 @@ export function ProjectWorkspaceView({
                         className="text-left group min-w-0"
                       >
                         <h3 className="text-sm font-semibold text-slate-100 group-hover:text-red-200 transition truncate">
-                          {pole.name}
+                          {getLocalizedNodeTitle(pole, lang)}
                         </h3>
                         <p className="text-xs text-slate-400 mt-0.5 line-clamp-2">
-                          {pole.role}
+                          {getLocalizedNodeDescription(pole, lang)}
                         </p>
                       </button>
 
@@ -802,7 +809,7 @@ export function ProjectWorkspaceView({
                               onClick={() => handleMergePole(pIdx, tIdx)}
                               className="rounded-md border border-white/15 bg-white/[0.06] px-2 py-1 text-[11px] text-slate-100 hover:border-red-400/50"
                             >
-                              {targetPole.name}
+                              {getLocalizedNodeTitle(targetPole, lang)}
                             </button>
                           )
                         )}
@@ -886,7 +893,7 @@ export function ProjectWorkspaceView({
                                         : 'text-slate-100'
                                     }`}
                                   >
-                                    {sub.name}
+                                    {getLocalizedNodeTitle(sub, lang)}
                                   </div>
                                   {(sub.dueDate || sub.assignee) && (
                                     <div className="text-[11px] text-slate-500 font-mono-tabular truncate">
@@ -985,7 +992,7 @@ export function ProjectWorkspaceView({
               <option value={-1}>{t('projet.allPhasesFilter')}</option>
               {projectData.poles.map((p, idx) => (
                 <option key={p.id} value={idx}>
-                  {p.name}
+                  {getLocalizedNodeTitle(p, lang)}
                 </option>
               ))}
             </select>
@@ -1029,7 +1036,7 @@ export function ProjectWorkspaceView({
                           }
                           className="text-left text-xs font-semibold text-slate-100 hover:text-red-200 transition block"
                         >
-                          {item.sub.name}
+                          {getLocalizedNodeTitle(item.sub, lang)}
                         </button>
                         {(item.sub.dueDate || item.sub.assignee) && (
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono-tabular">
@@ -1096,7 +1103,23 @@ export function ProjectWorkspaceView({
                               : 'bg-emerald-500/10 text-emerald-300 border-emerald-400/30'
                         }`}
                       >
-                        {rk.severity}
+                        {rk.severity === 'high'
+                          ? lang === 'zh'
+                            ? '高'
+                            : lang === 'en'
+                              ? 'High'
+                              : 'Élevé'
+                          : rk.severity === 'medium'
+                            ? lang === 'zh'
+                              ? '中'
+                              : lang === 'en'
+                                ? 'Medium'
+                                : 'Moyen'
+                            : lang === 'zh'
+                              ? '低'
+                              : lang === 'en'
+                                ? 'Low'
+                                : 'Faible'}
                       </span>
                       <span className="text-xs font-medium text-slate-100">
                         {rk.label}
@@ -1135,9 +1158,9 @@ export function ProjectWorkspaceView({
                   }
                   className="rounded-lg bg-[#0D111A] border border-white/10 px-2.5 py-1.5 text-xs text-slate-200"
                 >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
+                  <option value="low">{lang === 'zh' ? '低' : lang === 'en' ? 'Low' : 'Faible'}</option>
+                  <option value="medium">{lang === 'zh' ? '中' : lang === 'en' ? 'Medium' : 'Moyen'}</option>
+                  <option value="high">{lang === 'zh' ? '高' : lang === 'en' ? 'High' : 'Élevé'}</option>
                 </select>
               </div>
               <div className="flex gap-2">

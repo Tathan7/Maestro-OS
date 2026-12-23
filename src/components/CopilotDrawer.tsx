@@ -1229,7 +1229,7 @@ export function CopilotDrawer({
         borderColor: 'var(--theme-border)',
         boxShadow: '0 24px 60px rgba(4, 6, 12, 0.58)',
       }}
-      className="maestro-surface-card fixed left-5 top-20 bottom-[74px] z-35 w-[min(420px,calc(100vw-32px))] lg:w-[385px] xl:w-[415px] rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] flex flex-col overflow-hidden select-text transition-colors"
+      className="maestro-surface-card fixed left-4 top-[76px] bottom-[80px] z-40 w-[min(420px,calc(100vw-32px))] lg:w-[385px] xl:w-[415px] rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] flex flex-col overflow-hidden select-text transition-colors"
     >
       {/* Header with sculptural Mozart Avatar + crisp engine indicator */}
       <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#0A0C12]/70">

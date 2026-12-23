@@ -24,22 +24,52 @@
 
   html[data-appearance="night"] {
     --surface-canvas: #05070C;
-    --surface-card: rgba(12, 15, 24, 0.82);
-    --surface-elevated: rgba(14, 18, 28, 0.90);
-    --surface-border: rgba(255, 255, 255, 0.07);
+    --surface-card: rgba(12, 15, 24, 0.84);
+    --surface-elevated: rgba(14, 18, 28, 0.92);
+    --surface-border: rgba(255, 255, 255, 0.08);
     --text-primary: #DCE4F0;
-    --text-secondary: #8C9AB0;
-    --text-muted: #5E6C84;
+    --text-secondary: #92A1B7;
+    --text-muted: #6C7B93;
   }
 
   html[data-appearance="sunset"] {
-    --surface-canvas: #161B33;
-    --surface-card: rgba(22, 18, 28, 0.78);
-    --surface-elevated: rgba(34, 24, 40, 0.86);
-    --surface-border: rgba(255, 198, 154, 0.18);
-    --text-primary: #F7F1EB;
-    --text-secondary: #DCCFC8;
-    --text-muted: #A99592;
+    --surface-canvas: #140F12;
+    --surface-card: rgba(26, 19, 20, 0.84);
+    --surface-elevated: rgba(32, 23, 23, 0.92);
+    --surface-border: rgba(214, 168, 134, 0.14);
+    --text-primary: #E8DDD6;
+    --text-secondary: #B4A096;
+    --text-muted: #8A766E;
+  }
+
+  html[data-appearance="day"] {
+    --surface-canvas: #EDF1F6;
+    --surface-card: rgba(248, 250, 252, 0.85);
+    --surface-elevated: rgba(248, 250, 252, 0.94);
+    --surface-border: rgba(15, 23, 42, 0.10);
+    --text-primary: #18202C;
+    --text-secondary: #526071;
+    --text-muted: #64748B;
+  }
+
+  html[data-surface="editorial"] {
+    --surface-canvas: #F6F5F2;
+    --surface-card: #F6F5F2;
+    --surface-elevated: #EFECE6;
+    --surface-border: rgba(24, 32, 44, 0.11);
+    --text-primary: #18202C;
+    --text-secondary: #526071;
+    --text-muted: #64748B;
+  }
+
+  html[data-appearance="sunset"][data-surface="editorial"] {
+    --surface-canvas: #F5F2EE;
+    --surface-card: #F6F3EF;
+    --surface-elevated: #ECE7E0;
+    --surface-border: rgba(68, 48, 36, 0.12);
+    --text-primary: #1E1B18;
+    --text-secondary: #5A5049;
+    --text-muted: #6F635B;
   }
 
   html,
@@ -52,14 +82,14 @@
     background-color: var(--surface-canvas);
     color: var(--text-primary);
     font-family: var(--font-sans);
-    transition: background-color 240ms ease, color 240ms ease;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    color: #F1F5F9;
+    color: var(--text-primary);
   }
 }
 
@@ -74,25 +104,25 @@
   color: var(--text-primary);
 }
 
-/* Dynamic 4-Theme UI bindings (anti-fatigue restrained elevation, zero glare blooms) */
+/* Dynamic 4-Theme UI bindings (anti-fatigue fine borders, zero harsh glare blooms) */
 .nav-tab.active,
 .theme-btn-primary {
   background-color: var(--theme-main);
   color: var(--theme-contrast);
   border-color: var(--theme-main);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
 
 .theme-pill-active {
   background-color: var(--theme-soft);
   border-color: var(--theme-border);
   color: var(--theme-bright);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  box-shadow: none;
 }
 
 .theme-border-active {
   border-color: var(--theme-border) !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+  box-shadow: none;
 }
 
 .theme-accent-text {
@@ -491,123 +521,450 @@
   background: rgba(148, 163, 184, 0.45);
 }
 
-/* Deep anti-glare Night mode (#05070C + dark smoked glass rgba(12, 15, 24, 0.82) + reduced eye-strain luminance) */
-html[data-appearance="night"] .maestro-surface-canvas {
+/* Deep anti-glare Night mode (#05070C, capped text glare & quiet smoked glass) */
+html[data-appearance="night"][data-surface="galaxy"] .maestro-surface-canvas {
   background-color: #05070C;
-  background-image: linear-gradient(180deg, #05070C 0%, #070A12 58%, #0A0D16 100%);
+  background-image: linear-gradient(180deg, #05070C 0%, #070A12 58%, #090C14 100%);
 }
 
-html[data-appearance="night"] .maestro-surface-card,
-html[data-appearance="night"] #ai-copilot-drawer,
-html[data-appearance="night"] #folder-directory-drawer,
-html[data-appearance="night"] #study-memory-panel,
-html[data-appearance="night"] aside {
-  background-color: rgba(12, 15, 24, 0.82) !important;
-  border-color: rgba(255, 255, 255, 0.07) !important;
+html[data-appearance="night"][data-surface="galaxy"] .maestro-surface-card,
+html[data-appearance="night"][data-surface="galaxy"] #ai-copilot-drawer,
+html[data-appearance="night"][data-surface="galaxy"] #folder-directory-drawer,
+html[data-appearance="night"][data-surface="galaxy"] #study-memory-panel,
+html[data-appearance="night"][data-surface="galaxy"] aside {
+  background-color: rgba(12, 15, 24, 0.84) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 
-html[data-appearance="night"] header .bg-\[\#121621\]\/72,
-html[data-appearance="night"] .maestro-surface-canvas .bg-\[\#121621\]\/72,
-html[data-appearance="night"] .maestro-surface-canvas .bg-\[\#121621\]\/78 {
-  background-color: rgba(12, 15, 24, 0.82) !important;
+html[data-appearance="night"][data-surface="galaxy"] header .bg-\[\#121621\]\/72,
+html[data-appearance="night"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#121621\]\/72,
+html[data-appearance="night"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#121621\]\/78 {
+  background-color: rgba(12, 15, 24, 0.84) !important;
 }
 
-html[data-appearance="night"] .maestro-3d-label {
-  color: #D2DCEB !important;
-  text-shadow: 0 1px 10px rgba(3, 4, 8, 0.96);
+html[data-appearance="night"][data-surface="galaxy"] .maestro-surface-canvas .text-white {
+  color: #DCE4F0;
 }
 
-/* Golden Hour "Coucher de soleil" mode: warm twilight gradient & warm smoked translucent glass rgba(22, 18, 28, 0.78) */
-html[data-appearance="sunset"] .portal-backdrop {
-  background-color: #161B33;
+html[data-appearance="night"][data-surface="galaxy"] .maestro-3d-label {
+  color: #CFD9E8 !important;
+  text-shadow: 0 1px 8px rgba(3, 4, 8, 0.92);
+}
+
+/* Muted Sunset mode (#140F12 -> #1E1514, low-saturation warm amber/copper glow) */
+html[data-appearance="sunset"][data-surface="galaxy"] .portal-backdrop {
+  background-color: #140F12;
   background-image:
-    linear-gradient(180deg, rgba(22, 27, 51, 0.94) 0%, rgba(59, 38, 71, 0.88) 54%, rgba(140, 74, 60, 0.84) 86%, rgba(217, 138, 95, 0.72) 100%);
+    radial-gradient(ellipse 68% 44% at 50% 10%, rgba(186, 118, 76, 0.11) 0%, transparent 72%),
+    linear-gradient(180deg, #140F12 0%, #191213 55%, #1E1514 100%);
 }
 
-html[data-appearance="sunset"] .portal-card {
-  background-color: rgba(22, 18, 28, 0.78);
-  border-color: rgba(255, 198, 154, 0.18);
-  box-shadow: 0 24px 64px rgba(10, 6, 14, 0.65), 0 0 0 1px rgba(255, 198, 154, 0.12);
+html[data-appearance="sunset"][data-surface="galaxy"] .portal-card {
+  background-color: rgba(26, 19, 20, 0.84);
+  border-color: rgba(214, 168, 134, 0.14);
+  box-shadow: 0 20px 48px rgba(8, 5, 6, 0.62);
 }
 
-html[data-appearance="sunset"] .maestro-3d-label {
-  color: #FAF4EE !important;
-  text-shadow: 0 1px 10px rgba(12, 8, 18, 0.96), 0 0 18px rgba(22, 18, 28, 0.92);
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-3d-label {
+  color: #E8DDD6 !important;
+  text-shadow: 0 1px 8px rgba(14, 10, 11, 0.94);
 }
 
-html[data-appearance="sunset"] .maestro-surface-canvas {
-  background-color: #161B33;
-  background-image: linear-gradient(180deg, #161B33 0%, #2B1F3B 58%, #472838 100%);
-  color: #F7F1EB;
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas {
+  background-color: #140F12;
+  background-image:
+    radial-gradient(ellipse 62% 38% at 50% 0%, rgba(186, 118, 76, 0.08) 0%, transparent 70%),
+    linear-gradient(180deg, #140F12 0%, #191213 56%, #1E1514 100%);
+  color: #E8DDD6;
 }
 
-html[data-appearance="sunset"] #module-workspace-view {
-  background-color: rgba(16, 12, 22, 0.42);
-  color: #F7F1EB;
+html[data-appearance="sunset"][data-surface="galaxy"] #module-workspace-view {
+  background-color: rgba(20, 15, 18, 0.56);
+  color: #E8DDD6;
 }
 
-html[data-appearance="sunset"] .maestro-surface-card,
-html[data-appearance="sunset"] #ai-copilot-drawer,
-html[data-appearance="sunset"] #folder-directory-drawer,
-html[data-appearance="sunset"] #study-memory-panel,
-html[data-appearance="sunset"] aside,
-html[data-appearance="sunset"] header > div > div,
-html[data-appearance="sunset"] header nav,
-html[data-appearance="sunset"] nav[aria-label],
-html[data-appearance="sunset"] #generated-course-reader-modal > div {
-  background-color: rgba(22, 18, 28, 0.78) !important;
-  border-color: rgba(255, 198, 154, 0.16) !important;
-  color: #F7F1EB !important;
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-card,
+html[data-appearance="sunset"][data-surface="galaxy"] #ai-copilot-drawer,
+html[data-appearance="sunset"][data-surface="galaxy"] #folder-directory-drawer,
+html[data-appearance="sunset"][data-surface="galaxy"] #study-memory-panel,
+html[data-appearance="sunset"][data-surface="galaxy"] aside,
+html[data-appearance="sunset"][data-surface="galaxy"] header > div > div,
+html[data-appearance="sunset"][data-surface="galaxy"] header nav,
+html[data-appearance="sunset"][data-surface="galaxy"] nav[aria-label],
+html[data-appearance="sunset"][data-surface="galaxy"] #generated-course-reader-modal > div {
+  background-color: rgba(26, 19, 20, 0.84) !important;
+  border-color: rgba(214, 168, 134, 0.14) !important;
+  color: #E8DDD6 !important;
 }
 
-html[data-appearance="sunset"] header .bg-\[\#121621\]\/72,
-html[data-appearance="sunset"] header .bg-\[\#121621\]\/88,
-html[data-appearance="sunset"] header .bg-\[\#0A0C12\]\/80,
-html[data-appearance="sunset"] header .bg-\[\#07080d\]\/95,
-html[data-appearance="sunset"] header .bg-\[\#07080d\],
-html[data-appearance="sunset"] header .bg-\[\#000000\]\/95,
-html[data-appearance="sunset"] header .bg-\[\#131822\]\/95,
-html[data-appearance="sunset"] header .bg-\[\#131822\],
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/72,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/78,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/85,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/88,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#121621\]\/90,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#0A0C12\]\/80,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#07080d\]\/92,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#07080d\],
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#05070E\]\/96,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#05070E\]\/94,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#05070E\]\/92,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#05070E\]\/85,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#05070E\],
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#020307\]\/85,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#020307\],
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#131822\],
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#131822\]\/95,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#131822\]\/96,
-html[data-appearance="sunset"] .maestro-surface-canvas .bg-\[\#131822\]\/94 {
-  background-color: rgba(22, 18, 28, 0.78) !important;
-  border-color: rgba(255, 198, 154, 0.16) !important;
+html[data-appearance="sunset"][data-surface="galaxy"] header .bg-\[\#121621\]\/72,
+html[data-appearance="sunset"][data-surface="galaxy"] header .bg-\[\#121621\]\/88,
+html[data-appearance="sunset"][data-surface="galaxy"] header .bg-\[\#0A0C12\]\/80,
+html[data-appearance="sunset"][data-surface="galaxy"] header .bg-\[\#07080d\]\/95,
+html[data-appearance="sunset"][data-surface="galaxy"] header .bg-\[\#07080d\],
+html[data-appearance="sunset"][data-surface="galaxy"] header .bg-\[\#131822\]\/95,
+html[data-appearance="sunset"][data-surface="galaxy"] header .bg-\[\#131822\],
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#121621\]\/72,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#121621\]\/78,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#121621\]\/85,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#121621\]\/88,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#121621\]\/90,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#0A0C12\]\/80,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#07080d\]\/92,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#07080d\],
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#05070E\],
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .bg-\[\#131822\] {
+  background-color: rgba(26, 19, 20, 0.84) !important;
+  border-color: rgba(214, 168, 134, 0.14) !important;
 }
 
-html[data-appearance="sunset"] .maestro-surface-canvas .text-white,
-html[data-appearance="sunset"] .maestro-surface-canvas .text-\[\#F1F5F9\],
-html[data-appearance="sunset"] .maestro-surface-canvas .text-\[\#E2E8F0\],
-html[data-appearance="sunset"] .maestro-surface-canvas .text-\[\#E8ECF4\] {
-  color: #FAF4EE !important;
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .text-white,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .text-\[\#F1F5F9\],
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .text-\[\#E2E8F0\],
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .text-\[\#E8ECF4\] {
+  color: #E8DDD6 !important;
 }
 
-html[data-appearance="sunset"] .maestro-surface-canvas .text-\[\#94A3B8\],
-html[data-appearance="sunset"] .maestro-surface-canvas .text-zinc-300,
-html[data-appearance="sunset"] .maestro-surface-canvas .text-zinc-400 {
-  color: #D5C8C2 !important;
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .text-\[\#94A3B8\],
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .text-zinc-300,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .text-zinc-400 {
+  color: #B4A096 !important;
 }
 
-html[data-appearance="sunset"] .maestro-surface-canvas .theme-btn-primary,
-html[data-appearance="sunset"] .maestro-surface-canvas .theme-btn-primary *,
-html[data-appearance="sunset"] .maestro-surface-canvas .nav-tab.active {
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .theme-btn-primary,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .theme-btn-primary *,
+html[data-appearance="sunset"][data-surface="galaxy"] .maestro-surface-canvas .nav-tab.active {
   color: var(--theme-contrast) !important;
+}
+
+/* ============================================================================
+   LIGHT UI SYSTEM: Day Mode (#EDF1F6 -> #E2E8F0, frosted #F8FAFC/85)
+   & Editorial White (#F6F5F2 off-white ivory paper, zero pure #FFFFFF glare)
+   ============================================================================ */
+html.maestro-light-ui .maestro-surface-canvas {
+  background-color: var(--surface-canvas);
+  background-image: linear-gradient(180deg, #EDF1F6 0%, #E2E8F0 100%);
+  color: #18202C;
+}
+
+html[data-surface="editorial"] .maestro-surface-canvas {
+  background-color: #F6F5F2;
+  background-image: none;
+  color: #18202C;
+}
+
+html[data-appearance="sunset"][data-surface="editorial"] .maestro-surface-canvas {
+  background-color: #F5F2EE;
+  background-image: linear-gradient(180deg, #F5F2EE 0%, #EFECE6 100%);
+  color: #1E1B18;
+}
+
+html.maestro-light-ui .portal-backdrop {
+  background-color: var(--surface-canvas);
+  background-image: linear-gradient(180deg, #EDF1F6 0%, #E2E8F0 100%);
+}
+
+html[data-surface="editorial"] .portal-backdrop {
+  background-color: #F6F5F2;
+  background-image: none;
+}
+
+html.maestro-light-ui .portal-card {
+  background-color: rgba(248, 250, 252, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  color: #18202C;
+}
+
+html[data-surface="editorial"] .portal-card {
+  background-color: #F6F5F2;
+  border: 1px solid rgba(24, 32, 44, 0.11);
+  box-shadow: 0 8px 24px rgba(24, 32, 44, 0.06);
+  color: #18202C;
+}
+
+/* Primary frosted cards, drawers, headers, nav bars, and modals */
+html.maestro-light-ui .maestro-surface-card,
+html.maestro-light-ui #ai-copilot-drawer,
+html.maestro-light-ui #folder-directory-drawer,
+html.maestro-light-ui #study-memory-panel,
+html.maestro-light-ui aside,
+html.maestro-light-ui header nav,
+html.maestro-light-ui nav[aria-label],
+html.maestro-light-ui #generated-course-reader-modal > div {
+  background-color: var(--surface-card) !important;
+  border-color: var(--surface-border) !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+}
+
+html[data-surface="editorial"] .maestro-surface-card,
+html[data-surface="editorial"] #ai-copilot-drawer,
+html[data-surface="editorial"] #folder-directory-drawer,
+html[data-surface="editorial"] #study-memory-panel,
+html[data-surface="editorial"] aside,
+html[data-surface="editorial"] nav[aria-label],
+html[data-surface="editorial"] #generated-course-reader-modal > div {
+  box-shadow: 0 1px 3px rgba(24, 32, 44, 0.05) !important;
+}
+
+/* Soft override of dark Tailwind backgrounds inside light UI (high-contrast frosted pills & cards) */
+html.maestro-light-ui [class*="bg-[#121621]" i],
+html.maestro-light-ui [class*="bg-[#121622]" i],
+html.maestro-light-ui [class*="bg-[#12141c]" i],
+html.maestro-light-ui [class*="bg-[rgba(12,15,24" i],
+html.maestro-light-ui [class*="bg-[#131822]" i],
+html.maestro-light-ui [class*="bg-[#161B28]" i],
+html.maestro-light-ui [class*="bg-[#171C2B]" i],
+html.maestro-light-ui [class*="bg-[#0F131C]" i],
+html.maestro-light-ui [class*="bg-[#10141F]" i],
+html.maestro-light-ui [class*="bg-[#0D1018]" i],
+html.maestro-light-ui [class*="bg-[#0D111A]" i],
+html.maestro-light-ui [class*="bg-[#0D121D]" i],
+html.maestro-light-ui .bg-zinc-800 {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+html.maestro-light-ui [class*="bg-[#010103]" i],
+html.maestro-light-ui [class*="bg-[#020307]" i],
+html.maestro-light-ui [class*="bg-[#040509]" i],
+html.maestro-light-ui [class*="bg-[#05060a]" i],
+html.maestro-light-ui [class*="bg-[#05060b]" i],
+html.maestro-light-ui [class*="bg-[#05070C]" i],
+html.maestro-light-ui [class*="bg-[#05070E]" i],
+html.maestro-light-ui [class*="bg-[#07080d]" i],
+html.maestro-light-ui [class*="bg-[#07080e]" i],
+html.maestro-light-ui [class*="bg-[#07080f]" i],
+html.maestro-light-ui [class*="bg-[#07090E]" i],
+html.maestro-light-ui [class*="bg-[#08090d]" i],
+html.maestro-light-ui [class*="bg-[#08090f]" i],
+html.maestro-light-ui [class*="bg-[#080b13]" i],
+html.maestro-light-ui [class*="bg-[#09090d]" i],
+html.maestro-light-ui [class*="bg-[#090a10]" i],
+html.maestro-light-ui [class*="bg-[#0A0C12]" i],
+html.maestro-light-ui [class*="bg-[#0b0c10]" i],
+html.maestro-light-ui [class*="bg-[#0b0c11]" i],
+html.maestro-light-ui [class*="bg-[#0b0f19]" i],
+html.maestro-light-ui [class*="from-[#05070C]" i],
+html.maestro-light-ui [class*="to-[#0A0D16]" i],
+html.maestro-light-ui .bg-black,
+html.maestro-light-ui [class*="bg-black/"],
+html.maestro-light-ui .bg-zinc-900,
+html.maestro-light-ui .bg-zinc-950 {
+  background-color: var(--surface-canvas) !important;
+  background-image: none !important;
+}
+
+html.maestro-light-ui .maestro-modal-backdrop {
+  background-color: rgba(237, 241, 246, 0.72) !important;
+}
+
+html[data-surface="editorial"] .maestro-modal-backdrop {
+  background-color: rgba(246, 245, 242, 0.78) !important;
+}
+
+html.maestro-light-ui [class*="bg-white/["] {
+  background-color: rgba(15, 23, 42, 0.05) !important;
+}
+
+html.maestro-light-ui [class*="hover:bg-white/["]:hover {
+  background-color: rgba(15, 23, 42, 0.10) !important;
+}
+
+html.maestro-light-ui [class*="border-white/"],
+html.maestro-light-ui [class*="divide-white/"] > :not(:first-child) {
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Crisp anti-fatigue typography caps for light surfaces */
+html.maestro-light-ui .text-white,
+html.maestro-light-ui .text-\[\#F5F7FF\],
+html.maestro-light-ui .text-\[\#F1F5F9\],
+html.maestro-light-ui .text-\[\#E2E8F0\],
+html.maestro-light-ui .text-\[\#E8ECF4\],
+html.maestro-light-ui .text-zinc-100,
+html.maestro-light-ui .text-zinc-200 {
+  color: #0F172A !important;
+}
+
+html.maestro-light-ui .text-\[\#C7D2E6\],
+html.maestro-light-ui .text-\[\#C7D2E6\]\/75,
+html.maestro-light-ui .text-\[\#94A3B8\],
+html.maestro-light-ui .text-\[\#8C9AB0\],
+html.maestro-light-ui .text-\[\#64748B\],
+html.maestro-light-ui .text-zinc-300,
+html.maestro-light-ui .text-zinc-400,
+html.maestro-light-ui .text-zinc-500 {
+  color: #334155 !important;
+}
+
+html.maestro-light-ui .hover\:text-white:hover,
+html.maestro-light-ui .hover\:text-\[\#F1F5F9\]:hover,
+html.maestro-light-ui .hover\:text-\[\#E2E8F0\]:hover {
+  color: #0F172A !important;
+}
+
+/* Semantic high-contrast light-UI surfaces (placed after generic overrides to win cascade) */
+html.maestro-light-ui .maestro-surface-dialog {
+  background-color: var(--surface-canvas) !important;
+  background-image: none !important;
+  color: #0F172A !important;
+}
+
+html.maestro-light-ui .maestro-briefing-vignette {
+  background: radial-gradient(circle at 50% 42%, transparent 45%, rgba(15, 23, 42, 0.05) 100%) !important;
+}
+
+html[data-surface="editorial"] .maestro-briefing-vignette {
+  background: none !important;
+}
+
+html.maestro-light-ui .maestro-surface-pill {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  color: #0F172A !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+html.maestro-light-ui .maestro-surface-pill:hover {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(15, 23, 42, 0.28) !important;
+  color: #0F172A !important;
+}
+
+html.maestro-light-ui .maestro-surface-pill svg {
+  color: #334155 !important;
+}
+
+html.maestro-light-ui .maestro-surface-pill svg.theme-accent-text {
+  color: var(--theme-bright) !important;
+}
+
+html.maestro-light-ui .maestro-surface-pill-active {
+  background-color: #0F172A !important;
+  border-color: #0F172A !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+}
+
+html.maestro-light-ui .maestro-surface-pill-active *,
+html.maestro-light-ui .maestro-surface-pill-active svg {
+  color: #F8FAFC !important;
+}
+
+html.maestro-light-ui .maestro-primary-cta {
+  background-color: #0F172A !important;
+  color: #F8FAFC !important;
+  border: 1px solid #0F172A !important;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.18) !important;
+}
+
+html.maestro-light-ui .maestro-primary-cta:hover {
+  background-color: #1E293B !important;
+}
+
+html.maestro-light-ui .maestro-primary-cta *,
+html.maestro-light-ui .maestro-primary-cta svg {
+  color: #F8FAFC !important;
+}
+
+html.maestro-light-ui .maestro-logo-wordmark {
+  color: #0F172A !important;
+}
+
+html.maestro-light-ui .maestro-logo-badge {
+  background-color: rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+  color: #334155 !important;
+}
+
+html.maestro-light-ui .maestro-logo-subtitle {
+  color: #334155 !important;
+}
+
+html.maestro-light-ui .maestro-logo-svg [stroke="rgba(255, 255, 255, 0.90)"],
+html.maestro-light-ui .maestro-logo-svg [stroke="rgba(255, 255, 255, 0.36)"] {
+  stroke: rgba(15, 23, 42, 0.72) !important;
+}
+
+html.maestro-light-ui .maestro-logo-svg [fill="#FFFFFF"] {
+  fill: #0F172A !important;
+}
+
+html.maestro-light-ui .maestro-checkbox-label {
+  color: #334155 !important;
+}
+
+html.maestro-light-ui .maestro-checkbox-label:hover {
+  color: #0F172A !important;
+}
+
+/* Preserve legible foreground on active buttons & colored badges */
+html.maestro-light-ui .theme-btn-primary,
+html.maestro-light-ui .theme-btn-primary *,
+html.maestro-light-ui .nav-tab.active,
+html.maestro-light-ui .nav-tab.active * {
+  color: var(--theme-contrast) !important;
+}
+
+html.maestro-light-ui .theme-pill-active {
+  background-color: var(--theme-soft) !important;
+  border-color: var(--theme-border) !important;
+  color: var(--theme-bright) !important;
+}
+
+/* Darken pastel accent text slightly on light surfaces for WCAG readability */
+html.maestro-light-ui .text-emerald-300,
+html.maestro-light-ui .text-emerald-400 {
+  color: #047857 !important;
+}
+html.maestro-light-ui .text-red-300,
+html.maestro-light-ui .text-red-400 {
+  color: #B91C1C !important;
+}
+html.maestro-light-ui .text-amber-200,
+html.maestro-light-ui .text-amber-300,
+html.maestro-light-ui .text-amber-400 {
+  color: #92400E !important;
+}
+html.maestro-light-ui .text-sky-200,
+html.maestro-light-ui .text-sky-300,
+html.maestro-light-ui .text-sky-400 {
+  color: #0369A1 !important;
+}
+html.maestro-light-ui .text-purple-300,
+html.maestro-light-ui .text-purple-400 {
+  color: #6D28D9 !important;
+}
+
+/* Ensure crisp 3D labels in light & editorial surfaces */
+html.maestro-light-ui .maestro-3d-label {
+  color: #18202C !important;
+  text-shadow: 0 1px 6px rgba(246, 245, 242, 0.96), 0 0 10px rgba(246, 245, 242, 0.92);
+}
+
+html.maestro-light-ui input,
+html.maestro-light-ui textarea,
+html.maestro-light-ui select,
+html.maestro-light-ui select option {
+  color: #18202C !important;
+}
+
+html.maestro-light-ui select option {
+  background-color: var(--surface-card) !important;
+}
+
+html.maestro-light-ui input::placeholder,
+html.maestro-light-ui textarea::placeholder {
+  color: #64748B !important;
+}
+
+html.maestro-light-ui ::-webkit-scrollbar-thumb {
+  background: rgba(24, 32, 44, 0.22);
+}
+html.maestro-light-ui ::-webkit-scrollbar-thumb:hover {
+  background: rgba(24, 32, 44, 0.36);
 }
 
 /* 3D Flashcard flip helpers */

@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -6,6 +6,8 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   CircleDashed,
   Copy,
   Download,
@@ -29,6 +31,7 @@ import {
   MaestroPartitionIcon,
 } from './MaestroIcons';
 import { PARTITION_STUDIO_URL } from './LandingGate';
+import { StructuredTaskSheetCard } from './StructuredTaskSheetCard';
 import type {
   ComptaTab,
   ProjectData,
@@ -37,6 +40,13 @@ import type {
   StudioLinkInfo,
 } from '../types/maestro';
 import { useI18n } from '../i18n/translations';
+import {
+  getLocalizedNodeDescription,
+  getLocalizedNodeFile,
+  getLocalizedNodeSource,
+  getLocalizedNodeTitle,
+  getLocalizedProjectDomain,
+} from '../utils/nodeLocalization';
 import {
   countAllSubSpheres,
   flattenSpatialNodes,
@@ -97,6 +107,16 @@ interface InspectorPanelProps {
   onExportPptx?: () => void;
   onExportJson: (ext?: 'json' | 'maestro') => void;
   onImportJsonFile: (e: ChangeEvent<HTMLInputElement>) => void;
+  onToggleTaskStep?: (
+    poleIdx: number,
+    subPath: number[],
+    stepIndex: number,
+    nextCompleted: number[]
+  ) => void;
+  isCollapsed?: boolean;
+  panelWidth?: number;
+  onToggleCollapse?: () => void;
+  onResizeWidth?: (width: number) => void;
 }
 
 export function InspectorPanel({
@@ -127,8 +147,14 @@ export function InspectorPanel({
   onExportPptx,
   onExportJson,
   onImportJsonFile,
+  onToggleTaskStep,
+  isCollapsed = false,
+  panelWidth,
+  onToggleCollapse,
+  onResizeWidth,
 }: InspectorPanelProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const dragStateRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const [copied, setCopied] = useState(false);
   const [newPlanetName, setNewPlanetName] = useState('');
   const [newPlanetTasks, setNewPlanetTasks] = useState('');
@@ -166,7 +192,7 @@ export function InspectorPanel({
   const isLivrable = selectedPole?.id === 'livrable' && selection.type !== 'sub';
   const isStudy = Boolean(projectData.isStudyMode);
 
-  const flatNodes = flattenSpatialNodes(projectData);
+  const flatNodes = flattenSpatialNodes(projectData, lang);
   const edges = projectData.edges || [];
   const effectiveFromId =
     edgeFromId && flatNodes.some((n) => n.id === edgeFromId)
@@ -223,11 +249,108 @@ export function InspectorPanel({
     onAddEdge(effectiveFromId, effectiveToId, edgeKind);
   }
 
+  function handleResizePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!onResizeWidth) return;
+    e.preventDefault();
+    const startWidth = panelWidth ?? 370;
+    dragStateRef.current = { startX: e.clientX, startWidth };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore pointer capture issues in synthetic tests
+    }
+  }
+
+  function handleResizePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!dragStateRef.current || !onResizeWidth) return;
+    const delta = dragStateRef.current.startX - e.clientX;
+    const maxAllowed = Math.max(280, Math.min(540, Math.round(window.innerWidth * 0.52)));
+    const nextWidth = Math.max(260, Math.min(maxAllowed, Math.round(dragStateRef.current.startWidth + delta)));
+    onResizeWidth(nextWidth);
+  }
+
+  function handleResizePointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+    dragStateRef.current = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (isCollapsed) {
+    return (
+      <button
+        type="button"
+        onClick={onToggleCollapse}
+        title={t('inspector.expandPanel')}
+        aria-label={t('inspector.expandPanel')}
+        className="maestro-surface-pill fixed right-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center justify-center gap-1.5 w-8 h-24 rounded-l-2xl border border-r-0 shadow-2xl cursor-pointer transition-all hover:w-9"
+        style={{
+          backgroundColor: 'var(--surface-card)',
+          borderColor: 'var(--theme-border)',
+          color: 'var(--text-primary)',
+        }}
+      >
+        <span
+          className="w-1 h-5 rounded-full"
+          style={{ backgroundColor: 'var(--theme-main)' }}
+        />
+        <ChevronLeft className="w-4 h-4 shrink-0" style={{ color: 'var(--text-primary)' }} />
+      </button>
+    );
+  }
+
   return (
-    <aside
-      aria-label={t('inspector.controlCenter')}
-      className="maestro-surface-card fixed right-5 top-20 bottom-[74px] z-10 w-[350px] xl:w-[390px] 2xl:w-[410px] max-w-[calc(100vw-40px)] rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] shadow-2xl p-5 flex flex-col justify-between overflow-y-auto select-text leading-relaxed transition-colors"
-    >
+    <>
+      {onToggleCollapse && (
+        <button
+          type="button"
+          onClick={onToggleCollapse}
+          title={t('inspector.collapsePanel')}
+          aria-label={t('inspector.collapsePanel')}
+          className="maestro-surface-pill fixed right-1 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center justify-center gap-1.5 w-7 h-20 rounded-xl border shadow-2xl cursor-pointer transition-all hover:scale-105"
+          style={{
+            backgroundColor: 'var(--surface-card)',
+            borderColor: 'var(--theme-border)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <span
+            className="w-1 h-4 rounded-full"
+            style={{ backgroundColor: 'var(--theme-main)' }}
+          />
+          <ChevronRight className="w-4 h-4 shrink-0" style={{ color: 'var(--text-primary)' }} />
+        </button>
+      )}
+      <aside
+        aria-label={t('inspector.controlCenter')}
+        style={
+          panelWidth
+            ? { width: `min(${panelWidth}px, calc(100vw - 32px))` }
+            : undefined
+        }
+        className="maestro-surface-card fixed right-5 top-[76px] bottom-[80px] z-20 w-[350px] xl:w-[390px] 2xl:w-[410px] max-w-[calc(100vw-40px)] rounded-2xl bg-[#0F131E]/92 border border-white/[0.10] shadow-2xl p-5 flex flex-col justify-between overflow-y-auto select-text leading-relaxed transition-colors"
+      >
+      {/* Left-edge drag-resize handle */}
+      {onResizeWidth && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t('inspector.resizePanel')}
+          title={t('inspector.resizePanel')}
+          onPointerDown={handleResizePointerDown}
+          onPointerMove={handleResizePointerMove}
+          onPointerUp={handleResizePointerUp}
+          onPointerCancel={handleResizePointerUp}
+          className="hidden md:flex absolute left-0 top-4 bottom-4 w-2.5 -translate-x-1/2 items-center justify-center cursor-col-resize z-30 group touch-none"
+        >
+          <span className="w-1 h-12 rounded-full bg-white/15 group-hover:bg-[var(--theme-main)] transition-colors" />
+        </div>
+      )}
+
       {/* BODY */}
       <div>
         {/* Quick Dossier Persistence & Undo Strip */}
@@ -292,12 +415,12 @@ export function InspectorPanel({
               {t('inspector.controlCenter')}
             </p>
             <h1 className="text-xl font-semibold text-[#F1F5F9] tracking-tight mt-2 text-balance">
-              {projectData.title}
+              {getLocalizedNodeTitle(projectData, lang)}
             </h1>
             {projectData.domain && (
               <div className="mt-1.5 inline-flex items-center gap-2 font-mono-tabular text-[10px] theme-accent-text">
                 <span>
-                  {t('inspector.domain')} : {projectData.domain.toUpperCase()}
+                  {t('inspector.domain')} : {getLocalizedProjectDomain(projectData, lang).toUpperCase()}
                 </span>
               </div>
             )}
@@ -374,7 +497,10 @@ export function InspectorPanel({
                         ] as const
                       ).map(([poleId, label]) => {
                         const isInOrbit = projectData.poles.some(
-                          (p) => p.id === poleId || p.name === label
+                          (p) =>
+                            p.id === poleId ||
+                            p.name === label ||
+                            getLocalizedNodeTitle(p, lang) === label
                         );
                         return (
                           <div
@@ -477,7 +603,7 @@ export function InspectorPanel({
                     >
                       {projectData.poles.map((p, idx) => (
                         <option key={p.id} value={idx}>
-                          {t('inspector.inPole', { name: p.name })}
+                          {t('inspector.inPole', { name: getLocalizedNodeTitle(p, lang) })}
                         </option>
                       ))}
                     </select>
@@ -660,10 +786,10 @@ export function InspectorPanel({
                           className="flex-1 min-w-0 text-left cursor-pointer"
                         >
                           <div className="text-xs font-medium text-white truncate">
-                            {p.name}
+                            {getLocalizedNodeTitle(p, lang)}
                           </div>
                           <div className="text-[11px] text-zinc-400 mt-0.5 truncate">
-                            {p.role}
+                            {getLocalizedNodeDescription(p, lang)}
                           </div>
                         </button>
                         <div className="flex items-center gap-1 shrink-0">
@@ -674,8 +800,8 @@ export function InspectorPanel({
                                 title={t('crud.rename')}
                                 onClick={() => {
                                   setEditingPoleIdx(idx);
-                                  setEditPoleName(p.name);
-                                  setEditPoleRole(p.role);
+                                  setEditPoleName(getLocalizedNodeTitle(p, lang));
+                                  setEditPoleRole(getLocalizedNodeDescription(p, lang));
                                 }}
                                 className="p-1 rounded text-zinc-400 hover:text-sky-300 hover:bg-white/10 cursor-pointer"
                               >
@@ -803,8 +929,8 @@ export function InspectorPanel({
                     title={t('crud.rename')}
                     onClick={() => {
                       setEditingPoleIdx(selection.poleIdx);
-                      setEditPoleName(selectedPole.name);
-                      setEditPoleRole(selectedPole.role);
+                      setEditPoleName(getLocalizedNodeTitle(selectedPole, lang));
+                      setEditPoleRole(getLocalizedNodeDescription(selectedPole, lang));
                     }}
                     className="p-1.5 rounded-md border border-white/12 bg-white/[0.03] text-zinc-300 hover:text-sky-300 hover:border-sky-400/40 cursor-pointer"
                   >
@@ -861,10 +987,10 @@ export function InspectorPanel({
             ) : (
               <>
                 <h2 className="text-xl font-semibold text-white tracking-tight mt-2.5">
-                  {selectedPole.name}
+                  {getLocalizedNodeTitle(selectedPole, lang)}
                 </h2>
                 <p className="text-xs text-zinc-400 leading-relaxed mt-1.5">
-                  {selectedPole.role}
+                  {getLocalizedNodeDescription(selectedPole, lang)}
                 </p>
               </>
             )}
@@ -899,7 +1025,7 @@ export function InspectorPanel({
                   <div className="text-[11px] font-semibold text-white flex items-center gap-1.5">
                     <Plus className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     <span className="truncate">
-                      {t('inspector.addSubInPole', { name: selectedPole.name })}
+                      {t('inspector.addSubInPole', { name: getLocalizedNodeTitle(selectedPole, lang) })}
                     </span>
                   </div>
                   <div className="flex gap-2">
@@ -1001,7 +1127,7 @@ export function InspectorPanel({
                               )}
                               <div className="min-w-0">
                                 <div className="text-xs font-medium text-white truncate">
-                                  {sub.name}
+                                  {getLocalizedNodeTitle(sub, lang)}
                                   {sub.children && sub.children.length > 0 && (
                                     <span className="ml-1.5 font-mono-tabular text-[10px] text-sky-300">
                                       (+{sub.children.length})
@@ -1009,7 +1135,7 @@ export function InspectorPanel({
                                   )}
                                 </div>
                                 <div className="font-mono-tabular text-[10px] text-zinc-400 mt-0.5 truncate">
-                                  {sub.file || sub.source}
+                                  {getLocalizedNodeFile(sub, lang) || getLocalizedNodeSource(sub, lang)}
                                 </div>
                               </div>
                             </button>
@@ -1019,8 +1145,8 @@ export function InspectorPanel({
                                 title={t('crud.edit')}
                                 onClick={() => {
                                   setEditingSubKey(subKey);
-                                  setEditSubName(sub.name);
-                                  setEditSubDesc(sub.description || '');
+                                  setEditSubName(getLocalizedNodeTitle(sub, lang));
+                                  setEditSubDesc(getLocalizedNodeDescription(sub, lang));
                                 }}
                                 className="p-1 rounded text-zinc-400 hover:text-sky-300 hover:bg-white/10 cursor-pointer"
                               >
@@ -1079,7 +1205,7 @@ export function InspectorPanel({
                   >
                     <ArrowLeft className="w-3 h-3" />
                     <span className="truncate max-w-[200px]">
-                      {parentSub ? parentSub.name : selectedPole.name}
+                      {parentSub ? getLocalizedNodeTitle(parentSub, lang) : getLocalizedNodeTitle(selectedPole, lang)}
                     </span>
                   </button>
                   {!isStudy && (
@@ -1089,8 +1215,8 @@ export function InspectorPanel({
                         title={t('crud.edit')}
                         onClick={() => {
                           setEditingSubKey(subKey);
-                          setEditSubName(sub.name);
-                          setEditSubDesc(sub.description || '');
+                          setEditSubName(getLocalizedNodeTitle(sub, lang));
+                          setEditSubDesc(getLocalizedNodeDescription(sub, lang));
                         }}
                         className="p-1.5 rounded-md border border-white/12 bg-white/[0.03] text-zinc-300 hover:text-sky-300 cursor-pointer"
                       >
@@ -1159,11 +1285,11 @@ export function InspectorPanel({
                 ) : (
                   <>
                     <h2 className="text-xl font-semibold text-white tracking-tight mt-2.5">
-                      {sub.name}
+                      {getLocalizedNodeTitle(sub, lang)}
                     </h2>
-                    {sub.description && (
+                    {getLocalizedNodeDescription(sub, lang) && (
                       <p className="text-xs text-zinc-300 leading-relaxed mt-1.5">
-                        {sub.description}
+                        {getLocalizedNodeDescription(sub, lang)}
                       </p>
                     )}
                   </>
@@ -1201,6 +1327,20 @@ export function InspectorPanel({
                     </button>
                   )}
                 </div>
+
+                {sub.taskSheet && (
+                  <StructuredTaskSheetCard
+                    sheet={sub.taskSheet}
+                    onToggleStep={(stepIdx, nextCompleted) =>
+                      onToggleTaskStep?.(
+                        selection.poleIdx,
+                        activeSubPath,
+                        stepIdx,
+                        nextCompleted
+                      )
+                    }
+                  />
+                )}
 
                 {!isStudy && (
                   <div className="mt-4 p-3.5 rounded-xl bg-white/[0.025] border border-white/10 space-y-2.5">
@@ -1249,7 +1389,7 @@ export function InspectorPanel({
                                 }
                                 className="flex-1 flex items-center gap-2 min-w-0 text-left text-zinc-200 hover:text-white cursor-pointer"
                               >
-                                <span className="truncate">{child.name}</span>
+                                <span className="truncate">{getLocalizedNodeTitle(child, lang)}</span>
                               </button>
                               <button
                                 type="button"
@@ -1294,7 +1434,7 @@ export function InspectorPanel({
                       className="flex items-center justify-between text-xs text-white hover:underline mb-3"
                     >
                       <span>
-                        {t('inspector.source')} {sub.source}
+                        {t('inspector.source')} {getLocalizedNodeSource(sub, lang)}
                       </span>
                       <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
                     </a>
@@ -1303,8 +1443,8 @@ export function InspectorPanel({
                   <label className="flex flex-col items-center justify-center gap-1.5 border border-dashed border-white/25 bg-white/[0.02] hover:border-white hover:bg-white/[0.05] rounded-lg p-4 text-center text-xs text-zinc-200 cursor-pointer">
                     <Upload className="w-4 h-4 text-zinc-300" />
                     <span>
-                      {sub.file
-                        ? t('inspector.indexedReplace', { file: sub.file })
+                      {getLocalizedNodeFile(sub, lang)
+                        ? t('inspector.indexedReplace', { file: getLocalizedNodeFile(sub, lang) })
                         : t('inspector.dropDoc')}
                     </span>
                     <input
@@ -1435,7 +1575,7 @@ export function InspectorPanel({
           >
             {selection.poleIdx + 1 < projectData.poles.length
               ? t('inspector.nextPole', {
-                  name: projectData.poles[selection.poleIdx + 1].name,
+                  name: getLocalizedNodeTitle(projectData.poles[selection.poleIdx + 1], lang),
                 })
               : t('inspector.backControl')}
           </button>
@@ -1459,5 +1599,6 @@ export function InspectorPanel({
         )}
       </div>
     </aside>
+    </>
   );
 }

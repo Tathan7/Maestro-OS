@@ -204,6 +204,7 @@ function buildLocalTemplateBlueprint(params: {
     const poles: Pole[] = [
       {
         id: 'proj_discovery',
+        translationKey: 'presetNode.sw_discovery',
         name:
           lang === 'en'
             ? '01. Product Scope & Specs'
@@ -222,6 +223,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'sw_1',
+            translationKey: 'presetNode.sw_1',
             name: lang === 'en' ? 'Core Feature Scope' : lang === 'zh' ? '核心功能边界' : 'Périmètre Fonctionnel MVP',
             keywords: ['mvp', 'specs', 'scope'],
             source: 'Product Brief',
@@ -237,6 +239,7 @@ function buildLocalTemplateBlueprint(params: {
           },
           {
             id: 'sw_2',
+            translationKey: 'presetNode.sw_2',
             name: lang === 'en' ? 'UI Wireframes & Flows' : lang === 'zh' ? '界面原型与交互流' : 'Maquettes & Parcours UX',
             keywords: ['ux', 'ui', 'wireframe'],
             source: 'Design System',
@@ -253,6 +256,7 @@ function buildLocalTemplateBlueprint(params: {
       },
       {
         id: 'proj_arch',
+        translationKey: 'presetNode.sw_arch',
         name:
           lang === 'en'
             ? '02. System Architecture'
@@ -271,6 +275,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'sw_3',
+            translationKey: 'presetNode.sw_3',
             name: lang === 'en' ? 'Data Schema & Auth' : lang === 'zh' ? '数据结构与鉴权' : 'Schéma Données & Sécurité',
             keywords: ['schema', 'api', 'auth'],
             source: 'Tech Spec',
@@ -285,6 +290,7 @@ function buildLocalTemplateBlueprint(params: {
           },
           {
             id: 'sw_4',
+            translationKey: 'presetNode.sw_4',
             name: lang === 'en' ? 'API Endpoints Contract' : lang === 'zh' ? 'API 接口契约' : 'Contrats d’API & Services',
             keywords: ['api', 'rest', 'endpoint'],
             source: 'OpenAPI',
@@ -301,6 +307,7 @@ function buildLocalTemplateBlueprint(params: {
       },
       {
         id: 'proj_exec',
+        translationKey: 'presetNode.sw_exec',
         name:
           lang === 'en'
             ? '03. Engineering Sprints'
@@ -319,6 +326,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'sw_5',
+            translationKey: 'presetNode.sw_5',
             name: lang === 'en' ? 'Core Engine Build' : lang === 'zh' ? '核心引擎开发' : 'Développement Cœur Applicatif',
             keywords: ['code', 'sprint', 'build'],
             source: 'Repository',
@@ -335,6 +343,7 @@ function buildLocalTemplateBlueprint(params: {
       },
       {
         id: 'livrable',
+        translationKey: 'presetNode.sw_livrable',
         name:
           lang === 'en'
             ? '04. QA, Security & Release'
@@ -353,6 +362,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'sw_6',
+            translationKey: 'presetNode.sw_6',
             name: lang === 'en' ? 'Test Suite & Rollout' : lang === 'zh' ? '测试套件与上线验证' : 'Batterie de Tests & Release',
             keywords: ['qa', 'tests', 'deploy'],
             source: 'CI/CD',
@@ -387,6 +397,7 @@ function buildLocalTemplateBlueprint(params: {
     const poles: Pole[] = [
       {
         id: 'proj_lit',
+        translationKey: 'presetNode.rs_lit',
         name:
           lang === 'en'
             ? '01. Problem & Literature'
@@ -405,6 +416,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'rs_1',
+            translationKey: 'presetNode.rs_1',
             name: lang === 'en' ? 'Core Hypotheses' : lang === 'zh' ? '核心研究假设' : 'Hypothèses & Cadre Conceptuel',
             keywords: ['hypotheses', 'theory'],
             source: 'Literature Review',
@@ -419,6 +431,7 @@ function buildLocalTemplateBlueprint(params: {
           },
           {
             id: 'rs_2',
+            translationKey: 'presetNode.rs_2',
             name: lang === 'en' ? 'Annotated Bibliography' : lang === 'zh' ? '重点参考文献梳理' : 'Synthèse Bibliographique',
             keywords: ['papers', 'citations'],
             source: 'Academic Corpus',
@@ -434,6 +447,7 @@ function buildLocalTemplateBlueprint(params: {
       },
       {
         id: 'proj_data',
+        translationKey: 'presetNode.rs_data',
         name:
           lang === 'en'
             ? '02. Data & Methodology'
@@ -452,6 +466,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'rs_3',
+            translationKey: 'presetNode.rs_3',
             name: lang === 'en' ? 'Dataset & Variables' : lang === 'zh' ? '样本与变量构建' : 'Jeu de Données & Variables',
             keywords: ['data', 'variables', 'panel'],
             source: 'Dataset',
@@ -467,6 +482,7 @@ function buildLocalTemplateBlueprint(params: {
       },
       {
         id: 'proj_analysis',
+        translationKey: 'presetNode.rs_analysis',
         name:
           lang === 'en'
             ? '03. Models & Results'
@@ -485,6 +501,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'rs_4',
+            translationKey: 'presetNode.rs_4',
             name: lang === 'en' ? 'Empirical Tests & Charts' : lang === 'zh' ? '模型估计与图表' : 'Estimations & Tests',
             keywords: ['results', 'regression', 'tests'],
             source: 'Quant Lab',
@@ -500,6 +517,7 @@ function buildLocalTemplateBlueprint(params: {
       },
       {
         id: 'livrable',
+        translationKey: 'presetNode.rs_livrable',
         name:
           lang === 'en'
             ? '04. Writing & Defense'
@@ -518,6 +536,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'rs_5',
+            translationKey: 'presetNode.rs_5',
             name: lang === 'en' ? 'Final Manuscript & Slides' : lang === 'zh' ? '定稿与演示文档' : 'Mémoire Final & Slides',
             keywords: ['manuscript', 'defense'],
             source: 'Partition Studio',
@@ -551,6 +570,7 @@ function buildLocalTemplateBlueprint(params: {
     const poles: Pole[] = [
       {
         id: 'proj_market',
+        translationKey: 'presetNode.bz_market',
         name:
           lang === 'en'
             ? '01. Market & Positioning'
@@ -569,6 +589,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'bz_1',
+            translationKey: 'presetNode.bz_1',
             name: lang === 'en' ? 'Target ICP & Offer' : lang === 'zh' ? '目标客户画像与产品方案' : 'Cible ICP & Offre',
             keywords: ['icp', 'market', 'offer'],
             source: 'Strategy Brief',
@@ -584,6 +605,7 @@ function buildLocalTemplateBlueprint(params: {
       },
       {
         id: 'proj_finance',
+        translationKey: 'presetNode.bz_finance',
         name:
           lang === 'en'
             ? '02. Unit Economics & Budget'
@@ -602,6 +624,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'bz_2',
+            translationKey: 'presetNode.bz_2',
             name: lang === 'en' ? 'Pricing & P&L Forecast' : lang === 'zh' ? '定价与损益预测' : 'Pricing & Prévisionnel',
             keywords: ['pricing', 'pnl', 'budget'],
             source: 'Finance Sheet',
@@ -617,6 +640,7 @@ function buildLocalTemplateBlueprint(params: {
       },
       {
         id: 'proj_ops',
+        translationKey: 'presetNode.bz_ops',
         name:
           lang === 'en'
             ? '03. Operations & Partners'
@@ -635,6 +659,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'bz_3',
+            translationKey: 'presetNode.bz_3',
             name: lang === 'en' ? 'Operational Readiness' : lang === 'zh' ? '运营上线准备' : 'Process & Partenariats',
             keywords: ['ops', 'delivery', 'legal'],
             source: 'Ops Playbook',
@@ -650,6 +675,7 @@ function buildLocalTemplateBlueprint(params: {
       },
       {
         id: 'livrable',
+        translationKey: 'presetNode.bz_livrable',
         name:
           lang === 'en'
             ? '04. Go-To-Market Launch'
@@ -668,6 +694,7 @@ function buildLocalTemplateBlueprint(params: {
         subSpheres: [
           {
             id: 'bz_4',
+            translationKey: 'presetNode.bz_4',
             name: lang === 'en' ? 'Launch Campaign & Deck' : lang === 'zh' ? '发布推广与路演材料' : 'Campagne & Pitch Deck',
             keywords: ['gtm', 'launch', 'kpi'],
             source: 'Partition Studio',
@@ -819,7 +846,8 @@ function assembleProjectData(params: {
 
   return {
     title,
-    domain: 'Projet Stratégique A-Z',
+    domain: 'Architecture Projet A à Z',
+    translationKey: `presetProject.tpl_${template}`,
     workspaceProfile: 'projet',
     projectMeta,
     analysisMode: 'heuristic',

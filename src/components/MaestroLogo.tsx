@@ -64,7 +64,7 @@ export function MaestroLogo({
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="relative z-10 overflow-visible"
+        className="maestro-logo-svg relative z-10 overflow-visible"
       >
         <defs>
           <radialGradient id={`eclipseCore_${uid}`} cx="42%" cy="38%" r="65%">
@@ -229,18 +229,18 @@ export function MaestroLogo({
         <div className="flex flex-col leading-none text-left">
           <div className="flex items-center gap-1.5">
             <span
-              className={`font-display font-semibold tracking-[0.18em] text-[#F5F7FF] ${
+              className={`maestro-logo-wordmark font-display font-semibold tracking-[0.18em] text-[#F5F7FF] ${
                 isHeroCard ? 'text-sm sm:text-base' : 'text-[13px]'
               }`}
             >
               MAESTRO
             </span>
-            <span className="font-mono-tabular text-[9px] font-semibold tracking-[0.14em] px-1.5 py-0.5 rounded bg-white/[0.08] border border-white/20 text-[#C7D2E6]">
+            <span className="maestro-logo-badge font-mono-tabular text-[9px] font-semibold tracking-[0.14em] px-1.5 py-0.5 rounded bg-white/[0.08] border border-white/20 text-[#C7D2E6]">
               OS
             </span>
           </div>
           {isHeroCard && (
-            <span className="font-mono-tabular text-[9px] tracking-[0.22em] text-[#C7D2E6]/75 uppercase mt-1">
+            <span className="maestro-logo-subtitle font-mono-tabular text-[9px] tracking-[0.22em] text-[#C7D2E6]/75 uppercase mt-1">
               Orchestra Suite
             </span>
           )}

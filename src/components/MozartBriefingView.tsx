@@ -15,6 +15,7 @@ import { PARTITION_STUDIO_URL } from './LandingGate';
 import { MaestroPartitionIcon } from './MaestroIcons';
 import { MaestroLogo } from './MaestroLogo';
 import { MozartAvatar } from './MozartAvatar';
+import type { AppearanceMode, SurfaceMode } from '../utils/themes';
 
 export const MAESTRO_SKIP_INTRO_KEY = 'maestro_skip_intro';
 
@@ -28,11 +29,7 @@ export function readSkipIntroPreference(): boolean {
 
 export function writeSkipIntroPreference(skip: boolean): void {
   try {
-    if (skip) {
-      localStorage.setItem(MAESTRO_SKIP_INTRO_KEY, 'true');
-    } else {
-      localStorage.removeItem(MAESTRO_SKIP_INTRO_KEY);
-    }
+    localStorage.setItem(MAESTRO_SKIP_INTRO_KEY, skip ? 'true' : 'false');
   } catch {
     // Ignore storage failures
   }
@@ -43,6 +40,8 @@ type FaqId = 'q1' | 'q2' | 'q3' | 'q4' | 'q5';
 interface MozartBriefingViewProps {
   isOpen: boolean;
   effectsEnabled: boolean;
+  appearanceMode?: AppearanceMode;
+  surfaceMode?: SurfaceMode;
   onContinueToConfigs: () => void;
   onOpenAiConnectors: () => void;
 }
@@ -50,6 +49,8 @@ interface MozartBriefingViewProps {
 export function MozartBriefingView({
   isOpen,
   effectsEnabled,
+  appearanceMode = 'night',
+  surfaceMode = 'galaxy',
   onContinueToConfigs,
   onOpenAiConnectors,
 }: MozartBriefingViewProps) {
@@ -142,19 +143,21 @@ export function MozartBriefingView({
       role="dialog"
       aria-modal="true"
       aria-label={t('mozartIntro.title')}
-      className="fixed inset-0 z-[55] flex flex-col items-center justify-center px-4 py-8 sm:px-6 bg-gradient-to-b from-[#05070C] to-[#0A0D16] text-[#E2E8F0] overflow-y-auto select-none"
+      className="maestro-surface-dialog fixed inset-0 z-[55] flex flex-col items-center justify-center px-4 py-8 sm:px-6 bg-gradient-to-b from-[#05070C] to-[#0A0D16] text-[#E2E8F0] overflow-y-auto select-none"
     >
       {/* Interactive Galaxy Backdrop (strictly pointer-events-none) */}
       <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
         <InteractiveGalaxy
           effectsEnabled={effectsEnabled}
           hoverBoost={ringPulse}
+          appearanceMode={appearanceMode}
+          surfaceMode={surfaceMode}
         />
       </div>
 
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
+        className="maestro-briefing-vignette pointer-events-none fixed inset-0 z-0"
         style={{
           background:
             'radial-gradient(circle at 50% 38%, transparent 22%, rgba(5,7,12,0.72) 100%)',
@@ -163,7 +166,7 @@ export function MozartBriefingView({
 
       {/* Top Bar: Compact Brand + Language Dropdown + Instant Skip */}
       <div className="fixed top-4 left-4 right-4 z-50 flex items-center justify-between gap-3 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-[rgba(12,15,24,0.82)] border border-white/[0.08] backdrop-blur-xl">
+        <div className="maestro-surface-pill pointer-events-auto flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-[rgba(12,15,24,0.82)] border border-white/[0.08] backdrop-blur-xl">
           <MaestroLogo size="sm" variant="compact" effectsEnabled={effectsEnabled} />
           <span className="font-mono-tabular text-[10px] uppercase tracking-[0.14em] text-[#94A3B8] hidden sm:inline">
             {t('mozartIntro.badge')}
@@ -176,7 +179,7 @@ export function MozartBriefingView({
           <button
             type="button"
             onClick={onContinueToConfigs}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[rgba(12,15,24,0.82)] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] backdrop-blur-xl cursor-pointer transition-colors"
+            className="maestro-surface-pill inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[rgba(12,15,24,0.82)] hover:bg-white/[0.08] border border-white/[0.08] text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] backdrop-blur-xl cursor-pointer transition-colors"
           >
             <span>{t('mozartIntro.skipBtn')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -225,8 +228,8 @@ export function MozartBriefingView({
                   onClick={() => handleSelectFaq(faq.id)}
                   className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs text-left transition-all cursor-pointer backdrop-blur-xl ${
                     isSelected
-                      ? 'border-white/35 bg-white/[0.09] text-[#F1F5F9] font-medium shadow-lg'
-                      : 'border-white/[0.08] bg-[#121621]/72 text-[#E2E8F0] hover:border-white/25 hover:bg-white/[0.05]'
+                      ? 'maestro-surface-pill-active border-white/35 bg-white/[0.09] text-[#F1F5F9] font-medium shadow-lg'
+                      : 'maestro-surface-pill border-white/[0.08] bg-[#121621]/72 text-[#E2E8F0] hover:border-white/25 hover:bg-white/[0.05]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 text-[#C7D2E6] shrink-0" />
@@ -240,7 +243,7 @@ export function MozartBriefingView({
         {/* Live Answer Panel */}
         <div
           key={activeFaq.id}
-          className="rounded-2xl border border-white/[0.08] bg-[#121621]/78 backdrop-blur-xl p-5 sm:p-6 space-y-4 shadow-2xl transition-all duration-200 select-text"
+          className="maestro-surface-card rounded-2xl border border-white/[0.08] bg-[#121621]/78 backdrop-blur-xl p-5 sm:p-6 space-y-4 shadow-2xl transition-all duration-200 select-text"
         >
           <div className="flex items-start gap-3">
             <MozartAvatar size="sm" isThinking={ringPulse} className="mt-0.5" />
@@ -260,7 +263,7 @@ export function MozartBriefingView({
               <button
                 type="button"
                 onClick={onContinueToConfigs}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.1] text-[#E2E8F0] cursor-pointer transition-colors"
+                className="maestro-surface-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.1] text-[#E2E8F0] cursor-pointer transition-colors"
               >
                 <Layers className="w-3.5 h-3.5 text-[#C7D2E6]" />
                 <span>{t('mozartIntro.actionConfigs')}</span>
@@ -273,7 +276,7 @@ export function MozartBriefingView({
                 href={PARTITION_STUDIO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.1] text-[#E2E8F0] transition-colors"
+                className="maestro-surface-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.1] text-[#E2E8F0] transition-colors"
               >
                 <MaestroPartitionIcon size={14} className="text-[#C7D2E6]" />
                 <span>{t('mozartIntro.actionPartition')}</span>
@@ -286,7 +289,7 @@ export function MozartBriefingView({
                 <button
                   type="button"
                   onClick={() => setApiLaterNote(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.1] text-[#E2E8F0] cursor-pointer transition-colors"
+                  className="maestro-surface-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/[0.12] bg-white/[0.04] hover:bg-white/[0.1] text-[#E2E8F0] cursor-pointer transition-colors"
                 >
                   <KeyRound className="w-3.5 h-3.5 text-[#C7D2E6]" />
                   <span>{t('mozartIntro.actionApiLater')}</span>
@@ -294,7 +297,7 @@ export function MozartBriefingView({
                 <button
                   type="button"
                   onClick={onOpenAiConnectors}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08] bg-transparent hover:bg-white/[0.06] text-[#94A3B8] hover:text-[#F1F5F9] cursor-pointer transition-colors"
+                  className="maestro-surface-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-white/[0.08] bg-transparent hover:bg-white/[0.06] text-[#94A3B8] hover:text-[#F1F5F9] cursor-pointer transition-colors"
                 >
                   <span>{t('connectors.portalBtn')}</span>
                 </button>
@@ -314,12 +317,12 @@ export function MozartBriefingView({
 
         {/* Footer Controls: Don't Show Again + Primary CTA */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
-          <label className="inline-flex items-center gap-2 text-xs text-[#94A3B8] hover:text-[#E2E8F0] cursor-pointer select-none transition-colors">
+          <label className="maestro-checkbox-label inline-flex items-center gap-2 text-xs text-[#94A3B8] hover:text-[#E2E8F0] cursor-pointer select-none transition-colors">
             <input
               type="checkbox"
               checked={skipIntro}
               onChange={(e) => handleToggleSkipIntro(e.target.checked)}
-              className="w-3.5 h-3.5 rounded accent-[#C7D2E6] cursor-pointer"
+              className="w-3.5 h-3.5 rounded accent-[#0F172A] cursor-pointer"
             />
             <span>{t('mozartIntro.dontShowAgain')}</span>
           </label>
@@ -327,7 +330,7 @@ export function MozartBriefingView({
           <button
             type="button"
             onClick={onContinueToConfigs}
-            className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-[#E2E8F0] hover:bg-[#F1F5F9] text-[#0A0C12] font-semibold text-sm tracking-wide shadow-lg cursor-pointer transition-all duration-200 active:scale-[0.98]"
+            className="maestro-primary-cta group inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-[#E2E8F0] hover:bg-[#F1F5F9] text-[#0A0C12] font-semibold text-sm tracking-wide shadow-lg cursor-pointer transition-all duration-200 active:scale-[0.98]"
           >
             <span>{t('mozartIntro.continueBtn')}</span>
             <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />

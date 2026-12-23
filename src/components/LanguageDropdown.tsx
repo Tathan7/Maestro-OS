@@ -71,7 +71,7 @@ export function LanguageDropdown({
         className={`inline-flex items-center gap-1 font-mono-tabular px-2.5 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shadow-lg transition-all ${
           isOpen
             ? 'theme-pill-active'
-            : 'border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-white/20'
+            : 'maestro-surface-pill border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-white/20'
         }`}
       >
         <span>{activeOption.shortLabel}</span>

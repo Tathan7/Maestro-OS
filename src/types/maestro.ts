@@ -19,6 +19,22 @@ export type PresetKey =
   | 'projet';
 export type WorkspaceProfile = 'study' | 'compta_quant' | 'code_nu' | 'projet';
 export type ProjectTemplateKey = 'software' | 'research' | 'business' | 'custom';
+export type SolarDomainKey =
+  | 'engineering'
+  | 'software'
+  | 'finance'
+  | 'research'
+  | 'event'
+  | 'general';
+export type MozartPreconfigMode =
+  | 'local_deterministic'
+  | 'personal_key'
+  | 'configured_profile';
+export interface MozartPreconfig {
+  mode: MozartPreconfigMode;
+  autoGenerateOnOpen: boolean;
+  updatedAt: string;
+}
 export type SubSphereStatus = 'empty' | 'verified' | 'warning';
 export type ProjectWorkStatus = 'todo' | 'in_progress' | 'done' | 'blocked';
 export type CopilotPersonaId = 'nu' | 'project' | 'compta' | 'study';
@@ -150,6 +166,24 @@ export interface AuditResult {
   issues: string[];
 }
 
+export interface SolarTaskResource {
+  title: string;
+  type: 'doc' | 'standard' | 'guide' | 'checklist';
+  queryOrUrl: string;
+}
+
+export interface SolarTaskSheet {
+  objective: string;
+  deliverable: string;
+  steps: string[];
+  constraints: string[];
+  timeline: string;
+  criticalOrder: number;
+  domain?: SolarDomainKey;
+  resources: SolarTaskResource[];
+  completedSteps?: number[];
+}
+
 export interface SubSphere {
   id: string;
   name: string;
@@ -170,6 +204,7 @@ export interface SubSphere {
   studyModule?: StudyModuleId;
   customModule?: CustomSphereModule;
   accentColor?: string;
+  taskSheet?: SolarTaskSheet;
   children?: SubSphere[];
 }
 
@@ -380,6 +415,8 @@ export interface ProjectPlanMeta {
   risks: ProjectRiskItem[];
   resources: ProjectResourceItem[];
   workingNotes: string;
+  domainKey?: SolarDomainKey;
+  compiledFrom?: string;
 }
 
 export interface ProjectData {

@@ -460,41 +460,41 @@ export function ComptaExpensesTab({
     <div className="space-y-5">
       {/* KPI summary + action toolbar */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-[#0A0C12]/70 border border-white/[0.08] rounded-xl p-3.5">
-          <div className="font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[#94A3B8]">
+        <div className="bg-[var(--surface-canvas)] border border-[var(--surface-border)] rounded-xl p-3.5">
+          <div className="font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[var(--text-secondary)]">
             {t('comptaExp.kpiTotal')}
           </div>
-          <div className="font-mono-tabular text-xl font-bold text-[#E2E8F0] mt-1 tabular-nums">
+          <div className="font-mono-tabular text-xl font-bold text-[var(--text-primary)] mt-1 tabular-nums">
             {kpis.count}
           </div>
         </div>
-        <div className="bg-[#0A0C12]/70 border border-white/[0.08] rounded-xl p-3.5">
-          <div className="font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[#94A3B8]">
+        <div className="bg-[var(--surface-canvas)] border border-[var(--surface-border)] rounded-xl p-3.5">
+          <div className="font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[var(--text-secondary)]">
             {t('comptaExp.kpiPending')}
           </div>
           <div
             className={`font-mono-tabular text-xl font-bold mt-1 tabular-nums ${
-              kpis.pendingCount > 0 ? 'text-amber-300' : 'text-[#E2E8F0]'
+              kpis.pendingCount > 0 ? 'text-amber-300' : 'text-[var(--text-primary)]'
             }`}
           >
             {kpis.pendingCount}
           </div>
         </div>
-        <div className="bg-[#0A0C12]/70 border border-white/[0.08] rounded-xl p-3.5">
-          <div className="font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[#94A3B8]">
+        <div className="bg-[var(--surface-canvas)] border border-[var(--surface-border)] rounded-xl p-3.5">
+          <div className="font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[var(--text-secondary)]">
             {t('comptaExp.kpiTtc')}
           </div>
-          <div className="font-mono-tabular text-xl font-bold text-[#E2E8F0] mt-1 tabular-nums">
+          <div className="font-mono-tabular text-xl font-bold text-[var(--text-primary)] mt-1 tabular-nums">
             {fmtMoney(kpis.totalTTC, defaultCurrency)}
           </div>
         </div>
-        <div className="bg-[#0A0C12]/70 border border-white/[0.08] rounded-xl p-3.5">
-          <div className="font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[#94A3B8]">
+        <div className="bg-[var(--surface-canvas)] border border-[var(--surface-border)] rounded-xl p-3.5">
+          <div className="font-mono-tabular text-[10px] uppercase tracking-[0.08em] text-[var(--text-secondary)]">
             {t('comptaExp.kpiVatRec')}
           </div>
           <div
             className={`font-mono-tabular text-xl font-bold mt-1 tabular-nums ${
-              kpis.recoverableVAT > 0 ? 'text-emerald-300' : 'text-[#E2E8F0]'
+              kpis.recoverableVAT > 0 ? 'text-emerald-300' : 'text-[var(--text-primary)]'
             }`}
           >
             {fmtMoney(kpis.recoverableVAT, defaultCurrency)}

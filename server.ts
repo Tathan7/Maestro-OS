@@ -2421,21 +2421,147 @@ async function startServer() {
     }
   });
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  // Stop unmatched /api/* requests before Vite middlewares so they never recurse into vite.config.ts's localhost:3000 proxy.
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API route not found' });
+  });
+
+  const distDir = path.resolve(__dirname, 'dist');
+  const distIndexPath = path.join(distDir, 'index.html');
+  const hashedAssetPattern = /\/assets\/[^/]+-[A-Za-z0-9_-]{8,}\.(js|mjs|css|woff2?)$/i;
+
+  const distStatic = express.static(distDir, {
+    index: false,
+    setHeaders: (res, filePath) => {
+      const normalized = filePath.replace(/\\/g, '/');
+      if (normalized.endsWith('/index.html')) {
+        res.setHeader('Cache-Control', 'no-cache');
+      } else if (hashedAssetPattern.test(normalized)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      }
+    },
+  });
+
   if (!isProduction) {
-    const disableHmr = process.env.DISABLE_HMR === 'true';
-    const vitePromise = import('vite').then(({ createServer: createViteServer }) =>
-      createViteServer({
-        server: {
-          middlewareMode: true,
-          ...(disableHmr ? { hmr: false, ws: false } : {}),
-        },
-        appType: 'spa',
-      })
-    );
+    const srcDir = path.resolve(__dirname, 'src');
+    const rootIndexPath = path.resolve(__dirname, 'index.html');
+    const forceViteDev = process.env.USE_VITE_DEV === 'true';
+
+    let cachedFreshAt = 0;
+    let cachedFreshValue = false;
+
+    const getLatestMtime = (dir: string): number => {
+      let latest = 0;
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(dir, { withFileTypes: true });
+      } catch {
+        return 0;
+      }
+      for (const entry of entries) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          const nested = getLatestMtime(full);
+          if (nested > latest) latest = nested;
+        } else if (entry.isFile()) {
+          try {
+            const mt = fs.statSync(full).mtimeMs;
+            if (mt > latest) latest = mt;
+          } catch {
+            // Ignore transient file stat errors
+          }
+        }
+      }
+      return latest;
+    };
+
+    const isDistFresh = (): boolean => {
+      if (forceViteDev) return false;
+      const now = Date.now();
+      if (now - cachedFreshAt < 2000) return cachedFreshValue;
+      cachedFreshAt = now;
+      try {
+        if (!fs.existsSync(distIndexPath)) {
+          cachedFreshValue = false;
+          return false;
+        }
+        const distMtime = fs.statSync(distIndexPath).mtimeMs;
+        const rootIndexMtime = fs.existsSync(rootIndexPath) ? fs.statSync(rootIndexPath).mtimeMs : 0;
+        const srcMtime = getLatestMtime(srcDir);
+        cachedFreshValue = distMtime >= Math.max(rootIndexMtime, srcMtime);
+        return cachedFreshValue;
+      } catch {
+        cachedFreshValue = false;
+        return false;
+      }
+    };
+
+    // Serving the built bundle collapses ~100 unbundled ES module requests per reload into 1-4 requests,
+    // preventing AI Studio's preview proxy rate limiter ("Rate exceeded.") from firing on page refresh.
+    app.use((req, res, next) => {
+      if (!isDistFresh()) return next();
+      distStatic(req, res, next);
+    });
+
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      if (!isDistFresh()) return next();
+      // Let missing static asset paths fall through instead of serving HTML
+      if (path.extname(req.path) && req.path !== '/') return res.status(404).end();
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(distIndexPath);
+    });
+
+    // AI Studio's preview proxy does not support Vite HMR WebSockets;
+    // leaving HMR enabled causes /@vite/client to spam failing retries and burn proxy rate quota.
+    const disableHmr = process.env.ENABLE_HMR !== 'true';
+    let vitePromise: Promise<import('vite').ViteDevServer> | null = null;
+    const getVite = () => {
+      if (!vitePromise) {
+        vitePromise = import('vite').then(({ createServer: createViteServer }) =>
+          createViteServer({
+            server: {
+              middlewareMode: true,
+              ...(disableHmr ? { hmr: false, ws: false } : {}),
+            },
+            appType: 'spa',
+          })
+        );
+      }
+      return vitePromise;
+    };
+
+    if (disableHmr) {
+      // Vite 8 still injects transport.connect(...) into /@vite/client even with hmr: false,
+      // which triggers WebSocket failures and 1s ping retry loops against the preview proxy.
+      app.get('/@vite/client', async (_req, res, next) => {
+        try {
+          const vite = await getVite();
+          const result = await vite.transformRequest('/@vite/client');
+          if (!result?.code) return next();
+          const patched = result.code.replace(
+            'transport.connect(createHMRHandler(handleMessage));',
+            '/* HMR WebSocket & ping retry disabled for preview proxy stability */'
+          );
+          res
+            .type('application/javascript')
+            .setHeader('Cache-Control', 'no-cache')
+            .send(patched);
+        } catch (err) {
+          next(err);
+        }
+      });
+    }
 
     app.use(async (req, res, next) => {
       try {
-        const vite = await vitePromise;
+        const vite = await getVite();
         vite.middlewares(req, res, next);
       } catch (err) {
         next(err);
@@ -2444,20 +2570,18 @@ async function startServer() {
 
     await new Promise<void>((resolve) => {
       app.listen(PORT, '0.0.0.0', () => {
-        console.log(`MAESTRO OS server listening on http://0.0.0.0:${PORT}`);
+        console.log(
+          `MAESTRO OS server listening on http://0.0.0.0:${PORT} (mode: ${isDistFresh() ? 'bundled-dist' : 'vite-dev'})`
+        );
         resolve();
       });
     });
-
-    // Ensure any Vite startup errors are surfaced clearly
-    await vitePromise;
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    app.use(distStatic);
     app.get('*', (_req, res) => {
-      const indexPath = path.join(distDir, 'index.html');
-      if (fs.existsSync(indexPath)) {
-        res.sendFile(indexPath);
+      if (fs.existsSync(distIndexPath)) {
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(distIndexPath);
       } else {
         res.status(404).send('Build output not found. Run npm run build.');
       }

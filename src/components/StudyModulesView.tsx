@@ -40,6 +40,7 @@ import { ActiveQcmSimulator } from './ActiveQcmSimulator';
 import {
   MaestroConnectorsIcon,
   MaestroSparkIcon,
+  MaestroThemeDayIcon,
   MaestroThemeNightIcon,
   MaestroThemeSunsetIcon,
 } from './MaestroIcons';
@@ -313,21 +314,27 @@ export function StudyModulesView({
                 type="button"
                 onClick={onToggleAppearance}
                 title={
-                  appearanceMode === 'sunset'
-                    ? t('appearance.switchToNight')
-                    : t('appearance.switchToSunset')
+                  appearanceMode === 'night'
+                    ? t('appearance.switchToSunset')
+                    : appearanceMode === 'sunset'
+                      ? t('appearance.switchToDay')
+                      : t('appearance.switchToNight')
                 }
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-medium border border-white/12 bg-white/[0.04] hover:bg-white/10 text-zinc-200 cursor-pointer whitespace-nowrap transition-colors"
               >
-                {appearanceMode === 'sunset' ? (
-                  <MaestroThemeNightIcon size={14} className="text-sky-400 shrink-0" />
-                ) : (
+                {appearanceMode === 'night' ? (
                   <MaestroThemeSunsetIcon size={14} className="text-amber-300 shrink-0" />
+                ) : appearanceMode === 'sunset' ? (
+                  <MaestroThemeDayIcon size={14} className="text-amber-400 shrink-0" />
+                ) : (
+                  <MaestroThemeNightIcon size={14} className="text-sky-400 shrink-0" />
                 )}
                 <span>
-                  {appearanceMode === 'sunset'
-                    ? t('appearance.nightShort')
-                    : t('appearance.sunsetBadge')}
+                  {appearanceMode === 'night'
+                    ? t('appearance.sunsetBadge')
+                    : appearanceMode === 'sunset'
+                      ? t('appearance.dayShort')
+                      : t('appearance.nightShort')}
                 </span>
               </button>
             )}
@@ -2433,9 +2440,9 @@ function CourseTutorModule({
       bump();
     });
     const unsubCfg = subscribeAiConfig(bump);
-    void checkWebGpuSupport();
-    void detectLocalOllama();
-    void detectLocalLmStudio();
+    void checkWebGpuSupport().catch(() => undefined);
+    void detectLocalOllama().catch(() => undefined);
+    void detectLocalLmStudio().catch(() => undefined);
     return () => {
       unsubWeb();
       unsubOllama();

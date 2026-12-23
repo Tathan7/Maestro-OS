@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -11,13 +13,20 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
+  Clock,
   Copy,
+  Download,
   FolderPlus,
+  GraduationCap,
+  HelpCircle,
+  Layers,
   Loader2,
   Radio,
   RotateCcw,
   Send,
+  SlidersHorizontal,
   Trash2,
+  Upload,
   Webhook,
   X,
 } from 'lucide-react';
@@ -32,6 +41,8 @@ import {
   MaestroRecenterIcon,
   MaestroSettingsIcon,
   MaestroSparkIcon,
+  MaestroSurfaceEditorialIcon,
+  MaestroThemeDayIcon,
   MaestroThemeNightIcon,
   MaestroThemeSunsetIcon,
   MaestroTutorialIcon,
@@ -62,12 +73,24 @@ import type {
   ViewMode,
 } from './types/maestro';
 import { getStudyModuleDisplayName, useI18n } from './i18n/translations';
+import {
+  getLocalizedNodeDescription,
+  getLocalizedNodeTitle,
+} from './utils/nodeLocalization';
 import { extractTextFromAnyFile, type NormalizedDocument } from './utils/fileExtractor';
 import { analyzeProjectSemantically } from './utils/semanticParser';
 import { createStudyProject, translateStudyContent } from './utils/studyEngine';
 import { generateAiPlanetFromPrompt } from './utils/aiPlanetGenerator';
 import { safeJsonParse, validateMaestroBackupEnvelope } from './utils/safeJson';
 import { loadLearningMemory, saveLearningMemory } from './utils/learningMemory';
+import {
+  formatLocalClock,
+  getLocalTimezoneLabel,
+  loadAppearancePreference,
+  resolveSolarAppearanceMode,
+  saveAppearancePreference,
+  type AppearancePreference,
+} from './utils/solarTimeTheme';
 import type { SdkAddSpherePayload, SdkAddSphereResult } from './utils/maestroSdkBridge';
 import {
   detectLocalLmStudio,
@@ -90,6 +113,7 @@ import {
 } from './utils/maestroBridge';
 import { checkWebGpuSupport, subscribeWebLlmState } from './utils/webLlmEngine';
 import {
+  computePoleProgressRatio,
   createEmptySubSphere,
   getParentSubSpheresList,
   getSubSphereAtPath,
@@ -99,11 +123,10 @@ import { generateMaestroPptx } from './utils/pptxGenerator';
 import { Universe3D } from './components/Universe3D';
 import { ClassicView } from './components/ClassicView';
 import { LandingPortal, type ConfigurationKind } from './components/LandingPortal';
-import { ComptaStudioModal } from './components/ComptaStudioModal';
+import { MozartPreconfigPanel } from './components/MozartPreconfigPanel';
 import { CopilotDrawer } from './components/CopilotDrawer';
 import { FolderDirectoryDrawer } from './components/FolderDirectoryDrawer';
 import { InspectorPanel } from './components/InspectorPanel';
-import { DocumentStudioApp } from './components/DocumentStudioApp';
 import { ModuleWorkspaceView } from './components/ModuleWorkspaceView';
 import { InteractiveGalaxy } from './components/InteractiveGalaxy';
 import { LanguageDropdown } from './components/LanguageDropdown';
@@ -116,13 +139,52 @@ import {
 import {
   MozartBriefingView,
   readSkipIntroPreference,
+  writeSkipIntroPreference,
 } from './components/MozartBriefingView';
-import { TutorialModal, type TutorialTabId } from './components/TutorialModal';
+import {
+  MozartSetupView,
+  readSkipMozartSetupPreference,
+  writeSkipMozartSetupPreference,
+} from './components/MozartSetupView';
+import type { TutorialTabId } from './components/TutorialModal';
 import { MozartAvatar } from './components/MozartAvatar';
-import { CodeStudioModal, type HostMaestroSdk } from './components/CodeStudioModal';
-import { CloudConnectorsModal } from './components/CloudConnectorsModal';
-import { AiAdminConsoleDrawer } from './components/AiAdminConsoleDrawer';
-import { MaestroBuildsModal } from './components/MaestroBuildsModal';
+import type { HostMaestroSdk } from './components/CodeStudioModal';
+
+const ComptaStudioModal = lazy(() =>
+  import('./components/ComptaStudioModal').then((m) => ({
+    default: m.ComptaStudioModal,
+  }))
+);
+const DocumentStudioApp = lazy(() =>
+  import('./components/DocumentStudioApp').then((m) => ({
+    default: m.DocumentStudioApp,
+  }))
+);
+const TutorialModal = lazy(() =>
+  import('./components/TutorialModal').then((m) => ({
+    default: m.TutorialModal,
+  }))
+);
+const CodeStudioModal = lazy(() =>
+  import('./components/CodeStudioModal').then((m) => ({
+    default: m.CodeStudioModal,
+  }))
+);
+const CloudConnectorsModal = lazy(() =>
+  import('./components/CloudConnectorsModal').then((m) => ({
+    default: m.CloudConnectorsModal,
+  }))
+);
+const AiAdminConsoleDrawer = lazy(() =>
+  import('./components/AiAdminConsoleDrawer').then((m) => ({
+    default: m.AiAdminConsoleDrawer,
+  }))
+);
+const MaestroBuildsModal = lazy(() =>
+  import('./components/MaestroBuildsModal').then((m) => ({
+    default: m.MaestroBuildsModal,
+  }))
+);
 import {
   cartridgeToProjectData,
   createMaestroBuildCartridge,
@@ -136,11 +198,13 @@ import {
 import {
   THEMES,
   applyCssThemeVariables,
-  loadAppearanceMode,
+  loadSurfaceMode,
   resolveContextualTheme,
   saveAppearanceMode,
+  saveSurfaceMode,
   type AppThemeKey,
   type AppearanceMode,
+  type SurfaceMode,
 } from './utils/themes';
 
 const AUTOSAVE_KEY = 'maestro_autosave_v1';
@@ -285,7 +349,11 @@ export default function App() {
     window.location.pathname.startsWith('/studio-document');
 
   if (isStandaloneDocStudio) {
-    return <DocumentStudioApp />;
+    return (
+      <Suspense fallback={null}>
+        <DocumentStudioApp />
+      </Suspense>
+    );
   }
 
   return <MaestroWorkspace />;
@@ -363,9 +431,62 @@ function MaestroWorkspace() {
   });
 
   const [isVisualMenuOpen, setIsVisualMenuOpen] = useState(false);
+  const [isInspectorCollapsed, setIsInspectorCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('maestro_inspector_collapsed_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [inspectorWidth, setInspectorWidth] = useState<number>(() => {
+    try {
+      const raw = Number(localStorage.getItem('maestro_inspector_width_v1'));
+      if (Number.isFinite(raw) && raw >= 260 && raw <= 540) return Math.round(raw);
+    } catch {
+      // ignore
+    }
+    return 370;
+  });
+  const [isMdViewport, setIsMdViewport] = useState<boolean>(() =>
+    typeof window === 'undefined' ? true : window.innerWidth >= 768
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = () => setIsMdViewport(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('maestro_inspector_collapsed_v1', String(isInspectorCollapsed));
+    } catch {
+      // ignore
+    }
+  }, [isInspectorCollapsed]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('maestro_inspector_width_v1', String(inspectorWidth));
+    } catch {
+      // ignore
+    }
+  }, [inspectorWidth]);
+
+  const inspectorReservePx =
+    !isMdViewport || isInspectorCollapsed ? 0 : inspectorWidth + 20;
   const visualMenuRef = useRef<HTMLDivElement | null>(null);
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
   const toolsMenuRef = useRef<HTMLDivElement | null>(null);
+  const [isQuickSwitchOpen, setIsQuickSwitchOpen] = useState(false);
+  const quickSwitchRef = useRef<HTMLDivElement | null>(null);
+  const quickBackupInputRef = useRef<HTMLInputElement | null>(null);
+  const [portalInitialConfig, setPortalInitialConfig] = useState<
+    ConfigurationKind | undefined
+  >(undefined);
   const viewMode: ViewMode = scene3dEnabled ? '3d' : 'classic';
   const [isWorkspaceOpen, setIsWorkspaceOpen] = useState(false);
   const [isGateUnlocked, setIsGateUnlocked] = useState<boolean>(() =>
@@ -374,8 +495,16 @@ function MaestroWorkspace() {
   const [isIntroBriefingOpen, setIsIntroBriefingOpen] = useState<boolean>(() =>
     readSkipLandingGatePreference() && !readSkipIntroPreference()
   );
+  const [isMozartSetupOpen, setIsMozartSetupOpen] = useState<boolean>(() =>
+    readSkipLandingGatePreference() &&
+    readSkipIntroPreference() &&
+    !readSkipMozartSetupPreference()
+  );
   const [isPortalOpen, setIsPortalOpen] = useState<boolean>(
-    () => !readSkipLandingGatePreference() || readSkipIntroPreference()
+    () =>
+      readSkipLandingGatePreference() &&
+      readSkipIntroPreference() &&
+      readSkipMozartSetupPreference()
   );
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [tutorialInitialTab, setTutorialInitialTab] =
@@ -386,6 +515,7 @@ function MaestroWorkspace() {
     () => initialAutosave.comptaState
   );
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
+  const [isMozartPreconfigOpen, setIsMozartPreconfigOpen] = useState(false);
   const [isDirectoryOpen, setIsDirectoryOpen] = useState(false);
   const [isAiConsoleOpen, setIsAiConsoleOpen] = useState(false);
   const [isCodeStudioOpen, setIsCodeStudioOpen] = useState(false);
@@ -414,48 +544,101 @@ function MaestroWorkspace() {
   } | null>(null);
   const [centerSignal, setCenterSignal] = useState(0);
   const [galaxyFitSignal, setGalaxyFitSignal] = useState(0);
-  const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>(() =>
-    loadAppearanceMode()
+  const [appearancePreference, setAppearancePreference] = useState<AppearancePreference>(() =>
+    loadAppearancePreference()
   );
+  const appearancePrefRef = useRef<AppearancePreference>(appearancePreference);
+  appearancePrefRef.current = appearancePreference;
+  const [appearanceMode, setAppearanceMode] = useState<AppearanceMode>(() => {
+    const pref = loadAppearancePreference();
+    return pref === 'auto' ? resolveSolarAppearanceMode() : pref;
+  });
   const appearanceModeRef = useRef<AppearanceMode>(appearanceMode);
   appearanceModeRef.current = appearanceMode;
-  const [themeKey, setThemeKey] = useState<AppThemeKey>(() =>
-    applyCssThemeVariables(
-      resolveContextualTheme(initialAutosave.projectData),
-      loadAppearanceMode()
-    ).key
+  const [localClockText, setLocalClockText] = useState<string>(() =>
+    formatLocalClock(new Date(), 'fr')
   );
+  const [surfaceMode, setSurfaceMode] = useState<SurfaceMode>(() =>
+    loadSurfaceMode()
+  );
+  const surfaceModeRef = useRef<SurfaceMode>(surfaceMode);
+  surfaceModeRef.current = surfaceMode;
+  const [themeKey, setThemeKey] = useState<AppThemeKey>(() => {
+    const initPref = loadAppearancePreference();
+    const initMode = initPref === 'auto' ? resolveSolarAppearanceMode() : initPref;
+    return applyCssThemeVariables(
+      resolveContextualTheme(initialAutosave.projectData),
+      initMode,
+      loadSurfaceMode()
+    ).key;
+  });
   const themeKeyRef = useRef<AppThemeKey>(themeKey);
   themeKeyRef.current = themeKey;
 
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const showToast = useCallback((msg: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToastMsg(msg);
-    window.setTimeout(() => {
-      setToastMsg((prev) => (prev === msg ? null : prev));
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
     }, 3200);
   }, []);
 
   const unlockMaestroGate = useCallback(() => {
     setIsGateUnlocked(true);
-    if (readSkipIntroPreference()) {
-      setIsIntroBriefingOpen(false);
-      setIsPortalOpen(true);
-    } else {
+    if (!readSkipIntroPreference()) {
       setIsIntroBriefingOpen(true);
+      setIsMozartSetupOpen(false);
       setIsPortalOpen(false);
+    } else if (!readSkipMozartSetupPreference()) {
+      setIsIntroBriefingOpen(false);
+      setIsMozartSetupOpen(true);
+      setIsPortalOpen(false);
+    } else {
+      setIsIntroBriefingOpen(false);
+      setIsMozartSetupOpen(false);
+      setIsPortalOpen(true);
     }
   }, []);
 
   const returnToSplashGate = useCallback(() => {
     setIsIntroBriefingOpen(false);
+    setIsMozartSetupOpen(false);
     setIsGateUnlocked(false);
     showToast(t('splash.backToast'));
   }, [showToast, t]);
 
   const openMozartBriefing = useCallback(() => {
+    writeSkipIntroPreference(false);
     setIsToolsMenuOpen(false);
+    setIsVisualMenuOpen(false);
     setIsPortalOpen(false);
+    setIsMozartSetupOpen(false);
+    setIsGateUnlocked(true);
     setIsIntroBriefingOpen(true);
+  }, []);
+
+  const openMozartSetup = useCallback(() => {
+    writeSkipMozartSetupPreference(false);
+    setIsToolsMenuOpen(false);
+    setIsVisualMenuOpen(false);
+    setIsPortalOpen(false);
+    setIsIntroBriefingOpen(false);
+    setIsGateUnlocked(true);
+    setIsMozartSetupOpen(true);
   }, []);
 
   const openTutorialModal = useCallback((tab: TutorialTabId = 'start') => {
@@ -470,7 +653,11 @@ function MaestroWorkspace() {
   const setAppTheme = useCallback(
     (nextTheme: AppThemeKey, announce = false) => {
       setThemeKey(nextTheme);
-      const applied = applyCssThemeVariables(nextTheme, appearanceModeRef.current);
+      const applied = applyCssThemeVariables(
+        nextTheme,
+        appearanceModeRef.current,
+        surfaceModeRef.current
+      );
       if (announce) {
         showToast(t('toast.themeChanged', { name: t(`theme.${applied.key}`) }));
       }
@@ -479,14 +666,79 @@ function MaestroWorkspace() {
   );
 
   const setAppearanceAmbience = useCallback(
-    (next: AppearanceMode, announce = true) => {
+    (next: AppearancePreference, announce = true) => {
+      setAppearancePreference(next);
+      saveAppearancePreference(next);
+      const resolved: AppearanceMode =
+        next === 'auto' ? resolveSolarAppearanceMode() : next;
       setAppearanceMode((prev) => {
+        if (prev !== resolved) {
+          saveAppearanceMode(resolved);
+          applyCssThemeVariables(themeKeyRef.current, resolved, surfaceModeRef.current);
+        }
+        return resolved;
+      });
+      setLocalClockText(formatLocalClock(new Date(), lang));
+      if (announce) {
+        if (next === 'auto') {
+          showToast(
+            t('appearance.autoComfortDesc', {
+              time: formatLocalClock(new Date(), lang),
+              tz: getLocalTimezoneLabel() || 'local',
+            })
+          );
+        } else {
+          showToast(
+            resolved === 'day'
+              ? t('toast.dayModeOn')
+              : resolved === 'sunset'
+                ? t('toast.sunsetModeOn')
+                : t('toast.nightModeOn')
+          );
+        }
+      }
+    },
+    [lang, showToast, t]
+  );
+
+  // Sync automatically with real local clock & timezone while in Auto mode
+  useEffect(() => {
+    const syncSolarClock = () => {
+      const now = new Date();
+      setLocalClockText(formatLocalClock(now, lang));
+      if (appearancePrefRef.current === 'auto') {
+        const resolved = resolveSolarAppearanceMode(now);
+        setAppearanceMode((prev) => {
+          if (prev === resolved) return prev;
+          saveAppearanceMode(resolved);
+          applyCssThemeVariables(themeKeyRef.current, resolved, surfaceModeRef.current);
+          return resolved;
+        });
+      }
+    };
+    syncSolarClock();
+    const intervalId = window.setInterval(syncSolarClock, 60_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncSolarClock();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [lang]);
+
+  const setInterfaceSurface = useCallback(
+    (next: SurfaceMode, announce = true) => {
+      setSurfaceMode((prev) => {
         if (prev === next) return prev;
-        saveAppearanceMode(next);
-        applyCssThemeVariables(themeKeyRef.current, next);
+        saveSurfaceMode(next);
+        applyCssThemeVariables(themeKeyRef.current, appearanceModeRef.current, next);
         if (announce) {
           showToast(
-            next === 'sunset' ? t('toast.sunsetModeOn') : t('toast.nightModeOn')
+            next === 'editorial'
+              ? t('toast.surfaceEditorialOn')
+              : t('toast.surfaceGalaxyOn')
           );
         }
         return next;
@@ -496,16 +748,17 @@ function MaestroWorkspace() {
   );
 
   const toggleAppearanceMode = useCallback(() => {
-    setAppearanceMode((prev) => {
-      const next: AppearanceMode = prev === 'night' ? 'sunset' : 'night';
-      saveAppearanceMode(next);
-      applyCssThemeVariables(themeKeyRef.current, next);
-      showToast(
-        next === 'sunset' ? t('toast.sunsetModeOn') : t('toast.nightModeOn')
-      );
-      return next;
-    });
-  }, [showToast, t]);
+    const cur = appearancePrefRef.current;
+    const nextPref: AppearancePreference =
+      cur === 'auto'
+        ? 'night'
+        : cur === 'night'
+          ? 'sunset'
+          : cur === 'sunset'
+            ? 'day'
+            : 'auto';
+    setAppearanceAmbience(nextPref, true);
+  }, [setAppearanceAmbience]);
 
   // Changement automatique selon le contexte (Code & Maestro Nu -> white, Projet -> red, Compta & Quant -> green, Révision -> purple)
   useEffect(() => {
@@ -521,9 +774,9 @@ function MaestroWorkspace() {
 
   // Détection silencieuse d'Ollama (:11434), LM Studio (:1234) et WebGPU au démarrage (zéro erreur console)
   useEffect(() => {
-    void detectLocalOllama();
-    void detectLocalLmStudio();
-    void checkWebGpuSupport();
+    void detectLocalOllama().catch(() => undefined);
+    void detectLocalLmStudio().catch(() => undefined);
+    void checkWebGpuSupport().catch(() => undefined);
     const bump = () => setAiStatusVersion((v) => v + 1);
     const u1 = subscribeAiConfig(bump);
     const u2 = subscribeOllamaDetection(bump);
@@ -552,10 +805,10 @@ function MaestroWorkspace() {
   // Synchroniser le nom d'espace et le thème actif avec les pairs du Bridge
   useEffect(() => {
     maestroBridge.updateContext({
-      spaceName: projectData.title || 'MAESTRO OS',
+      spaceName: getLocalizedNodeTitle(projectData, lang) || 'MAESTRO OS',
       theme: themeKey,
     });
-  }, [projectData.title, themeKey]);
+  }, [projectData, lang, themeKey]);
 
   const openConnectorsModal = useCallback((tab: 'drive' | 'ai' = 'drive') => {
     setConnectorsTab(tab);
@@ -582,9 +835,9 @@ function MaestroWorkspace() {
     }
   }, [visualMode, scene3dEnabled, povEnabled, effectsEnabled]);
 
-  // Close visual mode & tools dropdowns on outside click or Escape
+  // Close visual mode, tools & quick-switch dropdowns on outside click or Escape
   useEffect(() => {
-    if (!isVisualMenuOpen && !isToolsMenuOpen) return;
+    if (!isVisualMenuOpen && !isToolsMenuOpen && !isQuickSwitchOpen) return;
     const handleOutside = (e: MouseEvent) => {
       if (
         isVisualMenuOpen &&
@@ -600,11 +853,19 @@ function MaestroWorkspace() {
       ) {
         setIsToolsMenuOpen(false);
       }
+      if (
+        isQuickSwitchOpen &&
+        quickSwitchRef.current &&
+        !quickSwitchRef.current.contains(e.target as Node)
+      ) {
+        setIsQuickSwitchOpen(false);
+      }
     };
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsVisualMenuOpen(false);
         setIsToolsMenuOpen(false);
+        setIsQuickSwitchOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -613,7 +874,7 @@ function MaestroWorkspace() {
       document.removeEventListener('mousedown', handleOutside);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [isVisualMenuOpen, isToolsMenuOpen]);
+  }, [isVisualMenuOpen, isToolsMenuOpen, isQuickSwitchOpen]);
 
   // Keep ref in sync for undo snapshots, synchronous copilot mutations, and reactive study translation
   useEffect(() => {
@@ -667,6 +928,9 @@ function MaestroWorkspace() {
           };
         });
         showToast(t('study.translatedToast'));
+      })
+      .catch(() => {
+        // Keep current study content safely if translation request fails
       })
       .finally(() => {
         if (translationSeqRef.current === seq) {
@@ -1035,6 +1299,7 @@ function MaestroWorkspace() {
     setStudioLink(null);
     setIsModified(false);
     setIsPortalOpen(false);
+    setCenterSignal((n) => n + 1);
     triggerBeam(0xffffff);
     showToast(t('toast.maestroNu'));
   }
@@ -1051,7 +1316,7 @@ function MaestroWorkspace() {
     setStudioLink(null);
     setIsModified(false);
     setIsPortalOpen(false);
-    showToast(t('toast.archLoaded', { title: chosen.title }));
+    showToast(t('toast.archLoaded', { title: getLocalizedNodeTitle(chosen, lang) }));
   }
 
   function handleLaunchGenerated(generated: ProjectData, notice?: string) {
@@ -1059,12 +1324,19 @@ function MaestroWorkspace() {
     setUndoCount(0);
     setBaseSnapshot(cloneProject(generated));
     setProjectData(generated);
+    setAppTheme(resolveContextualTheme(generated), false);
     setSelection({ type: 'control', poleIdx: -1, subIdx: -1 });
     setIsWorkspaceOpen(false);
     setStudioLink(null);
     setIsModified(false);
     setIsPortalOpen(false);
-    triggerBeam(generated.analysisMode === 'ai' ? 0x38bdf8 : 0x34d399);
+    triggerBeam(
+      generated.workspaceProfile === 'projet'
+        ? 0xe05252
+        : generated.analysisMode === 'ai'
+          ? 0x38bdf8
+          : 0x34d399
+    );
     showToast(
       notice || t('toast.universeGenerated', { count: generated.poles.length })
     );
@@ -1113,6 +1385,7 @@ function MaestroWorkspace() {
     setSelection({ type: 'control', poleIdx: -1, subIdx: -1 });
     setIsWorkspaceOpen(false);
     triggerBeam(0xe2e8f0);
+    setCenterSignal((n) => n + 1);
     showToast(t('comptaDeploy.blankToast'));
   }, [pushUndoSnapshot, showToast, t, triggerBeam]);
 
@@ -1132,6 +1405,7 @@ function MaestroWorkspace() {
       codeSpace.isComptaMode = false;
       if (cleanName) {
         codeSpace.title = cleanName;
+        codeSpace.translationKey = undefined;
       }
       undoStackRef.current = [];
       setUndoCount(0);
@@ -1142,6 +1416,7 @@ function MaestroWorkspace() {
       setStudioLink(null);
       setIsModified(false);
       setIsPortalOpen(false);
+      setCenterSignal((n) => n + 1);
       triggerBeam(0xffffff);
       showToast(
         cleanName
@@ -1171,6 +1446,7 @@ function MaestroWorkspace() {
     }
     if (cleanName) {
       chosen.title = cleanName;
+      chosen.translationKey = undefined;
     }
     undoStackRef.current = [];
     setUndoCount(0);
@@ -1181,6 +1457,7 @@ function MaestroWorkspace() {
     setStudioLink(null);
     setIsModified(false);
     setIsPortalOpen(false);
+    setCenterSignal((n) => n + 1);
     triggerBeam(
       presetKey === 'compta_quant'
         ? 0x34d399
@@ -1191,7 +1468,7 @@ function MaestroWorkspace() {
     showToast(
       params.config === 'compta_quant' && params.comptaBlank
         ? t('comptaDeploy.blankToast')
-        : t('toast.archLoaded', { title: chosen.title })
+        : t('toast.archLoaded', { title: getLocalizedNodeTitle(chosen, lang) })
     );
   }
 
@@ -1244,9 +1521,11 @@ function MaestroWorkspace() {
     setEditingCustomPoleIdx(hasValidPole ? poleIdx! : null);
     setEditingCustomSubPath(validSubPath);
     if (hasValidPole) {
-      const targetName = validSubPath
-        ? getSubSphereAtPath(projectDataRef.current.poles, poleIdx!, validSubPath)?.name
-        : projectDataRef.current.poles[poleIdx!]?.name;
+      const targetSub = validSubPath
+        ? getSubSphereAtPath(projectDataRef.current.poles, poleIdx!, validSubPath)
+        : null;
+      const targetNode = targetSub || projectDataRef.current.poles[poleIdx!];
+      const targetName = targetNode ? getLocalizedNodeTitle(targetNode, lang) : '';
       setTerminalInitialSnippet(
         targetName
           ? `MaestroSDK.spatial.list() // target: ${targetName}`
@@ -1477,6 +1756,9 @@ function MaestroWorkspace() {
     setTheme: handleSdkSetTheme,
   };
 
+  const langRef = useRef<LangCode>(lang);
+  langRef.current = lang;
+
   const hostMaestroSdk = useMemo<HostMaestroSdk>(
     () => ({
       spatial: {
@@ -1499,7 +1781,7 @@ function MaestroWorkspace() {
           projectDataRef.current.poles.map((p, index) => ({
             index,
             id: p.id,
-            name: p.name,
+            name: getLocalizedNodeTitle(p, langRef.current),
             subCount: p.subSpheres.length,
             hasCustomCode: Boolean(p.customModule),
           })),
@@ -1753,6 +2035,16 @@ function MaestroWorkspace() {
                 },
                 packet.sourceAppId
               );
+            }).catch(() => {
+              maestroBridge.broadcastData(
+                'copilot.reply',
+                {
+                  prompt: promptText,
+                  answer: '',
+                  provider: 'offline',
+                },
+                packet.sourceAppId
+              );
             });
           }
         }
@@ -1772,12 +2064,13 @@ function MaestroWorkspace() {
       );
       if (sub) {
         const cloned = JSON.parse(JSON.stringify(sub)) as SubSphere;
+        const localizedTitle = getLocalizedNodeTitle(current, lang);
         maestroBridge.sendSphere(
-          { title: current.title, subSphere: cloned, sourceNote: current.title },
+          { title: localizedTitle, subSphere: cloned, sourceNote: localizedTitle },
           targetAppId
         );
         triggerBeam(0x38bdf8);
-        showToast(t('bridge.sentSphereToast', { name: sub.name }));
+        showToast(t('bridge.sentSphereToast', { name: getLocalizedNodeTitle(sub, lang) }));
         return;
       }
     }
@@ -1793,12 +2086,13 @@ function MaestroWorkspace() {
     }
 
     const clonedPole = JSON.parse(JSON.stringify(poleToSend));
+    const localizedTitle = getLocalizedNodeTitle(current, lang);
     maestroBridge.sendSphere(
-      { title: current.title, pole: clonedPole, sourceNote: current.title },
+      { title: localizedTitle, pole: clonedPole, sourceNote: localizedTitle },
       targetAppId
     );
     triggerBeam(0x38bdf8);
-    showToast(t('bridge.sentSphereToast', { name: poleToSend.name }));
+    showToast(t('bridge.sentSphereToast', { name: getLocalizedNodeTitle(poleToSend, lang) }));
   }
 
   function handleLoadDriveScriptModule(payload: {
@@ -1961,14 +2255,21 @@ function MaestroWorkspace() {
 
   function handleEditPole(poleIdx: number, rawName: string, rawRole: string) {
     const name = rawName.trim();
-    if (!name || !projectDataRef.current.poles[poleIdx]) return;
-    pushUndoSnapshot();
+    const existingPole = projectDataRef.current.poles[poleIdx];
+    if (!name || !existingPole) return;
     const role = rawRole.trim();
+    const prevName = getLocalizedNodeTitle(existingPole, lang).trim();
+    const prevRole = getLocalizedNodeDescription(existingPole, lang).trim();
+    if (name === prevName && (role || prevName) === prevRole) {
+      return;
+    }
+    pushUndoSnapshot();
     setProjectData((prev) => {
       const next = cloneProject(prev);
       if (next.poles[poleIdx]) {
         next.poles[poleIdx].name = name;
         next.poles[poleIdx].role = role || name;
+        next.poles[poleIdx].translationKey = undefined;
       }
       return next;
     });
@@ -2021,17 +2322,24 @@ function MaestroWorkspace() {
   ) {
     const name = rawName.trim();
     const path = subPath && subPath.length > 0 ? subPath : [subIdx];
-    if (!name || !getSubSphereAtPath(projectDataRef.current.poles, poleIdx, path)) {
+    const existingSub = getSubSphereAtPath(projectDataRef.current.poles, poleIdx, path);
+    if (!name || !existingSub) {
+      return;
+    }
+    const description = rawDescription.trim();
+    const prevName = getLocalizedNodeTitle(existingSub, lang).trim();
+    const prevDesc = getLocalizedNodeDescription(existingSub, lang).trim();
+    if (name === prevName && description === prevDesc) {
       return;
     }
     pushUndoSnapshot();
-    const description = rawDescription.trim();
     setProjectData((prev) => {
       const next = cloneProject(prev);
       const sub = getSubSphereAtPath(next.poles, poleIdx, path);
       if (sub) {
         sub.name = name;
         sub.description = description || undefined;
+        sub.translationKey = undefined;
       }
       return next;
     });
@@ -2685,6 +2993,84 @@ function MaestroWorkspace() {
     showToast(t('toast.forceApproved'));
   }
 
+  function handleToggleTaskStep(
+    poleIdx: number,
+    subPath: number[],
+    _stepIndex: number,
+    nextCompleted: number[]
+  ) {
+    let justCompletedSheet = false;
+    setProjectData((prev) => {
+      const next = cloneProject(prev);
+      const pole = next.poles[poleIdx];
+      const sub = getSubSphereAtPath(next.poles, poleIdx, subPath);
+      if (!pole || !sub || !sub.taskSheet) return prev;
+      const totalSteps = sub.taskSheet.steps?.length ?? 0;
+      const cleanSteps = Array.from(
+        new Set(
+          nextCompleted.filter(
+            (i) => Number.isInteger(i) && i >= 0 && i < totalSteps
+          )
+        )
+      ).sort((a, b) => a - b);
+      const prevLen = sub.taskSheet.completedSteps?.length ?? 0;
+      sub.taskSheet.completedSteps = cleanSteps;
+
+      if (totalSteps > 0 && cleanSteps.length >= totalSteps) {
+        sub.workStatus = 'done';
+        sub.status = 'verified';
+        if (prevLen < totalSteps) justCompletedSheet = true;
+      } else if (cleanSteps.length > 0) {
+        sub.workStatus = 'in_progress';
+        sub.status = 'empty';
+      } else {
+        sub.workStatus = 'todo';
+        sub.status = 'empty';
+      }
+      pole.progressPct = Math.round(computePoleProgressRatio(pole) * 100);
+      return next;
+    });
+    setIsModified(true);
+    if (justCompletedSheet) {
+      triggerBeam(0x34d399);
+      showToast(t('toast.taskStepDone'));
+    }
+  }
+
+  function handleQuickSwitchMode(target: ConfigurationKind) {
+    setIsQuickSwitchOpen(false);
+    setIsVisualMenuOpen(false);
+    setIsToolsMenuOpen(false);
+    if (target === 'study') {
+      if (!projectDataRef.current.isStudyMode) {
+        setPortalInitialConfig('study');
+        setIsPortalOpen(true);
+      } else {
+        setIsWorkspaceOpen(false);
+      }
+      return;
+    }
+    const activeKind: ConfigurationKind = projectDataRef.current.isStudyMode
+      ? 'study'
+      : projectDataRef.current.workspaceProfile === 'compta_quant' ||
+          projectDataRef.current.isComptaMode
+        ? 'compta_quant'
+        : projectDataRef.current.workspaceProfile === 'code_nu'
+          ? 'code_nu'
+          : 'projet';
+    if (target === activeKind) {
+      setIsWorkspaceOpen(false);
+      return;
+    }
+    pushUndoSnapshot();
+    handleCreateConfiguredSpace({
+      config: target,
+      name: '',
+      mode: viewMode,
+      comptaBlank: false,
+    });
+  }
+
 
 
   function handleResetToBase() {
@@ -2729,13 +3115,15 @@ function MaestroWorkspace() {
   if (selection.type === 'pole' && projectData.poles[selection.poleIdx]) {
     const p = projectData.poles[selection.poleIdx];
     breadcrumb =
-      p.id === 'livrable' ? t('header.livrableExternal') : p.name.toUpperCase();
+      p.id === 'livrable'
+        ? t('header.livrableExternal')
+        : getLocalizedNodeTitle(p, lang).toUpperCase();
   } else if (selection.type === 'sub' && projectData.poles[selection.poleIdx]) {
     const p = projectData.poles[selection.poleIdx];
     const path = resolveSubPath(selection);
     const s = getSubSphereAtPath(projectData.poles, selection.poleIdx, path);
     if (s) {
-      breadcrumb = `${p.name.toUpperCase()} / ${s.name.toUpperCase()}`;
+      breadcrumb = `${getLocalizedNodeTitle(p, lang).toUpperCase()} / ${getLocalizedNodeTitle(s, lang).toUpperCase()}`;
     }
   }
 
@@ -2781,6 +3169,8 @@ function MaestroWorkspace() {
         <InteractiveGalaxy
           effectsEnabled={effectsEnabled}
           intensity="workspace"
+          appearanceMode={appearanceMode}
+          surfaceMode={surfaceMode}
         />
       )}
 
@@ -2792,6 +3182,8 @@ function MaestroWorkspace() {
         lang={lang}
         themeKey={themeKey}
         appearanceMode={appearanceMode}
+        appearancePreference={appearancePreference}
+        surfaceMode={surfaceMode}
         povEnabled={povEnabled}
         effectsEnabled={effectsEnabled}
         isAiActive={isCopilotOpen}
@@ -2801,6 +3193,8 @@ function MaestroWorkspace() {
         galaxyFitSignal={galaxyFitSignal}
         onSelect={handleSelect}
         onSphereOpen={handleSphereOpen}
+        onToggleAppearance={toggleAppearanceMode}
+        inspectorReservePx={inspectorReservePx}
       />
 
       {/* Classic Editorial & Fused Dashboards View */}
@@ -2838,6 +3232,7 @@ function MaestroWorkspace() {
           onResetLocal={handleTerminalResetLocal}
           onExportLocal={handleTerminalExportLocal}
           onToast={showToast}
+          inspectorReservePx={inspectorReservePx}
         />
       )}
 
@@ -2867,12 +3262,13 @@ function MaestroWorkspace() {
           onOpenAiConnectors={() => openConnectorsModal('ai')}
           onSdkAddSphere={handleSdkAddSphere}
           onSdkSetTheme={handleSdkSetTheme}
+          onToggleTaskStep={handleToggleTaskStep}
         />
       )}
 
       {/* Clean 3-Zone Fixed Top Header (h-16 / 64px, z-40, zero overflow) */}
       <header
-        className={`fixed top-0 inset-x-0 z-40 h-16 flex items-center justify-between px-4 xl:px-6 pointer-events-none gap-2 sm:gap-3 transition-colors ${
+        className={`fixed top-0 inset-x-0 z-45 h-16 flex items-center justify-between px-4 xl:px-6 pointer-events-none gap-2 sm:gap-3 transition-colors ${
           isWorkspaceOpen || viewMode === 'classic'
             ? 'bg-[#0A0C12]/80 backdrop-blur-xl border-b border-white/[0.08]'
             : ''
@@ -2880,7 +3276,7 @@ function MaestroWorkspace() {
       >
         {/* ZONE GAUCHE : Logo MAESTRO OS + + Nouveau Dossier */}
         <div className="flex items-center gap-2.5 pointer-events-auto shrink-0 min-w-0">
-          <div className="bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] rounded-xl pl-1.5 pr-3 py-1 flex items-center gap-2 shadow-lg shrink-0">
+          <div className="maestro-surface-pill bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] rounded-xl pl-1.5 pr-3 py-1 flex items-center gap-2 shadow-lg shrink-0">
             <MaestroLogo
               size="sm"
               variant="compact"
@@ -2900,17 +3296,171 @@ function MaestroWorkspace() {
             onClick={() => {
               setIsToolsMenuOpen(false);
               setIsVisualMenuOpen(false);
+              setIsQuickSwitchOpen(false);
+              setPortalInitialConfig(undefined);
               setIsPortalOpen(true);
             }}
-            className="theme-btn-primary inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0 shadow-lg hover:opacity-90 transition-opacity"
+            title={t('header.newFolderBtn')}
+            className="theme-btn-primary inline-flex items-center gap-1.5 font-mono-tabular px-2.5 lg:px-3 py-2 rounded-xl text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0 shadow-lg hover:opacity-90 transition-opacity"
           >
             <FolderPlus className="w-3.5 h-3.5 shrink-0" />
-            <span>{t('header.newFolderBtn')}</span>
+            <span className="hidden lg:inline">{t('header.newFolderBtn')}</span>
           </button>
         </div>
 
-        {/* ZONE CENTRE : Menu ergonomique Visuel (Ambiance | Couleur du dossier | Densité d'affichage) */}
+        {/* ZONE CENTRE : Sélecteur rapide de mode + Menu Visuel */}
         <div className="flex items-center gap-2 pointer-events-auto shrink-0">
+          {(() => {
+            const activeModeKind: ConfigurationKind = projectData.isStudyMode
+              ? 'study'
+              : projectData.workspaceProfile === 'compta_quant' ||
+                  projectData.isComptaMode
+                ? 'compta_quant'
+                : projectData.workspaceProfile === 'code_nu'
+                  ? 'code_nu'
+                  : 'projet';
+            const modeItems: Array<{
+              id: ConfigurationKind;
+              labelKey: string;
+              descKey: string;
+            }> = [
+              { id: 'projet', labelKey: 'quickSwitch.projet', descKey: 'quickSwitch.projetDesc' },
+              { id: 'study', labelKey: 'quickSwitch.study', descKey: 'quickSwitch.studyDesc' },
+              { id: 'compta_quant', labelKey: 'quickSwitch.compta', descKey: 'quickSwitch.comptaDesc' },
+              { id: 'code_nu', labelKey: 'quickSwitch.code', descKey: 'quickSwitch.codeDesc' },
+            ];
+            const activeItem =
+              modeItems.find((m) => m.id === activeModeKind) ?? modeItems[0];
+
+            return (
+              <div ref={quickSwitchRef} className="relative">
+                <input
+                  ref={quickBackupInputRef}
+                  type="file"
+                  accept=".maestro,.json,application/json"
+                  className="hidden"
+                  onChange={(e) => void handleImportJsonFile(e)}
+                />
+                <button
+                  type="button"
+                  aria-expanded={isQuickSwitchOpen}
+                  title={t('quickSwitch.title')}
+                  onClick={() => {
+                    setIsVisualMenuOpen(false);
+                    setIsToolsMenuOpen(false);
+                    setIsQuickSwitchOpen((prev) => !prev);
+                  }}
+                  className={`inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shadow-lg transition-all ${
+                    isQuickSwitchOpen
+                      ? 'theme-pill-active'
+                      : 'maestro-surface-pill border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] hover:border-[var(--theme-border)]'
+                  }`}
+                >
+                  <Layers className="w-3.5 h-3.5 theme-accent-text shrink-0" />
+                  <span className="hidden md:inline">{t(activeItem.labelKey)}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform ${
+                      isQuickSwitchOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {isQuickSwitchOpen && (
+                  <div
+                    className="maestro-surface-card absolute left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 top-[calc(100%+8px)] w-[264px] max-w-[calc(100vw-24px)] rounded-2xl border p-2 shadow-2xl z-60 space-y-1"
+                    style={{
+                      backgroundColor: 'var(--surface-card)',
+                      borderColor: 'var(--surface-border)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {modeItems.map((m) => {
+                      const isActive = m.id === activeModeKind;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => handleQuickSwitchMode(m.id)}
+                          className={`w-full text-left flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border transition cursor-pointer ${
+                            isActive ? 'theme-pill-active' : 'border-transparent hover:opacity-90'
+                          }`}
+                          style={
+                            isActive
+                              ? undefined
+                              : {
+                                  backgroundColor: 'transparent',
+                                  color: 'var(--text-primary)',
+                                }
+                          }
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 text-xs font-semibold truncate">
+                              {m.id === 'study' && (
+                                <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                              )}
+                              <span>{t(m.labelKey)}</span>
+                            </div>
+                            <div
+                              className="text-[10px] truncate mt-0.5"
+                              style={{ color: 'var(--text-secondary)' }}
+                            >
+                              {t(m.descKey)}
+                            </div>
+                          </div>
+                          {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+
+                    <div
+                      className="pt-1.5 mt-1 border-t space-y-1"
+                      style={{ borderColor: 'var(--surface-border)' }}
+                    >
+                      <div
+                        className="font-mono-tabular text-[9px] uppercase tracking-wider px-2"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {t('quickSwitch.backupSection')}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsQuickSwitchOpen(false);
+                          handleExportJson('maestro');
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium cursor-pointer transition hover:opacity-90"
+                        style={{
+                          backgroundColor: 'var(--surface-canvas)',
+                          borderColor: 'var(--surface-border)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <Download className="w-3.5 h-3.5 theme-accent-text shrink-0" />
+                        <span>{t('quickSwitch.saveBackup')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsQuickSwitchOpen(false);
+                          quickBackupInputRef.current?.click();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium cursor-pointer transition hover:opacity-90"
+                        style={{
+                          backgroundColor: 'var(--surface-canvas)',
+                          borderColor: 'var(--surface-border)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <Upload className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-secondary)' }} />
+                        <span>{t('quickSwitch.restoreBackup')}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           <div ref={visualMenuRef} className="relative">
             <button
               type="button"
@@ -2918,12 +3468,13 @@ function MaestroWorkspace() {
               title={t('header.visualModeTitle')}
               onClick={() => {
                 setIsToolsMenuOpen(false);
+                setIsQuickSwitchOpen(false);
                 setIsVisualMenuOpen((prev) => !prev);
               }}
               className={`inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shadow-lg transition-all ${
                 isVisualMenuOpen || visualMode === 'visual'
                   ? 'theme-pill-active'
-                  : 'bg-[rgba(12,15,24,0.82)] backdrop-blur-xl border-white/[0.08] text-[#E2E8F0] hover:border-[var(--theme-border)]'
+                  : 'maestro-surface-pill bg-[rgba(12,15,24,0.82)] backdrop-blur-xl border-white/[0.08] text-[#E2E8F0] hover:border-[var(--theme-border)]'
               }`}
             >
               {visualMode === 'simple' && !scene3dEnabled && !effectsEnabled ? (
@@ -2931,7 +3482,7 @@ function MaestroWorkspace() {
               ) : (
                 <MaestroVisualRichIcon size={14} className="shrink-0" />
               )}
-              <span>{t('header.visualMenuBtn')}</span>
+              <span className="hidden lg:inline">{t('header.visualMenuBtn')}</span>
               <span
                 className="w-1.5 h-1.5 rounded-full shrink-0 hidden sm:inline-block"
                 style={{ backgroundColor: THEMES[themeKey].dotColor }}
@@ -2945,41 +3496,110 @@ function MaestroWorkspace() {
 
             {isVisualMenuOpen && (
               <div className="maestro-surface-card absolute left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 top-[calc(100%+8px)] w-[308px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-84px)] overflow-y-auto rounded-2xl bg-[rgba(12,15,24,0.94)] backdrop-blur-xl border border-white/[0.08] p-3 shadow-2xl z-60 space-y-3">
-                {/* SECTION 1 : Ambiance (Nuit anti-fatigue #05070C / Coucher de soleil) */}
+                {/* SECTION 1 : Ambiance / Lumière (Auto fuseau horaire / Nuit / Coucher de soleil / Jour) */}
                 <div className="space-y-1.5">
                   <div className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#94A3B8] px-0.5">
                     {t('header.visualSectionAmbience')}
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-white/[0.08] bg-white/[0.03]">
+                  <div className="grid grid-cols-4 gap-1 p-1 rounded-xl border border-white/[0.08] bg-white/[0.03]">
+                    <button
+                      type="button"
+                      onClick={() => setAppearanceAmbience('auto')}
+                      className={`inline-flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-lg text-[10px] font-medium cursor-pointer transition-colors ${
+                        appearancePreference === 'auto'
+                          ? 'theme-btn-primary font-semibold'
+                          : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate max-w-full">{t('appearance.autoShort')}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setAppearanceAmbience('night')}
-                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
-                        appearanceMode === 'night'
+                      className={`inline-flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-lg text-[10px] font-medium cursor-pointer transition-colors ${
+                        appearancePreference === 'night'
                           ? 'theme-btn-primary font-semibold'
                           : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/[0.06]'
                       }`}
                     >
                       <MaestroThemeNightIcon size={14} className="shrink-0" />
-                      <span>{t('appearance.nightShort')}</span>
+                      <span className="truncate max-w-full">{t('appearance.nightShort')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setAppearanceAmbience('sunset')}
-                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
-                        appearanceMode === 'sunset'
+                      className={`inline-flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-lg text-[10px] font-medium cursor-pointer transition-colors ${
+                        appearancePreference === 'sunset'
                           ? 'theme-btn-primary font-semibold'
                           : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/[0.06]'
                       }`}
                     >
                       <MaestroThemeSunsetIcon size={14} className="shrink-0" />
-                      <span>{t('appearance.sunsetShort')}</span>
+                      <span className="truncate max-w-full">{t('appearance.sunsetShort')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAppearanceAmbience('day')}
+                      className={`inline-flex flex-col items-center justify-center gap-1 px-1 py-1.5 rounded-lg text-[10px] font-medium cursor-pointer transition-colors ${
+                        appearancePreference === 'day'
+                          ? 'theme-btn-primary font-semibold'
+                          : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <MaestroThemeDayIcon size={14} className="shrink-0" />
+                      <span className="truncate max-w-full">{t('appearance.dayShort')}</span>
                     </button>
                   </div>
                   <p className="text-[10px] text-[#8C9AB0] px-1 leading-snug">
-                    {appearanceMode === 'night'
-                      ? t('appearance.nightComfortDesc')
-                      : t('appearance.sunsetComfortDesc')}
+                    {appearancePreference === 'auto'
+                      ? t('appearance.autoComfortDesc', {
+                          time: localClockText,
+                          tz: getLocalTimezoneLabel() || 'local',
+                        })
+                      : appearanceMode === 'day'
+                        ? t('appearance.dayComfortDesc')
+                        : appearanceMode === 'sunset'
+                          ? t('appearance.sunsetComfortDesc')
+                          : t('appearance.nightComfortDesc')}
+                  </p>
+                </div>
+
+                {/* SECTION 1B : Surface de l'interface (Galaxie / Blanc Éditorial) */}
+                <div className="pt-2.5 border-t border-white/[0.08] space-y-1.5">
+                  <div className="font-mono-tabular text-[10px] uppercase tracking-[0.12em] text-[#94A3B8] px-0.5">
+                    {t('header.visualSectionSurface')}
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl border border-white/[0.08] bg-white/[0.03]">
+                    <button
+                      type="button"
+                      onClick={() => setInterfaceSurface('galaxy')}
+                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
+                        surfaceMode === 'galaxy'
+                          ? 'theme-btn-primary font-semibold'
+                          : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <MaestroVisualRichIcon size={13} className="shrink-0" />
+                      <span className="truncate">{t('surface.galaxy')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInterfaceSurface('editorial')}
+                      className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
+                        surfaceMode === 'editorial'
+                          ? 'theme-btn-primary font-semibold'
+                          : 'text-[#94A3B8] hover:text-[#F1F5F9] hover:bg-white/[0.06]'
+                      }`}
+                    >
+                      <MaestroSurfaceEditorialIcon size={13} className="shrink-0" />
+                      <span className="truncate">{t('surface.editorial')}</span>
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-[#8C9AB0] px-1 leading-snug">
+                    {surfaceMode === 'editorial'
+                      ? t('surface.editorialComfortDesc')
+                      : t('surface.galaxyComfortDesc')}
                   </p>
                 </div>
 
@@ -3115,26 +3735,67 @@ function MaestroWorkspace() {
           </div>
         </div>
 
-        {/* ZONE DROITE : Sélecteur de langue permanent + Menu Outils allégé */}
+        {/* ZONE DROITE : Mozart permanent + Guide Maestro + Sélecteur de langue + Menu Outils allégé */}
         <div className="flex items-center gap-2 pointer-events-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setIsDirectoryOpen(false);
+              setIsCopilotOpen((prev) => !prev);
+            }}
+            title={t('mozart.openTooltip')}
+            className={`inline-flex items-center gap-1.5 font-mono-tabular px-2.5 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all ${
+              isCopilotOpen
+                ? 'theme-pill-active'
+                : 'maestro-surface-pill border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)]'
+            }`}
+          >
+            <MozartAvatar size="xs" />
+            <span className="hidden sm:inline">{t('header.mozartBtn')}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsMozartPreconfigOpen(true)}
+            title={t('header.mozartPreBtn')}
+            aria-label={t('header.mozartPreBtn')}
+            className="maestro-surface-pill inline-flex items-center justify-center gap-1.5 font-mono-tabular px-2.5 py-2 rounded-xl text-[11px] font-semibold border border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 text-[#94A3B8]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={openMozartBriefing}
+            title={t('mozartIntro.replayLink')}
+            aria-label={t('header.guideBtn')}
+            className="maestro-surface-pill inline-flex items-center gap-1.5 font-mono-tabular px-2.5 py-2 rounded-xl text-[11px] font-semibold border border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
+          >
+            <HelpCircle className="w-3.5 h-3.5 shrink-0 text-[#94A3B8]" />
+            <span className="hidden xl:inline">{t('header.guideBtn')}</span>
+          </button>
+
           <LanguageDropdown onSelectLanguage={handleChangeLanguage} />
 
           <div ref={toolsMenuRef} className="relative">
             <button
               type="button"
               aria-expanded={isToolsMenuOpen}
+              title={t('header.toolsBtn')}
+              aria-label={t('header.toolsBtn')}
               onClick={() => {
                 setIsVisualMenuOpen(false);
+                setIsQuickSwitchOpen(false);
                 setIsToolsMenuOpen((prev) => !prev);
               }}
-              className={`inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all ${
+              className={`inline-flex items-center gap-1.5 font-mono-tabular px-2.5 lg:px-3 py-2 rounded-xl text-[11px] font-semibold border cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all ${
                 isToolsMenuOpen
                   ? 'theme-pill-active'
-                  : 'border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)]'
+                  : 'maestro-surface-pill border-white/[0.08] text-[#E2E8F0] bg-[rgba(12,15,24,0.82)] backdrop-blur-xl hover:bg-white/[0.08] hover:border-[var(--theme-border)]'
               }`}
             >
               <MaestroSettingsIcon size={14} className="shrink-0" />
-              <span>{t('header.toolsBtn')}</span>
+              <span className="hidden xl:inline">{t('header.toolsBtn')}</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 transition-transform ${
                   isToolsMenuOpen ? 'rotate-180' : ''
@@ -3188,6 +3849,20 @@ function MaestroWorkspace() {
                     </span>
                     <span className="font-mono-tabular text-[10px] text-zinc-400 truncate max-w-[100px]">
                       {activeAiShortText}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsToolsMenuOpen(false);
+                      setIsMozartPreconfigOpen(true);
+                    }}
+                    className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-100 hover:bg-white/[0.07] cursor-pointer transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <SlidersHorizontal className="w-3.5 h-3.5 theme-accent-text shrink-0" />
+                      <span>{t('header.mozartPreBtn')}</span>
                     </span>
                   </button>
 
@@ -3270,8 +3945,21 @@ function MaestroWorkspace() {
 
       {/* Toast */}
       {toastMsg && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-70 px-4 py-2 rounded-lg bg-[#121621]/90 backdrop-blur-xl border border-white/[0.12] font-mono-tabular text-xs text-[#F1F5F9] shadow-xl pointer-events-none">
-          {toastMsg}
+        <div
+          style={
+            !isWorkspaceOpen
+              ? { right: `${inspectorReservePx + 16}px` }
+              : undefined
+          }
+          className={`fixed ${
+            !isWorkspaceOpen
+              ? 'bottom-[80px] left-4 md:left-[168px]'
+              : 'bottom-6 left-5 right-5'
+          } z-50 flex justify-center pointer-events-none`}
+        >
+          <div className="maestro-surface-pill px-4 py-2 rounded-lg bg-[#121621]/90 backdrop-blur-xl border border-white/[0.12] font-mono-tabular text-xs text-[#F1F5F9] shadow-xl pointer-events-none max-w-full text-center">
+            {toastMsg}
+          </div>
         </div>
       )}
 
@@ -3299,29 +3987,7 @@ function MaestroWorkspace() {
         />
       )}
 
-      {/* Sculptural Floating Mozart AI Companion Trigger */}
-      {!isWorkspaceOpen && !isCopilotOpen && !isDirectoryOpen && (
-        <button
-          type="button"
-          onClick={() => {
-            setIsDirectoryOpen(false);
-            setIsCopilotOpen(true);
-          }}
-          title={t('mozart.openTooltip')}
-          aria-label="Mozart"
-          className="fixed left-4 bottom-[76px] z-25 inline-flex items-center gap-2.5 pl-2 pr-3.5 py-2 rounded-2xl bg-[#121621]/78 hover:bg-[#171C2B] border border-white/[0.08] hover:border-white/20 backdrop-blur-xl shadow-2xl cursor-pointer transition-all duration-200 group"
-        >
-          <MozartAvatar size="sm" />
-          <div className="flex flex-col items-start leading-tight">
-            <span className="text-xs font-semibold text-[#F1F5F9]">
-              Mozart
-            </span>
-            <span className="font-mono-tabular text-[9px] text-[#94A3B8]">
-              {activeAiShortText}
-            </span>
-          </div>
-        </button>
-      )}
+      {/* Single Mozart entry point stays in the top header bar across all views */}
 
       {/* AI Copilot Drawer (Mozart) */}
       <CopilotDrawer
@@ -3370,15 +4036,23 @@ function MaestroWorkspace() {
           onExportPptx={() => void handleExportPptx()}
           onExportJson={handleExportJson}
           onImportJsonFile={(e) => void handleImportJsonFile(e)}
+          onToggleTaskStep={handleToggleTaskStep}
+          isCollapsed={isInspectorCollapsed}
+          panelWidth={inspectorWidth}
+          onToggleCollapse={() => setIsInspectorCollapsed((prev) => !prev)}
+          onResizeWidth={(nextWidth) => setInspectorWidth(nextWidth)}
         />
       )}
 
       {/* Bottom Pole Navigation & 3D Orbital Quick Control */}
       {!isWorkspaceOpen && (
-        <div className="fixed bottom-4 left-5 right-[386px] xl:right-[426px] 2xl:right-[456px] z-10 flex items-center gap-2 pointer-events-none">
+        <div
+          style={{ right: `${inspectorReservePx + 16}px` }}
+          className="fixed bottom-4 left-4 z-20 flex items-center gap-2 pointer-events-none overflow-hidden"
+        >
           <nav
             aria-label={t('nav.aria')}
-            className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] overflow-x-auto max-w-full shadow-lg"
+            className="pointer-events-auto flex-1 min-w-0 flex items-center gap-1 p-1.5 rounded-xl bg-[#0F131E]/90 border border-white/[0.10] overflow-x-auto shadow-lg"
           >
             <button
               type="button"
@@ -3402,7 +4076,7 @@ function MaestroWorkspace() {
                     : 'text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
-                {p.name.toUpperCase()}
+                {getLocalizedNodeTitle(p, lang).toUpperCase()}
               </button>
             ))}
           </nav>
@@ -3412,7 +4086,7 @@ function MaestroWorkspace() {
             onClick={handleGalaxyRecenter}
             title={t('galaxy.recenterTooltip')}
             aria-label={t('galaxy.recenterBtn')}
-            className="pointer-events-auto inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-medium bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] text-[#E2E8F0] hover:bg-white/[0.08] hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
+            className="pointer-events-auto inline-flex items-center gap-1.5 font-mono-tabular px-3 py-2 rounded-xl text-[11px] font-medium bg-[#0F131E]/90 border border-white/[0.10] text-[#E2E8F0] hover:bg-white/[0.08] hover:border-[var(--theme-border)] cursor-pointer whitespace-nowrap shrink-0 shadow-lg transition-all"
           >
             <MaestroRecenterIcon size={14} className="theme-accent-text shrink-0" />
             <span className="hidden lg:inline">{t('galaxy.recenterBtn')}</span>
@@ -3431,7 +4105,10 @@ function MaestroWorkspace() {
         onSelectViewMode={handleSelectViewMode}
         onEnterConfiguration={handleEnterConfiguration}
         onCreateConfiguredSpace={handleCreateConfiguredSpace}
-        onDismiss={() => setIsPortalOpen(false)}
+        onDismiss={() => {
+          setPortalInitialConfig(undefined);
+          setIsPortalOpen(false);
+        }}
         onLogoClick={returnToSplashGate}
         onStartMaestroNu={handleStartMaestroNu}
         onLoadPreset={handleLoadPreset}
@@ -3442,39 +4119,67 @@ function MaestroWorkspace() {
         onOpenCodeStudio={(opts) => handleOpenCodeStudio(undefined, undefined, opts)}
         onOpenCloudConnectors={() => openConnectorsModal('drive')}
         onReplayMozartIntro={openMozartBriefing}
+        onOpenMozartSetup={openMozartSetup}
+        initialConfig={portalInitialConfig}
       />
 
+      {isMozartPreconfigOpen && (
+        <div
+          className="maestro-modal-backdrop fixed inset-0 z-70 flex items-center justify-center p-4 bg-black/55 backdrop-blur-md"
+          onClick={() => setIsMozartPreconfigOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <MozartPreconfigPanel
+              onOpenConnectorsModal={() => {
+                setIsMozartPreconfigOpen(false);
+                openConnectorsModal('ai');
+              }}
+              onClose={() => setIsMozartPreconfigOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Accounting & Payroll Studio Modal (strictly isolated from Study Mode) */}
-      {!projectData.isStudyMode && projectData.isComptaMode && (
-        <ComptaStudioModal
-          isOpen={isComptaOpen}
-          activeTab={comptaTab}
-          comptaState={comptaState}
-          projectData={projectData}
-          onChangeTab={setComptaTab}
-          onUpdateField={handleUpdateComptaField}
-          onBulkUpdate={handleBulkUpdateCompta}
-          onInjectToProject={handleInjectComptaToProject}
-          onToast={showToast}
-          onClose={() => setIsComptaOpen(false)}
-        />
+      {!projectData.isStudyMode && projectData.isComptaMode && isComptaOpen && (
+        <Suspense fallback={null}>
+          <ComptaStudioModal
+            isOpen={isComptaOpen}
+            activeTab={comptaTab}
+            comptaState={comptaState}
+            projectData={projectData}
+            onChangeTab={setComptaTab}
+            onUpdateField={handleUpdateComptaField}
+            onBulkUpdate={handleBulkUpdateCompta}
+            onInjectToProject={handleInjectComptaToProject}
+            onToast={showToast}
+            onClose={() => setIsComptaOpen(false)}
+          />
+        </Suspense>
       )}
 
       {/* Minimalist macOS Terminal Modal (Local client-side MaestroSDK execution) */}
-      <CodeStudioModal
-        isOpen={isCodeStudioOpen}
-        projectData={projectData}
-        sdk={hostMaestroSdk}
-        initialSnippet={terminalInitialSnippet}
-        onResetLocal={handleTerminalResetLocal}
-        onExportLocal={handleTerminalExportLocal}
-        onClose={() => {
-          setIsCodeStudioOpen(false);
-          setTerminalInitialSnippet(null);
-          setEditingCustomPoleIdx(null);
-          setEditingCustomSubPath(null);
-        }}
-      />
+      {isCodeStudioOpen && (
+        <Suspense fallback={null}>
+          <CodeStudioModal
+            isOpen={isCodeStudioOpen}
+            projectData={projectData}
+            sdk={hostMaestroSdk}
+            initialSnippet={terminalInitialSnippet}
+            onResetLocal={handleTerminalResetLocal}
+            onExportLocal={handleTerminalExportLocal}
+            onClose={() => {
+              setIsCodeStudioOpen(false);
+              setTerminalInitialSnippet(null);
+              setEditingCustomPoleIdx(null);
+              setEditingCustomSubPath(null);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* No-Code AI Planet Creator Modal (strictly separated from Terminal) */}
       <AiPlanetCreatorModal
@@ -3492,53 +4197,65 @@ function MaestroWorkspace() {
       />
 
       {/* Cloud Connectors & Universal Multi-AI Modal */}
-      <CloudConnectorsModal
-        isOpen={isConnectorsOpen}
-        initialTab={connectorsTab}
-        onClose={() => setIsConnectorsOpen(false)}
-        onImportDriveDocs={handleImportDriveDocs}
-        onLoadDriveScriptModule={handleLoadDriveScriptModule}
-        onOpenAiConsole={() => {
-          setIsConnectorsOpen(false);
-          setIsAiConsoleOpen(true);
-        }}
-        onAiConfigUpdated={(cfg) => {
-          showToast(
-            t('connectors.aiSavedToast', {
-              provider: cfg.provider.toUpperCase(),
-              model: cfg.model,
-            })
-          );
-        }}
-      />
+      {isConnectorsOpen && (
+        <Suspense fallback={null}>
+          <CloudConnectorsModal
+            isOpen={isConnectorsOpen}
+            initialTab={connectorsTab}
+            onClose={() => setIsConnectorsOpen(false)}
+            onImportDriveDocs={handleImportDriveDocs}
+            onLoadDriveScriptModule={handleLoadDriveScriptModule}
+            onOpenAiConsole={() => {
+              setIsConnectorsOpen(false);
+              setIsAiConsoleOpen(true);
+            }}
+            onAiConfigUpdated={(cfg) => {
+              showToast(
+                t('connectors.aiSavedToast', {
+                  provider: cfg.provider.toUpperCase(),
+                  model: cfg.model,
+                })
+              );
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* AI Admin & Prompt Telemetry Console Drawer */}
-      <AiAdminConsoleDrawer
-        isOpen={isAiConsoleOpen}
-        onClose={() => setIsAiConsoleOpen(false)}
-        onOpenConnectors={() => openConnectorsModal('ai')}
-        onDebugCodeInStudio={handleDebugCodeInStudio}
-        onAiConfigUpdated={(cfg) => {
-          showToast(
-            t('connectors.aiSavedToast', {
-              provider: cfg.provider.toUpperCase(),
-              model: cfg.model,
-            })
-          );
-        }}
-      />
+      {isAiConsoleOpen && (
+        <Suspense fallback={null}>
+          <AiAdminConsoleDrawer
+            isOpen={isAiConsoleOpen}
+            onClose={() => setIsAiConsoleOpen(false)}
+            onOpenConnectors={() => openConnectorsModal('ai')}
+            onDebugCodeInStudio={handleDebugCodeInStudio}
+            onAiConfigUpdated={(cfg) => {
+              showToast(
+                t('connectors.aiSavedToast', {
+                  provider: cfg.provider.toUpperCase(),
+                  model: cfg.model,
+                })
+              );
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Versions & Shareable Cartridges (.maestro) Modal */}
-      <MaestroBuildsModal
-        isOpen={isBuildsModalOpen}
-        projectData={projectData}
-        comptaState={comptaState}
-        themeKey={themeKey}
-        onClose={() => setIsBuildsModalOpen(false)}
-        onReplaceWithBuild={handleReplaceWithBuild}
-        onGraftBuild={handleGraftBuild}
-        onToast={showToast}
-      />
+      {isBuildsModalOpen && (
+        <Suspense fallback={null}>
+          <MaestroBuildsModal
+            isOpen={isBuildsModalOpen}
+            projectData={projectData}
+            comptaState={comptaState}
+            themeKey={themeKey}
+            onClose={() => setIsBuildsModalOpen(false)}
+            onReplaceWithBuild={handleReplaceWithBuild}
+            onGraftBuild={handleGraftBuild}
+            onToast={showToast}
+          />
+        </Suspense>
+      )}
 
       {/* Maestro Bridge // Interconnexion de Suite */}
       <MaestroBridgeModal
@@ -3553,40 +4270,80 @@ function MaestroWorkspace() {
       <LandingGate
         isOpen={!isGateUnlocked}
         effectsEnabled={effectsEnabled}
+        appearanceMode={appearanceMode}
+        surfaceMode={surfaceMode}
         onUnlock={unlockMaestroGate}
+        onOpenBriefing={openMozartBriefing}
         onOpenTutorial={() => openTutorialModal('start')}
       />
 
-      {/* Interactive Mozart Briefing View (Step 2) */}
+      {/* Interactive Maestro Overview Briefing View (Step 2 of 4) */}
       <MozartBriefingView
         isOpen={isGateUnlocked && isIntroBriefingOpen}
         effectsEnabled={effectsEnabled}
+        appearanceMode={appearanceMode}
+        surfaceMode={surfaceMode}
         onContinueToConfigs={() => {
           setIsIntroBriefingOpen(false);
-          setIsPortalOpen(true);
+          if (readSkipMozartSetupPreference()) {
+            setIsMozartSetupOpen(false);
+            setIsPortalOpen(true);
+          } else {
+            setIsMozartSetupOpen(true);
+            setIsPortalOpen(false);
+          }
         }}
         onOpenAiConnectors={() => {
           setIsIntroBriefingOpen(false);
+          setIsMozartSetupOpen(true);
+          setIsPortalOpen(false);
+        }}
+      />
+
+      {/* Dedicated Mozart AI Setup & Maestro Pur Selection View (Step 3 of 4) */}
+      <MozartSetupView
+        isOpen={isGateUnlocked && !isIntroBriefingOpen && isMozartSetupOpen}
+        effectsEnabled={effectsEnabled}
+        appearanceMode={appearanceMode}
+        surfaceMode={surfaceMode}
+        onBack={() => {
+          setIsMozartSetupOpen(false);
+          setIsIntroBriefingOpen(true);
+        }}
+        onContinue={() => {
+          setIsMozartSetupOpen(false);
+          setIsPortalOpen(true);
+        }}
+        onSkipPure={() => {
+          setIsMozartSetupOpen(false);
+          setIsPortalOpen(true);
+        }}
+        onOpenAiConnectors={() => {
+          setIsMozartSetupOpen(false);
           setIsPortalOpen(true);
           openConnectorsModal('ai');
         }}
       />
 
       {/* Pedagogical Tutorial & API Keys Guide Modal */}
-      <TutorialModal
-        isOpen={isTutorialOpen}
-        initialTab={tutorialInitialTab}
-        onClose={() => setIsTutorialOpen(false)}
-        onOpenMozartByok={() => {
-          if (!isGateUnlocked) {
-            unlockMaestroGate();
-          }
-          setIsPortalOpen(false);
-          setIsDirectoryOpen(false);
-          setIsCopilotOpen(true);
-          openConnectorsModal('ai');
-        }}
-      />
+      {isTutorialOpen && (
+        <Suspense fallback={null}>
+          <TutorialModal
+            isOpen={isTutorialOpen}
+            initialTab={tutorialInitialTab}
+            onClose={() => setIsTutorialOpen(false)}
+            onOpenMozartByok={() => {
+              if (!isGateUnlocked) {
+                unlockMaestroGate();
+              }
+              setIsPortalOpen(false);
+              setIsDirectoryOpen(false);
+              setIsCopilotOpen(true);
+              openConnectorsModal('ai');
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

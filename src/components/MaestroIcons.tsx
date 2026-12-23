@@ -200,6 +200,43 @@ export function MaestroThemeSunsetIcon({
   );
 }
 
+/** Ambiance Jour (soleil épuré + rayons fins) */
+export function MaestroThemeDayIcon({
+  size = 16,
+  className = '',
+  ...rest
+}: MaestroIconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 3.5v2" />
+      <path d="M12 18.5v2" />
+      <path d="M3.5 12h2" />
+      <path d="M18.5 12h2" />
+      <path d="M6 6l1.4 1.4" />
+      <path d="M16.6 16.6L18 18" />
+      <path d="M18 6l-1.4 1.4" />
+      <path d="M7.4 16.6L6 18" />
+    </svg>
+  );
+}
+
+/** Surface Blanc Éditorial (feuille sobre à liseré fin) */
+export function MaestroSurfaceEditorialIcon({
+  size = 16,
+  className = '',
+  ...rest
+}: MaestroIconProps) {
+  return (
+    <svg {...baseProps(size, className, rest)}>
+      <rect x="4.5" y="3.5" width="15" height="17" rx="2" />
+      <path d="M8 8.5h8" />
+      <path d="M8 12.5h8" strokeOpacity="0.65" />
+      <path d="M8 16.5h5" strokeOpacity="0.5" />
+    </svg>
+  );
+}
+
 /** Mode Très Visuel 3D (astre orbital avec nœud) */
 export function MaestroVisualRichIcon({
   size = 16,

@@ -4,6 +4,7 @@ import { parseHeuristicPlanToProject } from '../utils/semanticParser';
 export const EMPTY_MAESTRO_PROJECT: ProjectData = {
   title: 'Maestro Nu — Univers Vierge',
   domain: 'Architecture modulaire libre',
+  translationKey: 'presetProject.empty',
   workspaceProfile: 'code_nu',
   isComptaMode: false,
   isStudyMode: false,
@@ -13,6 +14,7 @@ export const EMPTY_MAESTRO_PROJECT: ProjectData = {
 export const PRESETS: Record<PresetKey, ProjectData> = {
   compta: {
     title: 'Dossier Comptable, Paie & Clôture Exercice 2026',
+    translationKey: 'presetProject.compta',
     isComptaMode: true,
     isStudyMode: false,
     poles: [
@@ -20,10 +22,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'gl',
         name: '01. Grand Livre & TVA',
         role: 'Import balance, écritures PCG et déclaration de TVA',
+        translationKey: 'presetNode.compta_gl',
         subSpheres: [
           {
             id: 'c1',
             name: 'Balance Générale / FEC',
+            translationKey: 'presetNode.compta_c1',
             keywords: ['compte', 'debit', 'credit', '70', '60'],
             source: 'Export Comptable (.csv/.pdf)',
             url: '',
@@ -36,6 +40,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'c2',
             name: 'Journal & Déclaration TVA',
+            translationKey: 'presetNode.compta_c2',
             keywords: ['tva', 'ht', 'ttc'],
             source: 'Calculateur TVA',
             url: '',
@@ -51,10 +56,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'paie',
         name: '02. Social & Paie',
         role: 'Génération instantanée des bulletins et charges sociales',
+        translationKey: 'presetNode.compta_paie',
         subSpheres: [
           {
             id: 'c3',
             name: 'Fiches de Paie Mensuelles',
+            translationKey: 'presetNode.compta_c3',
             keywords: ['salaire', 'brut', 'net', 'urssaf'],
             source: 'Moteur de Paie',
             url: '',
@@ -67,6 +74,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'c4',
             name: 'Tableau des Immobilisations',
+            translationKey: 'presetNode.compta_c4',
             keywords: ['amortissement', 'immo', 'vnc'],
             source: "Plan d'Amortissement",
             url: '',
@@ -82,10 +90,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'etats',
         name: '03. États Financiers',
         role: 'Compte de Résultat (SIG), Bilan et ratios',
+        translationKey: 'presetNode.compta_etats',
         subSpheres: [
           {
             id: 'c5',
             name: 'Compte de Résultat & SIG',
+            translationKey: 'presetNode.compta_c5',
             keywords: ['ca', 'ebe', 'resultat', 'marge'],
             source: 'Compilateur SIG',
             url: '',
@@ -98,6 +108,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'c6',
             name: 'Bilan & Ratios FR / BFR',
+            translationKey: 'presetNode.compta_c6',
             keywords: ['actif', 'passif', 'bfr', 'tresorerie'],
             source: 'Compilateur Bilan',
             url: '',
@@ -113,10 +124,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'livrable',
         name: '04. Livrable',
         role: 'Studio de mise en page exécutive sans prompt',
+        translationKey: 'presetNode.shared_livrable',
         subSpheres: [
           {
             id: 'l1',
             name: 'Plaquette Annuelle Client',
+            translationKey: 'presetNode.compta_l1',
             keywords: ['bilan', 'rapport'],
             source: 'Compilateur Exécutif',
             url: '',
@@ -131,16 +144,19 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
   },
   econ: {
     title: 'Étude Gold Price & G7 OFDI (2008–2026)',
+    translationKey: 'presetProject.econ',
     isComptaMode: false,
     poles: [
       {
         id: 'data',
         name: '01. Data',
         role: 'Acquisition et audit qualité des séries primaires',
+        translationKey: 'presetNode.econ_data',
         subSpheres: [
           {
             id: 'd1',
             name: "Cours de l'Or (LBMA)",
+            translationKey: 'presetNode.econ_d1',
             keywords: ['gold', 'or', 'price', 'date', 'usd'],
             source: 'FRED Gold',
             url: 'https://fred.stlouisfed.org/series/GOLDAMGBD228NLBM',
@@ -152,6 +168,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'd2',
             name: 'Volatilité VIX',
+            translationKey: 'presetNode.econ_d2',
             keywords: ['vix', 'rate', 'date'],
             source: 'FRED VIXCLS',
             url: 'https://fred.stlouisfed.org/series/VIXCLS',
@@ -163,6 +180,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'd3',
             name: 'Flux OFDI G7',
+            translationKey: 'presetNode.econ_d3',
             keywords: ['ofdi', 'fdi', 'g7'],
             source: 'OECD Data',
             url: 'https://data-explorer.oecd.org/',
@@ -177,10 +195,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'analyse',
         name: '02. Analyse',
         role: 'Tests de stationnarité et corrélations structurelles',
+        translationKey: 'presetNode.econ_analyse',
         subSpheres: [
           {
             id: 'a1',
             name: 'Tests ADF & PP',
+            translationKey: 'presetNode.econ_a1',
             keywords: ['adf', 'test'],
             source: 'Module Économétrie',
             url: '',
@@ -195,10 +215,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'modele',
         name: '03. Modèle',
         role: 'Estimation VAR et chocs impulsionnels',
+        translationKey: 'presetNode.econ_modele',
         subSpheres: [
           {
             id: 'm1',
             name: 'Spécification VAR',
+            translationKey: 'presetNode.econ_m1',
             keywords: ['var', 'model'],
             source: 'Moteur VAR',
             url: '',
@@ -213,10 +235,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'livrable',
         name: '04. Livrable',
         role: 'Studio de mise en page exécutive sans prompt',
+        translationKey: 'presetNode.shared_livrable',
         subSpheres: [
           {
             id: 'l1',
             name: 'Studio Document',
+            translationKey: 'presetNode.econ_l1',
             keywords: ['rapport'],
             source: 'Compilateur Exécutif',
             url: '',
@@ -231,16 +255,19 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
   },
   saas: {
     title: 'Lancement Plateforme SaaS B2B',
+    translationKey: 'presetProject.saas',
     isComptaMode: false,
     poles: [
       {
         id: 'discovery',
         name: '01. Discovery',
         role: 'Validation du besoin et positionnement',
+        translationKey: 'presetNode.saas_discovery',
         subSpheres: [
           {
             id: 's1',
             name: 'Interviews Clients',
+            translationKey: 'presetNode.saas_s1',
             keywords: ['client', 'interview', 'pain'],
             source: 'CRM / Notes',
             url: '',
@@ -252,6 +279,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 's2',
             name: 'Benchmark Concurrents',
+            translationKey: 'presetNode.saas_s2',
             keywords: ['pricing', 'feature', 'market'],
             source: 'Veille Marché',
             url: '',
@@ -266,10 +294,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'build',
         name: '02. Produit & Tech',
         role: 'Architecture logicielle, API et design',
+        translationKey: 'presetNode.saas_build',
         subSpheres: [
           {
             id: 's3',
             name: 'Spécifications API',
+            translationKey: 'presetNode.saas_s3',
             keywords: ['api', 'schema', 'endpoint'],
             source: 'Repo Git',
             url: '',
@@ -281,6 +311,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 's4',
             name: 'Design System UI',
+            translationKey: 'presetNode.saas_s4',
             keywords: ['figma', 'ui', 'component'],
             source: 'Design Studio',
             url: '',
@@ -295,10 +326,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'gtm',
         name: '03. Go-To-Market',
         role: 'Acquisition, pricing et métriques de rétention',
+        translationKey: 'presetNode.saas_gtm',
         subSpheres: [
           {
             id: 's5',
             name: 'Modèle de Revenus',
+            translationKey: 'presetNode.saas_s5',
             keywords: ['mrr', 'arr', 'churn', 'ltv'],
             source: 'Modèle Financier',
             url: '',
@@ -313,10 +346,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'livrable',
         name: '04. Livrable',
         role: 'Studio de mise en page exécutive sans prompt',
+        translationKey: 'presetNode.shared_livrable',
         subSpheres: [
           {
             id: 'l1',
             name: 'Dossier Investisseur',
+            translationKey: 'presetNode.saas_l1',
             keywords: ['deck'],
             source: 'Compilateur Exécutif',
             url: '',
@@ -332,6 +367,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
   dev: {
     title: 'Développement & Architecture Code',
     domain: 'Ingénierie Logicielle & Systèmes',
+    translationKey: 'presetProject.dev',
     isComptaMode: false,
     isStudyMode: false,
     poles: [
@@ -339,10 +375,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'runtime',
         name: '01. Architecture & API',
         role: 'Endpoints, schémas de données et logique métier',
+        translationKey: 'presetNode.dev_runtime',
         subSpheres: [
           {
             id: 'dev_api',
             name: 'Spécifications Backend',
+            translationKey: 'presetNode.dev_api',
             keywords: ['api', 'route', 'schema', 'sql'],
             source: 'Terminal Universel',
             url: '',
@@ -355,6 +393,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'dev_db',
             name: 'Requêtes & Schémas SQL',
+            translationKey: 'presetNode.dev_db',
             keywords: ['sql', 'index', 'table'],
             source: 'Terminal Universel',
             url: '',
@@ -369,10 +408,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'scripts',
         name: '02. Scripts & Calculs',
         role: 'Prototypage Python, TypeScript, R et automatisation',
+        translationKey: 'presetNode.dev_scripts',
         subSpheres: [
           {
             id: 'dev_py',
             name: 'Pipeline Python / Data',
+            translationKey: 'presetNode.dev_py',
             keywords: ['python', 'script', 'data'],
             source: 'Terminal Universel',
             url: '',
@@ -388,10 +429,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'frontend',
         name: '03. Interface & Modules',
         role: 'Composants React, HTML/CSS et planètes interactives',
+        translationKey: 'presetNode.dev_frontend',
         subSpheres: [
           {
             id: 'dev_ui',
             name: 'Sandbox Interface Web',
+            translationKey: 'presetNode.dev_ui',
             keywords: ['react', 'html', 'css', 'ui'],
             source: 'Code Studio',
             url: '',
@@ -406,10 +449,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'livrable',
         name: '04. Livrable',
         role: 'Documentation technique et export suite Orchestra',
+        translationKey: 'presetNode.dev_livrable',
         subSpheres: [
           {
             id: 'dev_doc',
             name: 'Dossier Technique',
+            translationKey: 'presetNode.dev_doc',
             keywords: ['readme', 'architecture'],
             source: 'Compilateur Exécutif',
             url: '',
@@ -425,6 +470,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
   compta_quant: {
     title: 'Compta & Analyse Quantitative',
     domain: 'Comptabilité, Notes de frais & Économétrie',
+    translationKey: 'presetProject.compta_quant',
     workspaceProfile: 'compta_quant',
     isComptaMode: true,
     isStudyMode: false,
@@ -433,10 +479,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'gl_vat',
         name: '01. Grand Livre & TVA',
         role: 'Clôture continue, lettrage automatique, journal PCG et déclaration TVA',
+        translationKey: 'presetNode.cq_gl_vat',
         subSpheres: [
           {
             id: 'cq_close',
             name: 'Clôture Continue & Lettrage',
+            translationKey: 'presetNode.cq_close',
             keywords: ['cloture', 'lettrage', 'fec', 'benford'],
             source: 'Compta Studio · Clôture',
             url: '',
@@ -449,6 +497,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'cq_vat',
             name: 'Journal & Déclaration TVA',
+            translationKey: 'presetNode.cq_vat',
             keywords: ['tva', 'ht', 'ttc', 'fec', 'grand livre'],
             source: 'Calculateur TVA & PCG',
             url: '',
@@ -464,10 +513,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'expenses_jurisprudence',
         name: '02. Notes de Frais & Jurisprudence',
         role: 'Reçus OCR locaux, justificatifs, revue assistée et règles Zéro-Fuite',
+        translationKey: 'presetNode.cq_expenses_pole',
         subSpheres: [
           {
             id: 'cq_expenses',
             name: 'Notes de frais & Justificatifs',
+            translationKey: 'presetNode.cq_expenses',
             keywords: ['frais', 'ocr', 'justificatif', 'bouclier'],
             source: 'Compta Studio · OCR Local',
             url: '',
@@ -480,6 +531,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'cq_jurisprudence',
             name: 'Jurisprudence & Contrôle Humain',
+            translationKey: 'presetNode.cq_jurisprudence',
             keywords: ['jurisprudence', 'exception', 'audit', 'rgpd'],
             source: 'Règles Internes & PII',
             url: '',
@@ -495,10 +547,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'etats_paie',
         name: '03. États Financiers & Paie',
         role: 'Compte de résultat SIG, Bilan, FR/BFR, amortissements et bulletins de paie',
+        translationKey: 'presetNode.cq_etats_paie',
         subSpheres: [
           {
             id: 'cq_pnl',
             name: 'Compte de Résultat & SIG',
+            translationKey: 'presetNode.cq_pnl',
             keywords: ['ca', 'ebe', 'resultat', 'marge'],
             source: 'Compilateur SIG',
             url: '',
@@ -511,6 +565,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'cq_bilan',
             name: 'Bilan, BFR & Paie Mensuelle',
+            translationKey: 'presetNode.cq_bilan',
             keywords: ['bilan', 'paie', 'urssaf', 'bfr'],
             source: 'Compilateur Bilan & Paie',
             url: '',
@@ -526,10 +581,12 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'quant_stats',
         name: '04. Séries Temporelles & Tests',
         role: 'Import CSV/Excel, tests ADF/PP, causalité de Granger et modèles ARDL/VAR',
+        translationKey: 'presetNode.cq_quant_stats',
         subSpheres: [
           {
             id: 'cq_series',
             name: 'Séries Macro & Trésorerie (CSV)',
+            translationKey: 'presetNode.cq_series',
             keywords: ['serie', 'csv', 'adf', 'granger'],
             source: 'Laboratoire Économétrique',
             url: '',
@@ -542,6 +599,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'cq_ardl',
             name: 'Modélisation ARDL & VAR',
+            translationKey: 'presetNode.cq_ardl',
             keywords: ['ardl', 'var', 'stat'],
             source: 'Moteur ARDL/VAR',
             url: '',
@@ -557,6 +615,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
   code_nu: {
     title: 'Code & Maestro Nu',
     domain: 'Espace Blanc Stellaire · Terminal & Briques Libres',
+    translationKey: 'presetProject.code_nu',
     workspaceProfile: 'code_nu',
     isComptaMode: false,
     isStudyMode: false,
@@ -565,6 +624,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
   projet: {
     title: 'Pilotage Projet — Système Adaptatif',
     domain: 'Architecture Projet A à Z',
+    translationKey: 'presetProject.projet',
     workspaceProfile: 'projet',
     isComptaMode: false,
     isStudyMode: false,
@@ -597,6 +657,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'proj_strategy',
         name: '01. Recherche & Stratégie',
         role: 'Cadrage du périmètre, objectifs mesurables et étude de faisabilité',
+        translationKey: 'presetNode.proj_strategy',
         weight: 4,
         progressPct: 60,
         dueDate: '2026-09-30',
@@ -604,6 +665,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'ps_1',
             name: 'Cadrage & Objectifs SMART',
+            translationKey: 'presetNode.proj_ps1',
             keywords: ['cadrage', 'objectif', 'strategie'],
             source: 'Note de cadrage',
             url: '',
@@ -617,6 +679,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'ps_2',
             name: 'Benchmark & Contraintes',
+            translationKey: 'presetNode.proj_ps2',
             keywords: ['analyse', 'risques', 'contraintes'],
             source: 'Synthèse terrain',
             url: '',
@@ -633,6 +696,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'proj_arch',
         name: '02. Architecture & Conception',
         role: 'Modélisation des composants, parcours et dépendances techniques',
+        translationKey: 'presetNode.proj_arch',
         weight: 5,
         progressPct: 35,
         dueDate: '2026-10-20',
@@ -640,6 +704,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'pa_1',
             name: 'Spécifications Structurelles',
+            translationKey: 'presetNode.proj_pa1',
             keywords: ['architecture', 'design', 'plan'],
             source: 'Dossier Conception',
             url: '',
@@ -656,6 +721,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'proj_exec',
         name: '03. Exécution & Production',
         role: 'Réalisation des chantiers, itérations et suivi opérationnel',
+        translationKey: 'presetNode.proj_exec',
         weight: 5,
         progressPct: 20,
         dueDate: '2026-11-30',
@@ -663,6 +729,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'pe_1',
             name: 'Lot Principal & Itérations',
+            translationKey: 'presetNode.proj_pe1',
             keywords: ['production', 'sprint', 'jalon'],
             source: 'Plan d’action',
             url: '',
@@ -679,6 +746,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'proj_budget',
         name: '04. Finance & Ressources',
         role: 'Budget prévisionnel, allocation des charges et arbitrages',
+        translationKey: 'presetNode.proj_budget',
         weight: 3,
         progressPct: 40,
         dueDate: '2026-12-05',
@@ -686,6 +754,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'pb_1',
             name: 'Enveloppe & Allocation',
+            translationKey: 'presetNode.proj_pb1',
             keywords: ['budget', 'ressources', 'cout'],
             source: 'Suivi financier',
             url: '',
@@ -702,6 +771,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
         id: 'livrable',
         name: '05. Livrables & Tests',
         role: 'Recette finale, validation qualité et publication Partition Studio',
+        translationKey: 'presetNode.proj_livrable',
         weight: 4,
         progressPct: 10,
         dueDate: '2026-12-20',
@@ -709,6 +779,7 @@ export const PRESETS: Record<PresetKey, ProjectData> = {
           {
             id: 'pl_1',
             name: 'Recette & Dossier Exécutif',
+            translationKey: 'presetNode.proj_pl1',
             keywords: ['test', 'recette', 'livrable'],
             source: 'Compilateur Exécutif',
             url: '',

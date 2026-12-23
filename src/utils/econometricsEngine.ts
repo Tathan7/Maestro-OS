@@ -37,6 +37,12 @@ export interface OlsResult {
 
 export type AdfTrend = 'n' | 'c' | 'ct';
 
+export interface EconometricMessage {
+  key: string;
+  params?: Record<string, string | number>;
+  fallback: string;
+}
+
 export interface AdfTestResult {
   ok: boolean;
   seriesName: string;
@@ -61,7 +67,9 @@ export interface AdfTestResult {
   r2: number;
   aic: number;
   warnings: string[];
+  warningMessages?: EconometricMessage[];
   error?: string;
+  errorMessage?: EconometricMessage;
 }
 
 export interface GrangerDirectionResult {
@@ -84,7 +92,9 @@ export interface GrangerDirectionResult {
   causalityAt5: boolean;
   causalityAt10: boolean;
   warnings: string[];
+  warningMessages?: EconometricMessage[];
   error?: string;
+  errorMessage?: EconometricMessage;
 }
 
 export interface BidirectionalGrangerResult {
@@ -120,7 +130,9 @@ export interface ArdlEstimationResult {
     | 'no_cointegration'
     | 'unavailable';
   warnings: string[];
+  warningMessages?: EconometricMessage[];
   error?: string;
+  errorMessage?: EconometricMessage;
 }
 
 export interface ProjectEconometricSummary {
@@ -574,14 +586,30 @@ export function runAdfTest(
   const seriesName = options?.name || 'Series';
   const trend: AdfTrend = options?.trend ?? 'c';
   const warnings: string[] = [];
+  const warningMessages: EconometricMessage[] = [];
+  const pushWarn = (
+    key: string,
+    params: Record<string, string | number> | undefined,
+    fallback: string
+  ) => {
+    warnings.push(fallback);
+    warningMessages.push({ key, params, fallback });
+  };
 
   const clean = rawValues.filter((v) => Number.isFinite(v));
   const dropped = rawValues.length - clean.length;
   if (dropped > 0) {
-    warnings.push(`${dropped} non-finite observation(s) removed before ADF estimation.`);
+    pushWarn(
+      'econ.warn.droppedAdf',
+      { count: dropped },
+      `${dropped} non-finite observation(s) removed before ADF estimation.`
+    );
   }
 
-  const emptyResult = (error: string): AdfTestResult => ({
+  const emptyResult = (
+    error: string,
+    errorMessage?: EconometricMessage
+  ): AdfTestResult => ({
     ok: false,
     seriesName,
     nTotal: clean.length,
@@ -600,19 +628,27 @@ export function runAdfTest(
     r2: 0,
     aic: Number.NaN,
     warnings,
+    warningMessages,
     error,
+    errorMessage,
   });
 
   if (clean.length < 8) {
-    return emptyResult(
-      `Minimum 8 valid observations required for ADF test (found ${clean.length}).`
-    );
+    const msg = `Minimum 8 valid observations required for ADF test (found ${clean.length}).`;
+    return emptyResult(msg, {
+      key: 'econ.err.adfMinObs',
+      params: { count: clean.length },
+      fallback: msg,
+    });
   }
   if (!hasVariance(clean)) {
-    return emptyResult('Series is constant (zero variance); ADF cannot be estimated.');
+    const msg = 'Series is constant (zero variance); ADF cannot be estimated.';
+    return emptyResult(msg, { key: 'econ.err.adfConstant', fallback: msg });
   }
   if (clean.length < 15) {
-    warnings.push(
+    pushWarn(
+      'econ.warn.adfSmallSample',
+      { count: clean.length },
       `Small sample size (n=${clean.length} < 15): asymptotic power of unit-root tests is reduced.`
     );
   }
@@ -631,15 +667,19 @@ export function runAdfTest(
   if (options?.lag !== undefined) {
     const reqLag = Math.max(0, Math.floor(options.lag));
     if (reqLag > maxFeasibleLag) {
-      return emptyResult(
-        `Requested lag p=${reqLag} leaves too few degrees of freedom for n=${clean.length}.`
-      );
+      const msg = `Requested lag p=${reqLag} leaves too few degrees of freedom for n=${clean.length}.`;
+      return emptyResult(msg, {
+        key: 'econ.err.adfLagTooHigh',
+        params: { lag: reqLag, count: clean.length },
+        fallback: msg,
+      });
     }
     chosenLag = reqLag;
     try {
       bestFit = fitAdfAtLag(clean, chosenLag, trend);
     } catch (err) {
-      return emptyResult(err instanceof Error ? err.message : 'ADF estimation failed.');
+      const msg = err instanceof Error ? err.message : 'ADF estimation failed.';
+      return emptyResult(msg, { key: 'econ.err.adfFailed', fallback: msg });
     }
   } else {
     // Select lag p in [0, maxLag] minimizing AIC on a comparable effective sample or per-fit AIC
@@ -657,7 +697,8 @@ export function runAdfTest(
       }
     }
     if (!bestFit) {
-      return emptyResult('ADF regression matrix became singular for all candidate lags.');
+      const msg = 'ADF regression matrix became singular for all candidate lags.';
+      return emptyResult(msg, { key: 'econ.err.adfSingular', fallback: msg });
     }
   }
 
@@ -716,6 +757,7 @@ export function runAdfTest(
     r2: bestFit.ols.r2,
     aic: bestFit.ols.aic,
     warnings,
+    warningMessages,
   };
 }
 
@@ -753,18 +795,37 @@ export function runGrangerCausalityTest(
   const effectName = options?.yName || 'Y';
   const lag = Math.max(1, Math.floor(options?.lag ?? 2));
   const warnings: string[] = [];
+  const warningMessages: EconometricMessage[] = [];
+  const pushWarn = (
+    key: string,
+    params: Record<string, string | number> | undefined,
+    fallback: string
+  ) => {
+    warnings.push(fallback);
+    warningMessages.push({ key, params, fallback });
+  };
 
   const { x, y, dropped, lengthMismatch } = alignPair(xValues, yValues);
   if (lengthMismatch) {
-    warnings.push(
-      `Series length mismatch (${xValues.length} vs ${yValues.length}); truncated to common ${Math.min(xValues.length, yValues.length)} rows.`
+    const common = Math.min(xValues.length, yValues.length);
+    pushWarn(
+      'econ.warn.lengthMismatchPair',
+      { xLen: xValues.length, yLen: yValues.length, common },
+      `Series length mismatch (${xValues.length} vs ${yValues.length}); truncated to common ${common} rows.`
     );
   }
   if (dropped > 0) {
-    warnings.push(`${dropped} pair(s) with missing/non-finite entries excluded.`);
+    pushWarn(
+      'econ.warn.droppedPairs',
+      { count: dropped },
+      `${dropped} pair(s) with missing/non-finite entries excluded.`
+    );
   }
 
-  const fail = (error: string): GrangerDirectionResult => ({
+  const fail = (
+    error: string,
+    errorMessage?: EconometricMessage
+  ): GrangerDirectionResult => ({
     ok: false,
     causeName,
     effectName,
@@ -784,17 +845,23 @@ export function runGrangerCausalityTest(
     causalityAt5: false,
     causalityAt10: false,
     warnings,
+    warningMessages,
     error,
+    errorMessage,
   });
 
   const minRequired = 2 * lag + 4;
   if (y.length < minRequired) {
-    return fail(
-      `Minimum ${minRequired} aligned finite observations required for Granger lag=${lag} (found ${y.length}).`
-    );
+    const msg = `Minimum ${minRequired} aligned finite observations required for Granger lag=${lag} (found ${y.length}).`;
+    return fail(msg, {
+      key: 'econ.err.grangerMinObs',
+      params: { min: minRequired, lag, count: y.length },
+      fallback: msg,
+    });
   }
   if (!hasVariance(x) || !hasVariance(y)) {
-    return fail('One of the series is constant (zero variance).');
+    const msg = 'One of the series is constant (zero variance).';
+    return fail(msg, { key: 'econ.err.grangerConstant', fallback: msg });
   }
 
   const nEff = y.length - lag;
@@ -828,7 +895,12 @@ export function runGrangerCausalityTest(
     const df1 = lag;
     const df2 = nEff - (2 * lag + 1);
     if (df2 <= 0) {
-      return fail(`Insufficient residual degrees of freedom (df2=${df2}).`);
+      const msg = `Insufficient residual degrees of freedom (df2=${df2}).`;
+      return fail(msg, {
+        key: 'econ.err.grangerDf',
+        params: { df2 },
+        fallback: msg,
+      });
     }
 
     const rssDiff = Math.max(0, resR.rss - resU.rss);
@@ -840,7 +912,11 @@ export function runGrangerCausalityTest(
       .reduce((acc, p) => acc + p.estimate, 0);
 
     if (nEff < 20) {
-      warnings.push(`Small effective sample (n_eff=${nEff} < 20): interpret asymptotic F-test cautiously.`);
+      pushWarn(
+        'econ.warn.grangerSmallSample',
+        { count: nEff },
+        `Small effective sample (n_eff=${nEff} < 20): interpret asymptotic F-test cautiously.`
+      );
     }
 
     return {
@@ -863,9 +939,11 @@ export function runGrangerCausalityTest(
       causalityAt5: pValue < 0.05,
       causalityAt10: pValue < 0.1,
       warnings,
+      warningMessages,
     };
   } catch (err) {
-    return fail(err instanceof Error ? err.message : 'Granger OLS estimation failed.');
+    const msg = err instanceof Error ? err.message : 'Granger OLS estimation failed.';
+    return fail(msg, { key: 'econ.err.grangerFailed', fallback: msg });
   }
 }
 
@@ -913,8 +991,20 @@ export function runArdlEstimation(
   const q = Math.max(0, Math.floor(options?.q ?? 1));
   const xNames = regressors.map((r) => r.name);
   const warnings: string[] = [];
+  const warningMessages: EconometricMessage[] = [];
+  const pushWarn = (
+    key: string,
+    params: Record<string, string | number> | undefined,
+    fallback: string
+  ) => {
+    warnings.push(fallback);
+    warningMessages.push({ key, params, fallback });
+  };
 
-  const fail = (error: string): ArdlEstimationResult => ({
+  const fail = (
+    error: string,
+    errorMessage?: EconometricMessage
+  ): ArdlEstimationResult => ({
     ok: false,
     yName,
     xNames,
@@ -924,18 +1014,25 @@ export function runArdlEstimation(
     nEffective: 0,
     longRunMultipliers: [],
     warnings,
+    warningMessages,
     error,
+    errorMessage,
   });
 
   if (regressors.length === 0) {
-    return fail('At least one explanatory regressor X is required for ARDL(p, q).');
+    const msg = 'At least one explanatory regressor X is required for ARDL(p, q).';
+    return fail(msg, { key: 'econ.err.ardlNoRegressor', fallback: msg });
   }
 
   const allLengths = [yValues.length, ...regressors.map((r) => r.values.length)];
   const minLen = Math.min(...allLengths);
   const maxLen = Math.max(...allLengths);
   if (minLen !== maxLen) {
-    warnings.push(`Series length mismatch (${minLen}..${maxLen}); truncated to ${minLen} rows.`);
+    pushWarn(
+      'econ.warn.ardlLengthMismatch',
+      { min: minLen, max: maxLen },
+      `Series length mismatch (${minLen}..${maxLen}); truncated to ${minLen} rows.`
+    );
   }
 
   const alignedY: number[] = [];
@@ -954,23 +1051,40 @@ export function runArdlEstimation(
     }
   }
   if (dropped > 0) {
-    warnings.push(`${dropped} row(s) with missing or non-finite values dropped.`);
+    pushWarn(
+      'econ.warn.droppedRows',
+      { count: dropped },
+      `${dropped} row(s) with missing or non-finite values dropped.`
+    );
   }
 
   const maxLag = Math.max(p, q);
   const paramCount = 1 + p + regressors.length * (q + 1);
   const minNeeded = maxLag + paramCount + 2;
   if (alignedY.length < minNeeded) {
-    return fail(
-      `Insufficient observations for ARDL(${p}, ${q}) with ${regressors.length} regressor(s): need at least ${minNeeded}, got ${alignedY.length}.`
-    );
+    const msg = `Insufficient observations for ARDL(${p}, ${q}) with ${regressors.length} regressor(s): need at least ${minNeeded}, got ${alignedY.length}.`;
+    return fail(msg, {
+      key: 'econ.err.ardlMinObs',
+      params: { p, q, k: regressors.length, min: minNeeded, count: alignedY.length },
+      fallback: msg,
+    });
   }
   if (!hasVariance(alignedY)) {
-    return fail(`Dependent variable ${yName} has zero variance.`);
+    const msg = `Dependent variable ${yName} has zero variance.`;
+    return fail(msg, {
+      key: 'econ.err.ardlYConstant',
+      params: { name: yName },
+      fallback: msg,
+    });
   }
   for (let kIdx = 0; kIdx < regressors.length; kIdx++) {
     if (!hasVariance(alignedX[kIdx])) {
-      return fail(`Regressor ${regressors[kIdx].name} has zero variance.`);
+      const msg = `Regressor ${regressors[kIdx].name} has zero variance.`;
+      return fail(msg, {
+        key: 'econ.err.ardlXConstant',
+        params: { name: regressors[kIdx].name },
+        fallback: msg,
+      });
     }
   }
 
@@ -1001,7 +1115,8 @@ export function runArdlEstimation(
   try {
     ols = olsRegression(yTarget, XDesign, paramNames, true);
   } catch (err) {
-    return fail(err instanceof Error ? err.message : 'ARDL OLS estimation failed.');
+    const msg = err instanceof Error ? err.message : 'ARDL OLS estimation failed.';
+    return fail(msg, { key: 'econ.err.ardlFailed', fallback: msg });
   }
 
   const phiSum = ols.params
@@ -1025,11 +1140,15 @@ export function runArdlEstimation(
   }
 
   if (Math.abs(denom) <= 1e-8) {
-    warnings.push(
+    pushWarn(
+      'econ.warn.ardlUnitRoot',
+      undefined,
       'Sum of AR coefficients equals 1 (unit-root boundary): long-run multipliers are undefined.'
     );
   } else if (speedOfAdjustment >= 0) {
-    warnings.push(
+    pushWarn(
+      'econ.warn.ardlNoConvergence',
+      { lambda: speedOfAdjustment.toFixed(4) },
       `Speed of adjustment λ = ${speedOfAdjustment.toFixed(4)} >= 0 (no stable error-correction convergence toward equilibrium).`
     );
   }
@@ -1094,14 +1213,24 @@ export function runArdlEstimation(
         }
       }
     } catch {
-      warnings.push('Bounds ECM F-test matrix was singular; skipped cointegration test.');
+      pushWarn(
+        'econ.warn.boundsSingular',
+        undefined,
+        'Bounds ECM F-test matrix was singular; skipped cointegration test.'
+      );
     }
   } else {
-    warnings.push('Sample too short for unrestricted ECM Bounds F-test.');
+    pushWarn(
+      'econ.warn.boundsShortSample',
+      undefined,
+      'Sample too short for unrestricted ECM Bounds F-test.'
+    );
   }
 
   if (ols.n < 20) {
-    warnings.push(
+    pushWarn(
+      'econ.warn.ardlSmallSample',
+      { count: ols.n },
       `Small effective sample (n=${ols.n} < 20): Pesaran-Shin-Smith asymptotic bounds require larger samples for strict inference.`
     );
   }
@@ -1124,6 +1253,7 @@ export function runArdlEstimation(
     boundsCritical10: boundsCrit.p10,
     cointegrationStatus,
     warnings,
+    warningMessages,
   };
 }
 

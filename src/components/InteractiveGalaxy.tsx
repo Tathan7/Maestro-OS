@@ -1,9 +1,13 @@
 import { useEffect, useRef } from 'react';
 
+import type { AppearanceMode, SurfaceMode } from '../utils/themes';
+
 interface InteractiveGalaxyProps {
   effectsEnabled?: boolean;
   hoverBoost?: boolean;
   intensity?: 'gate' | 'workspace';
+  appearanceMode?: AppearanceMode;
+  surfaceMode?: SurfaceMode;
 }
 
 interface StarParticle {
@@ -38,12 +42,18 @@ export function InteractiveGalaxy({
   effectsEnabled = true,
   hoverBoost = false,
   intensity = 'gate',
+  appearanceMode = 'night',
+  surfaceMode = 'galaxy',
 }: InteractiveGalaxyProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hoverBoostRef = useRef(hoverBoost);
   hoverBoostRef.current = hoverBoost;
   const intensityRef = useRef(intensity);
   intensityRef.current = intensity;
+  const appearanceRef = useRef<AppearanceMode>(appearanceMode);
+  appearanceRef.current = appearanceMode;
+  const surfaceRef = useRef<SurfaceMode>(surfaceMode);
+  surfaceRef.current = surfaceMode;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -128,6 +138,38 @@ export function InteractiveGalaxy({
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     let bgGrad: CanvasGradient | null = null;
 
+    const buildBgGradient = (mode: AppearanceMode, surf: SurfaceMode) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      if (surf === 'editorial') {
+        if (mode === 'sunset') {
+          grad.addColorStop(0, '#F5F2EE');
+          grad.addColorStop(1, '#EFEBE5');
+        } else if (mode === 'day') {
+          grad.addColorStop(0, '#F6F5F2');
+          grad.addColorStop(1, '#ECECE7');
+        } else {
+          grad.addColorStop(0, '#F6F5F2');
+          grad.addColorStop(1, '#EEEDE9');
+        }
+        return grad;
+      }
+      if (mode === 'day') {
+        grad.addColorStop(0, '#EDF1F6');
+        grad.addColorStop(1, '#E2E8F0');
+        return grad;
+      }
+      if (mode === 'sunset') {
+        grad.addColorStop(0, '#140F12');
+        grad.addColorStop(0.58, '#191213');
+        grad.addColorStop(1, '#1E1514');
+        return grad;
+      }
+      grad.addColorStop(0, '#05070C');
+      grad.addColorStop(0.58, '#070910');
+      grad.addColorStop(1, '#090C14');
+      return grad;
+    };
+
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
@@ -137,10 +179,7 @@ export function InteractiveGalaxy({
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, '#05070C');
-      bgGrad.addColorStop(0.55, '#070910');
-      bgGrad.addColorStop(1, '#0A0D16');
+      bgGrad = buildBgGradient(appearanceRef.current, surfaceRef.current);
     };
     resize();
 
@@ -185,6 +224,7 @@ export function InteractiveGalaxy({
     let lastTime = performance.now();
     let elapsed = 0;
     let boostMix = 0;
+    let lastBgKey = `${appearanceRef.current}:${surfaceRef.current}`;
 
     const screenPts: Array<{ x: number; y: number; distToCursor: number; alpha: number }> = [];
 
@@ -194,28 +234,43 @@ export function InteractiveGalaxy({
       r: number,
       alpha: number,
       isPlatinum: boolean,
-      withSoftHalo: boolean
+      withSoftHalo: boolean,
+      mode: AppearanceMode
     ) => {
+      if (mode === 'day') {
+        ctx.fillStyle = `rgba(51, 65, 85, ${(alpha * 0.38).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x, y, Math.min(1.1, r * 0.9), 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
       if (withSoftHalo) {
-        const haloR = r * 3.1;
+        const haloR = r * 2.4;
         const grad = ctx.createRadialGradient(x, y, 0, x, y, haloR);
-        grad.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+        const rgb = mode === 'sunset' ? '224, 178, 146' : '220, 228, 244';
+        grad.addColorStop(0, `rgba(${rgb}, ${(alpha * 0.72).toFixed(3)})`);
         grad.addColorStop(
           0.35,
           isPlatinum
-            ? `rgba(198, 212, 236, ${(alpha * 0.38).toFixed(3)})`
-            : `rgba(226, 234, 248, ${(alpha * 0.42).toFixed(3)})`
+            ? `rgba(${mode === 'sunset' ? '186, 138, 108' : '176, 192, 218'}, ${(alpha * 0.24).toFixed(3)})`
+            : `rgba(${rgb}, ${(alpha * 0.28).toFixed(3)})`
         );
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        grad.addColorStop(1, `rgba(${rgb}, 0)`);
         ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.arc(x, y, haloR, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      ctx.fillStyle = isPlatinum
-        ? `rgba(218, 228, 245, ${alpha.toFixed(3)})`
-        : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+      const dotRgb =
+        mode === 'sunset'
+          ? isPlatinum
+            ? '214, 176, 148'
+            : '234, 210, 192'
+          : isPlatinum
+            ? '198, 210, 230'
+            : '226, 232, 240';
+      ctx.fillStyle = `rgba(${dotRgb}, ${(alpha * 0.85).toFixed(3)})`;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
@@ -228,6 +283,14 @@ export function InteractiveGalaxy({
         elapsed += dt;
       }
 
+      const activeMode = appearanceRef.current;
+      const activeSurface = surfaceRef.current;
+      const bgKey = `${activeMode}:${activeSurface}`;
+      if (bgKey !== lastBgKey) {
+        lastBgKey = bgKey;
+        bgGrad = buildBgGradient(activeMode, activeSurface);
+      }
+
       const pLerp = animateMotion ? 1 - Math.exp(-5.2 * dt) : 1;
       pointer.currentNormX += (pointer.targetNormX - pointer.currentNormX) * pLerp;
       pointer.currentNormY += (pointer.targetNormY - pointer.currentNormY) * pLerp;
@@ -236,17 +299,41 @@ export function InteractiveGalaxy({
       boostMix += (targetBoost - boostMix) * (animateMotion ? 1 - Math.exp(-6 * dt) : 1);
 
       const isWorkspace = intensityRef.current === 'workspace';
-      const intensityScale = isWorkspace ? 0.38 : 0.65;
+      const intensityScale = isWorkspace ? 0.24 : 0.46;
 
-      // Deep anti-glare night gradient #05070C -> #0A0D16
-      ctx.fillStyle = bgGrad || '#05070C';
+      ctx.fillStyle = bgGrad || (activeSurface === 'editorial' ? '#F6F5F2' : '#05070C');
       ctx.fillRect(0, 0, width, height);
 
-      // Ultra-dimmed cool grey-silver radial nebula drawn with arc (zero giant square fills)
-      const centerX = width * 0.5 - pointer.currentNormX * 12;
-      const centerY = height * (isWorkspace ? 0.48 : 0.41) - pointer.currentNormY * 9;
+      // Editorial ivory surface: flat glare-free paper with zero star clutter
+      if (activeSurface === 'editorial') {
+        const tintColor =
+          activeMode === 'sunset'
+            ? 'rgba(180, 120, 82, 0.045)'
+            : activeMode === 'day'
+              ? 'rgba(100, 124, 156, 0.04)'
+              : 'rgba(24, 32, 44, 0.025)';
+        const paperHalo = ctx.createRadialGradient(
+          width * 0.5,
+          height * 0.18,
+          0,
+          width * 0.5,
+          height * 0.18,
+          Math.max(width, height) * 0.65
+        );
+        paperHalo.addColorStop(0, tintColor);
+        paperHalo.addColorStop(1, 'rgba(246, 245, 242, 0)');
+        ctx.fillStyle = paperHalo;
+        ctx.beginPath();
+        ctx.arc(width * 0.5, height * 0.18, Math.max(width, height) * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+
+      // Ultra-dimmed radial nebula (strictly low-saturation for eye comfort)
+      const centerX = width * 0.5 - pointer.currentNormX * 10;
+      const centerY = height * (isWorkspace ? 0.48 : 0.41) - pointer.currentNormY * 7;
       const maxDim = Math.max(width, height);
-      const nebRadius = maxDim * 0.42;
+      const nebRadius = maxDim * 0.44;
 
       const coreNebula = ctx.createRadialGradient(
         centerX,
@@ -256,27 +343,51 @@ export function InteractiveGalaxy({
         centerY,
         nebRadius
       );
-      coreNebula.addColorStop(
-        0,
-        `rgba(186, 198, 218, ${(0.024 + boostMix * 0.016) * intensityScale})`
-      );
-      coreNebula.addColorStop(
-        0.38,
-        `rgba(130, 145, 170, ${(0.012 + boostMix * 0.009) * intensityScale})`
-      );
-      coreNebula.addColorStop(1, 'rgba(5, 7, 12, 0)');
+      if (activeMode === 'day') {
+        coreNebula.addColorStop(0, 'rgba(148, 163, 184, 0.08)');
+        coreNebula.addColorStop(0.5, 'rgba(148, 163, 184, 0.03)');
+        coreNebula.addColorStop(1, 'rgba(237, 241, 246, 0)');
+      } else if (activeMode === 'sunset') {
+        coreNebula.addColorStop(
+          0,
+          `rgba(186, 118, 76, ${(0.075 + boostMix * 0.025) * (isWorkspace ? 0.65 : 1)})`
+        );
+        coreNebula.addColorStop(
+          0.42,
+          `rgba(130, 78, 56, ${(0.032 + boostMix * 0.012) * (isWorkspace ? 0.65 : 1)})`
+        );
+        coreNebula.addColorStop(1, 'rgba(20, 15, 18, 0)');
+      } else {
+        coreNebula.addColorStop(
+          0,
+          `rgba(164, 178, 204, ${(0.02 + boostMix * 0.012) * intensityScale})`
+        );
+        coreNebula.addColorStop(
+          0.38,
+          `rgba(110, 126, 152, ${(0.01 + boostMix * 0.006) * intensityScale})`
+        );
+        coreNebula.addColorStop(1, 'rgba(5, 7, 12, 0)');
+      }
       ctx.fillStyle = coreNebula;
       ctx.beginPath();
       ctx.arc(centerX, centerY, nebRadius, 0, Math.PI * 2);
       ctx.fill();
 
-      // Secondary faint cool silver veil offset for cosmic depth
+      // Secondary subtle depth veil
       const veilX = width * 0.72 - pointer.currentNormX * 8;
       const veilY = height * 0.24 - pointer.currentNormY * 6;
       const veilRadius = maxDim * 0.3;
       const veil = ctx.createRadialGradient(veilX, veilY, 0, veilX, veilY, veilRadius);
-      veil.addColorStop(0, `rgba(130, 145, 170, ${0.01 * intensityScale})`);
-      veil.addColorStop(1, 'rgba(5, 7, 12, 0)');
+      if (activeMode === 'sunset') {
+        veil.addColorStop(0, `rgba(176, 112, 74, ${0.035 * (isWorkspace ? 0.6 : 1)})`);
+        veil.addColorStop(1, 'rgba(20, 15, 18, 0)');
+      } else if (activeMode === 'day') {
+        veil.addColorStop(0, 'rgba(203, 213, 225, 0.14)');
+        veil.addColorStop(1, 'rgba(226, 232, 240, 0)');
+      } else {
+        veil.addColorStop(0, `rgba(120, 134, 160, ${0.012 * intensityScale})`);
+        veil.addColorStop(1, 'rgba(5, 7, 12, 0)');
+      }
       ctx.fillStyle = veil;
       ctx.beginPath();
       ctx.arc(veilX, veilY, veilRadius, 0, Math.PI * 2);
@@ -285,12 +396,12 @@ export function InteractiveGalaxy({
       // Slowly rotating galactic spiral of crisp round stars
       const spiralRadius =
         Math.min(width, height) * ((isWorkspace ? 0.48 : 0.38) + boostMix * 0.02);
-      const spiralRot = elapsed * ((isWorkspace ? 0.014 : 0.022) + boostMix * 0.014);
+      const spiralRot = elapsed * ((isWorkspace ? 0.012 : 0.018) + boostMix * 0.01);
       const tiltCos = 1 - Math.abs(pointer.currentNormY) * 0.08;
       const tiltSkew = pointer.currentNormX * 0.05;
 
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = activeMode === 'day' ? 'source-over' : 'lighter';
       for (let i = 0; i < spiralStars.length; i++) {
         const sp = spiralStars[i];
         const a = sp.angle + spiralRot;
@@ -312,28 +423,33 @@ export function InteractiveGalaxy({
           sp.baseAlpha * twinkle * intensityScale * (1 + boostMix * 0.2)
         );
 
-        drawRoundStar(sx, sy, sp.radius, alpha, sp.isPlatinum, false);
+        drawRoundStar(sx, sy, sp.radius, alpha, sp.isPlatinum, false, activeMode);
       }
 
       // Advance & draw click stellar shockwave pulses (gate mode)
       for (let p = pulses.length - 1; p >= 0; p--) {
         const pulse = pulses[p];
         pulse.radius += dt * 300;
-        pulse.alpha = Math.max(0, 1 - pulse.radius / pulse.maxRadius) * 0.65;
+        pulse.alpha = Math.max(0, 1 - pulse.radius / pulse.maxRadius) * 0.45;
 
         if (pulse.radius >= pulse.maxRadius) {
           pulses.splice(p, 1);
           continue;
         }
 
-        ctx.strokeStyle = `rgba(235, 242, 255, ${(pulse.alpha * 0.55).toFixed(3)})`;
-        ctx.lineWidth = 1.1;
+        ctx.strokeStyle =
+          activeMode === 'day'
+            ? `rgba(51, 65, 85, ${(pulse.alpha * 0.3).toFixed(3)})`
+            : activeMode === 'sunset'
+              ? `rgba(218, 162, 124, ${(pulse.alpha * 0.42).toFixed(3)})`
+              : `rgba(216, 224, 236, ${(pulse.alpha * 0.42).toFixed(3)})`;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(pulse.x, pulse.y, pulse.radius, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Draw 3-layer parallax stars as crisp luminous round points (1px to 2.5px)
+      // Draw 3-layer parallax stars as crisp luminous round points (1px to 2.2px)
       screenPts.length = 0;
       const proximityRadius = isWorkspace ? 115 : 145;
 
@@ -354,7 +470,7 @@ export function InteractiveGalaxy({
           const pulse = pulses[p];
           const dWave = Math.abs(Math.hypot(sx - pulse.x, sy - pulse.y) - pulse.radius);
           if (dWave < 36) {
-            pulseBoost = Math.max(pulseBoost, (1 - dWave / 36) * pulse.alpha * 1.15);
+            pulseBoost = Math.max(pulseBoost, (1 - dWave / 36) * pulse.alpha * 0.85);
           }
         }
 
@@ -363,19 +479,19 @@ export function InteractiveGalaxy({
           : 9999;
         const cursorBoost =
           distCursor < proximityRadius
-            ? Math.pow(1 - distCursor / proximityRadius, 1.5) * (isWorkspace ? 0.35 : 0.55)
+            ? Math.pow(1 - distCursor / proximityRadius, 1.5) * (isWorkspace ? 0.25 : 0.4)
             : 0;
 
         const twinkle = animateMotion
-          ? 0.82 + 0.18 * Math.sin(elapsed * s.twinkleSpeed * 0.65 + s.phase)
+          ? 0.84 + 0.16 * Math.sin(elapsed * s.twinkleSpeed * 0.6 + s.phase)
           : 0.9;
         const alpha = Math.min(
-          0.92,
-          s.baseAlpha * twinkle * intensityScale + cursorBoost * 0.7 + pulseBoost * 0.6
+          0.78,
+          s.baseAlpha * twinkle * intensityScale + cursorBoost * 0.55 + pulseBoost * 0.45
         );
-        const drawR = Math.min(1.25, s.radius * (1 + cursorBoost * 0.15 + pulseBoost * 0.15));
+        const drawR = Math.min(1.15, s.radius * (1 + cursorBoost * 0.12 + pulseBoost * 0.12));
 
-        drawRoundStar(sx, sy, drawR, alpha, s.isPlatinum, s.layer >= 1);
+        drawRoundStar(sx, sy, drawR, alpha, s.isPlatinum, s.layer >= 1, activeMode);
 
         if (s.layer >= 1 && distCursor < proximityRadius) {
           screenPts.push({ x: sx, y: sy, distToCursor: distCursor, alpha });
@@ -384,11 +500,17 @@ export function InteractiveGalaxy({
 
       // Ephemeral translucent constellation lines near cursor (gate mode)
       if (pointer.active && screenPts.length > 0 && !isWorkspace) {
-        ctx.lineWidth = 0.8;
+        const lineRgb =
+          activeMode === 'day'
+            ? '51, 65, 85'
+            : activeMode === 'sunset'
+              ? '218, 162, 124'
+              : '216, 224, 236';
+        ctx.lineWidth = 0.75;
         for (let i = 0; i < screenPts.length; i++) {
           const a = screenPts[i];
           const cursorFade = 1 - a.distToCursor / proximityRadius;
-          ctx.strokeStyle = `rgba(235, 242, 255, ${(cursorFade * 0.28).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(${lineRgb}, ${(cursorFade * 0.2).toFixed(3)})`;
           ctx.beginPath();
           ctx.moveTo(pointer.x, pointer.y);
           ctx.lineTo(a.x, a.y);
@@ -401,7 +523,7 @@ export function InteractiveGalaxy({
               const pairAlpha =
                 (1 - pairDist / 105) *
                 Math.min(cursorFade, 1 - b.distToCursor / proximityRadius);
-              ctx.strokeStyle = `rgba(235, 242, 255, ${(pairAlpha * 0.34).toFixed(3)})`;
+              ctx.strokeStyle = `rgba(${lineRgb}, ${(pairAlpha * 0.24).toFixed(3)})`;
               ctx.beginPath();
               ctx.moveTo(a.x, a.y);
               ctx.lineTo(b.x, b.y);
@@ -427,7 +549,7 @@ export function InteractiveGalaxy({
       window.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('click', onWindowClick);
     };
-  }, [effectsEnabled]);
+  }, [effectsEnabled, appearanceMode, surfaceMode]);
 
   return (
     <canvas

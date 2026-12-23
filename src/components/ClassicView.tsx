@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -21,6 +21,10 @@ import type {
   SubSphere,
 } from '../types/maestro';
 import { useI18n } from '../i18n/translations';
+import {
+  getLocalizedNodeDescription,
+  getLocalizedNodeTitle,
+} from '../utils/nodeLocalization';
 import { countAllSubSpheres, resolveSubPath } from '../utils/spatialGraph';
 import { DEFAULT_COMPTA_STATE, fmtMoney } from '../data/presets';
 import {
@@ -30,7 +34,13 @@ import {
 } from '../utils/comptaExpensesEngine';
 import { ComptaExpensesTab } from './ComptaExpensesTab';
 import { EconometricsLabCard } from './EconometricsLabCard';
-import { CodeStudioModal, type HostMaestroSdk } from './CodeStudioModal';
+import type { HostMaestroSdk } from './CodeStudioModal';
+
+const CodeStudioModal = lazy(() =>
+  import('./CodeStudioModal').then((m) => ({
+    default: m.CodeStudioModal,
+  }))
+);
 import { ProjectWorkspaceView } from './ProjectWorkspaceView';
 import {
   MaestroCodeIcon,
@@ -50,6 +60,7 @@ interface ClassicViewProps {
   comptaState?: ComptaState;
   sdk?: HostMaestroSdk;
   terminalInitialSnippet?: string | null;
+  inspectorReservePx?: number;
   onUndo: () => void;
   onSelect: (
     type: SelectionState['type'],
@@ -115,8 +126,9 @@ export function ClassicView({
   onResetLocal,
   onExportLocal,
   onToast,
+  inspectorReservePx,
 }: ClassicViewProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [editingPoleIdx, setEditingPoleIdx] = useState<number | null>(null);
   const [editPoleName, setEditPoleName] = useState('');
   const [editPoleRole, setEditPoleRole] = useState('');
@@ -263,7 +275,7 @@ export function ClassicView({
               ) : (
                 <CircleDashed className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               )}
-              <span className="truncate">{sub.name}</span>
+              <span className="truncate">{getLocalizedNodeTitle(sub, lang)}</span>
             </button>
             <div className="flex items-center gap-1 shrink-0">
               {!isStudy && (
@@ -273,8 +285,8 @@ export function ClassicView({
                     title={t('crud.edit')}
                     onClick={() => {
                       setEditingSubKey(subKey);
-                      setEditSubName(sub.name);
-                      setEditSubDesc(sub.description || '');
+                      setEditSubName(getLocalizedNodeTitle(sub, lang));
+                      setEditSubDesc(getLocalizedNodeDescription(sub, lang));
                     }}
                     className="p-1 rounded text-zinc-400 hover:text-sky-300 cursor-pointer"
                   >
@@ -433,7 +445,7 @@ export function ClassicView({
                         className="flex-1 min-w-0 flex items-center justify-between text-left cursor-pointer"
                       >
                         <span className="text-sm font-semibold text-[#F1F5F9] truncate">
-                          {pole.name}
+                          {getLocalizedNodeTitle(pole, lang)}
                         </span>
                         <span className="font-mono-tabular tabular-nums text-xs text-[#94A3B8] ml-2 shrink-0">
                           {polePct !== null
@@ -450,8 +462,8 @@ export function ClassicView({
                             title={t('crud.rename')}
                             onClick={() => {
                               setEditingPoleIdx(pIdx);
-                              setEditPoleName(pole.name);
-                              setEditPoleRole(pole.role);
+                              setEditPoleName(getLocalizedNodeTitle(pole, lang));
+                              setEditPoleRole(getLocalizedNodeDescription(pole, lang));
                             }}
                             className="p-1 rounded text-[#94A3B8] hover:text-sky-300 hover:bg-white/10 cursor-pointer"
                           >
@@ -469,7 +481,7 @@ export function ClassicView({
                       )}
                     </div>
                     <p className="text-xs text-[#94A3B8] mt-1 mb-3 leading-relaxed">
-                      {pole.role}
+                      {getLocalizedNodeDescription(pole, lang)}
                     </p>
                   </>
                 )}
@@ -499,10 +511,19 @@ export function ClassicView({
   return (
     <section
       aria-label={t('classic.kicker')}
-      className="fixed inset-0 md:right-[374px] lg:right-[386px] xl:right-[426px] 2xl:right-[456px] z-[9] overflow-y-auto overflow-x-hidden bg-transparent select-text"
+      style={
+        typeof inspectorReservePx === 'number'
+          ? { right: `${inspectorReservePx > 0 ? inspectorReservePx + 16 : 0}px` }
+          : undefined
+      }
+      className={`fixed inset-0 z-[9] overflow-y-auto overflow-x-hidden bg-transparent select-text ${
+        typeof inspectorReservePx === 'number'
+          ? ''
+          : 'md:right-[374px] lg:right-[386px] xl:right-[426px] 2xl:right-[456px]'
+      }`}
     >
-      <div className="w-full max-w-6xl mx-auto px-6 pt-24 pb-24 box-border">
-        <div className="maestro-surface-card rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] p-6 xl:p-7 shadow-2xl">
+      <div className="w-full max-w-6xl mx-auto px-5 sm:px-6 pt-[128px] pb-32 box-border">
+        <div className="maestro-surface-card rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] p-6 xl:p-7 shadow-2xl overflow-hidden">
           {/* EN-TÊTE PRINCIPAL DU TABLEAU DE BORD */}
           <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-white/[0.08]">
             <div>
@@ -517,7 +538,7 @@ export function ClassicView({
               </p>
               <div className="flex flex-wrap items-center gap-2.5 mt-1.5">
                 <h1 className="text-2xl font-semibold text-[#F1F5F9] tracking-tight text-balance">
-                  {projectData.title}
+                  {getLocalizedNodeTitle(projectData, lang)}
                 </h1>
                 {edgeCount > 0 && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-sky-400/35 bg-sky-400/10 font-mono-tabular text-[10px] text-sky-200">
@@ -570,41 +591,41 @@ export function ClassicView({
           {isComptaQuant && (
             <div className="mt-5 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex flex-wrap rounded-xl border border-white/10 bg-[#0A0C12]/80 p-1 gap-1">
+                <div className="inline-flex max-w-full overflow-x-auto rounded-xl border border-[var(--surface-border)] bg-[var(--surface-canvas)] p-1 gap-1">
                   <button
                     type="button"
                     onClick={() => setComptaQuantTab('compta')}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer border ${
                       comptaQuantTab === 'compta'
-                        ? 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/40'
-                        : 'text-slate-400 hover:text-slate-100 border border-transparent'
+                        ? 'theme-pill-active'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-transparent'
                     }`}
                   >
-                    <MaestroComptaIcon size={14} className={comptaQuantTab === 'compta' ? 'text-emerald-300' : 'text-slate-400'} />
+                    <MaestroComptaIcon size={14} className={comptaQuantTab === 'compta' ? 'theme-accent-text' : 'text-[var(--text-secondary)]'} />
                     <span>{t('dashboard.tabs.compta')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setComptaQuantTab('quant')}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer border ${
                       comptaQuantTab === 'quant'
-                        ? 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/40'
-                        : 'text-slate-400 hover:text-slate-100 border border-transparent'
+                        ? 'theme-pill-active'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-transparent'
                     }`}
                   >
-                    <MaestroStatsIcon size={14} className={comptaQuantTab === 'quant' ? 'text-emerald-300' : 'text-slate-400'} />
+                    <MaestroStatsIcon size={14} className={comptaQuantTab === 'quant' ? 'theme-accent-text' : 'text-[var(--text-secondary)]'} />
                     <span>{t('dashboard.tabs.quant')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setComptaQuantTab('planets')}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition cursor-pointer border ${
                       comptaQuantTab === 'planets'
-                        ? 'bg-emerald-500/12 text-emerald-300 border border-emerald-500/40'
-                        : 'text-slate-400 hover:text-slate-100 border border-transparent'
+                        ? 'theme-pill-active'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-transparent'
                     }`}
                   >
-                    <MaestroModulesIcon size={14} className={comptaQuantTab === 'planets' ? 'text-emerald-300' : 'text-slate-400'} />
+                    <MaestroModulesIcon size={14} className={comptaQuantTab === 'planets' ? 'theme-accent-text' : 'text-[var(--text-secondary)]'} />
                     <span>{t('dashboard.tabs.planets')}</span>
                   </button>
                 </div>
@@ -613,11 +634,11 @@ export function ClassicView({
                   <button
                     type="button"
                     onClick={() => onOpenCompta('close')}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-[#E2E8F0] hover:bg-white/[0.08] transition cursor-pointer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-[var(--surface-border)] bg-[var(--surface-canvas)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--theme-border)] transition cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--theme-main)] shrink-0" />
                     <span>{t('dashboard.openFullComptaStudio')}</span>
-                    <ArrowRight size={13} className="text-[#94A3B8]" />
+                    <ArrowRight size={13} className="text-[var(--text-secondary)]" />
                   </button>
                 )}
               </div>
@@ -644,7 +665,10 @@ export function ClassicView({
                         ] as const
                       ).map(([poleId, label]) => {
                         const isInOrbit = projectData.poles.some(
-                          (p) => p.id === poleId || p.name === label
+                          (p) =>
+                            p.id === poleId ||
+                            p.name === label ||
+                            getLocalizedNodeTitle(p, lang) === label
                         );
                         return (
                           <span
@@ -752,30 +776,29 @@ export function ClassicView({
                     </div>
                   )}
 
-                  {/* Bouclier Zéro-Fuite + Gestionnaire de Notes de Frais intégré */}
-                  <div className="rounded-2xl border border-white/10 bg-[#0D121D]/90 p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-[#E2E8F0]">
+                  <div className="maestro-surface-card rounded-2xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-4 sm:p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--surface-border)]">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
                         <span
                           className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                            privacyMode === 'local_airgap' ? 'bg-emerald-400' : 'bg-sky-400'
+                            privacyMode === 'local_airgap' ? 'bg-[var(--theme-main)]' : 'bg-sky-400'
                           }`}
                         />
                         {privacyMode === 'local_airgap' ? (
-                          <Lock size={14} className="text-[#94A3B8]" />
+                          <Lock size={14} className="text-[var(--text-secondary)]" />
                         ) : (
-                          <ShieldCheck size={14} className="text-[#94A3B8]" />
+                          <ShieldCheck size={14} className="text-[var(--text-secondary)]" />
                         )}
                         <span>{t('comptaExp.privacyShieldTitle')}</span>
                       </div>
-                      <div className="inline-flex rounded-lg border border-white/10 bg-[#0A0C12] p-0.5 gap-1">
+                      <div className="inline-flex rounded-lg border border-[var(--surface-border)] bg-[var(--surface-canvas)] p-0.5 gap-1">
                         <button
                           type="button"
                           onClick={() => handleChangePrivacy('local_airgap')}
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer transition border ${
                             privacyMode === 'local_airgap'
-                              ? 'bg-emerald-500/12 text-emerald-300 border-emerald-500/40'
-                              : 'border-transparent text-slate-400 hover:text-slate-200'
+                              ? 'theme-pill-active font-semibold'
+                              : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           <Lock size={11} />
@@ -786,8 +809,8 @@ export function ClassicView({
                           onClick={() => handleChangePrivacy('pii_anonymized')}
                           className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer transition border ${
                             privacyMode === 'pii_anonymized'
-                              ? 'bg-white/[0.08] text-[#E2E8F0] border-white/25'
-                              : 'border-transparent text-slate-400 hover:text-slate-200'
+                              ? 'theme-pill-active font-semibold'
+                              : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                           }`}
                         >
                           <ShieldAlert size={11} />
@@ -884,26 +907,40 @@ export function ClassicView({
               {codeNuTab === 'nu' && renderPlanetsGrid()}
 
               {codeNuTab === 'code' && sdk && (
-                <CodeStudioModal
-                  isOpen={true}
-                  embedded={true}
-                  projectData={projectData}
-                  sdk={sdk}
-                  initialSnippet={terminalInitialSnippet}
-                  onClose={() => setCodeNuTab('nu')}
-                  onResetLocal={onResetLocal || (() => {})}
-                  onExportLocal={onExportLocal || (() => {})}
-                />
+                <Suspense fallback={null}>
+                  <CodeStudioModal
+                    isOpen={true}
+                    embedded={true}
+                    projectData={projectData}
+                    sdk={sdk}
+                    initialSnippet={terminalInitialSnippet}
+                    onClose={() => setCodeNuTab('nu')}
+                    onResetLocal={onResetLocal || (() => {})}
+                    onExportLocal={onExportLocal || (() => {})}
+                  />
+                </Suspense>
               )}
 
               {codeNuTab === 'modules' && (
                 <div className="space-y-4">
-                  <div className="rounded-2xl border border-white/15 bg-white/[0.03] p-5 flex flex-wrap items-center justify-between gap-4">
+                  <div
+                    className="rounded-2xl border p-5 flex flex-wrap items-center justify-between gap-4"
+                    style={{
+                      backgroundColor: 'var(--surface-card)',
+                      borderColor: 'var(--surface-border)',
+                    }}
+                  >
                     <div className="space-y-1 max-w-xl">
-                      <h3 className="text-sm font-semibold text-[#F1F5F9]">
+                      <h3
+                        className="text-sm font-semibold"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
                         {t('dashboard.freeModulesTitle')}
                       </h3>
-                      <p className="text-xs text-slate-400 leading-relaxed">
+                      <p
+                        className="text-xs leading-relaxed"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
                         {t('dashboard.freeModulesDesc')}
                       </p>
                     </div>
@@ -911,9 +948,9 @@ export function ClassicView({
                       <button
                         type="button"
                         onClick={onOpenAiPlanetCreator}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#F1F5F9] text-[#0A0C12] px-4 py-2 text-xs font-semibold hover:bg-white transition cursor-pointer"
+                        className="maestro-primary-cta inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer"
                       >
-                        <MaestroSparkIcon size={14} className="text-[#0A0C12]" />
+                        <MaestroSparkIcon size={14} />
                         <span>{t('dashboard.createFreeModule')}</span>
                       </button>
                     )}

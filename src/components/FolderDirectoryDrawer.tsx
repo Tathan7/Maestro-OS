@@ -19,12 +19,18 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  LangCode,
   Pole,
   ProjectData,
   SelectionState,
   SubSphere,
 } from '../types/maestro';
 import { useI18n } from '../i18n/translations';
+import {
+  getLocalizedNodeDescription,
+  getLocalizedNodeFile,
+  getLocalizedNodeTitle,
+} from '../utils/nodeLocalization';
 import { countAllSubSpheres, resolveSubPath } from '../utils/spatialGraph';
 
 interface FolderDirectoryDrawerProps {
@@ -58,29 +64,34 @@ interface FolderDirectoryDrawerProps {
   onDeleteSubSphere: (poleIdx: number, subIdx: number, subPath?: number[]) => void;
 }
 
-function subSphereMatchesQuery(sub: SubSphere, q: string): boolean {
+function subSphereMatchesQuery(sub: SubSphere, q: string, lang: LangCode): boolean {
   if (!q) return true;
   if (
     sub.name.toLowerCase().includes(q) ||
+    getLocalizedNodeTitle(sub, lang).toLowerCase().includes(q) ||
     (sub.description || '').toLowerCase().includes(q) ||
+    getLocalizedNodeDescription(sub, lang).toLowerCase().includes(q) ||
     (sub.file || '').toLowerCase().includes(q) ||
+    getLocalizedNodeFile(sub, lang).toLowerCase().includes(q) ||
     (sub.customModule?.name || '').toLowerCase().includes(q)
   ) {
     return true;
   }
-  return Boolean(sub.children?.some((child) => subSphereMatchesQuery(child, q)));
+  return Boolean(sub.children?.some((child) => subSphereMatchesQuery(child, q, lang)));
 }
 
-function poleMatchesQuery(pole: Pole, q: string): boolean {
+function poleMatchesQuery(pole: Pole, q: string, lang: LangCode): boolean {
   if (!q) return true;
   if (
     pole.name.toLowerCase().includes(q) ||
+    getLocalizedNodeTitle(pole, lang).toLowerCase().includes(q) ||
     (pole.role || '').toLowerCase().includes(q) ||
+    getLocalizedNodeDescription(pole, lang).toLowerCase().includes(q) ||
     (pole.customModule?.name || '').toLowerCase().includes(q)
   ) {
     return true;
   }
-  return pole.subSpheres.some((s) => subSphereMatchesQuery(s, q));
+  return pole.subSpheres.some((s) => subSphereMatchesQuery(s, q, lang));
 }
 
 function hasAttachedDocument(sub: SubSphere): boolean {
@@ -107,7 +118,7 @@ export function FolderDirectoryDrawer({
   onEditSubSphere,
   onDeleteSubSphere,
 }: FolderDirectoryDrawerProps) {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [search, setSearch] = useState('');
   const [collapsedNodes, setCollapsedNodes] = useState<Record<string, boolean>>({});
   const [inlineAddTarget, setInlineAddTarget] = useState<{
@@ -130,8 +141,8 @@ export function FolderDirectoryDrawer({
     () =>
       projectData.poles
         .map((pole, poleIdx) => ({ pole, poleIdx }))
-        .filter(({ pole }) => poleMatchesQuery(pole, query)),
-    [projectData.poles, query]
+        .filter(({ pole }) => poleMatchesQuery(pole, query, lang)),
+    [projectData.poles, query, lang]
   );
 
   const totalDocuments = useMemo(() => {
@@ -201,7 +212,7 @@ export function FolderDirectoryDrawer({
         onClick={() => onToggleOpen(true)}
         title={t('directory.openTooltip')}
         aria-label={t('directory.title')}
-        className="maestro-surface-card fixed left-4 top-20 z-25 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] text-[#E2E8F0] hover:border-[var(--theme-border)] shadow-lg cursor-pointer transition-all"
+        className="maestro-surface-pill fixed left-4 top-[76px] z-30 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] text-[#E2E8F0] hover:border-[var(--theme-border)] shadow-lg cursor-pointer transition-all"
       >
         <FolderTree className="w-3.5 h-3.5 theme-accent-text shrink-0" />
         <span className="font-mono-tabular text-[11px] font-semibold">
@@ -215,7 +226,7 @@ export function FolderDirectoryDrawer({
   }
 
   function renderSubNode(sub: SubSphere, poleIdx: number, subPath: number[], depth: number) {
-    if (query && !subSphereMatchesQuery(sub, query)) return null;
+    if (query && !subSphereMatchesQuery(sub, query, lang)) return null;
 
     const nodeKey = `sub_${poleIdx}_${subPath.join('.')}`;
     const children = sub.children || [];
@@ -301,7 +312,7 @@ export function FolderDirectoryDrawer({
                 ) : (
                   <Folder className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                 )}
-                <span className="truncate">{sub.name}</span>
+                <span className="truncate">{getLocalizedNodeTitle(sub, lang)}</span>
               </button>
             )}
           </div>
@@ -330,8 +341,8 @@ export function FolderDirectoryDrawer({
                     kind: 'sub',
                     poleIdx,
                     subPath,
-                    roleOrDesc: sub.description || '',
-                    value: sub.name,
+                    roleOrDesc: getLocalizedNodeDescription(sub, lang),
+                    value: getLocalizedNodeTitle(sub, lang),
                   });
                 }}
                 className="p-1 rounded-md hover:bg-white/10 text-zinc-400 hover:text-white cursor-pointer"
@@ -401,7 +412,7 @@ export function FolderDirectoryDrawer({
                 className="w-full pr-2 py-1 rounded-lg flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-[#E8ECF4] hover:bg-white/[0.04] text-left cursor-pointer"
               >
                 <FileText className="w-3 h-3 text-sky-400 shrink-0" />
-                <span className="truncate">{sub.file}</span>
+                <span className="truncate">{getLocalizedNodeFile(sub, lang)}</span>
               </button>
             )}
             {children.map((child, cIdx) =>
@@ -417,7 +428,7 @@ export function FolderDirectoryDrawer({
     <aside
       id="folder-directory-drawer"
       aria-label={t('directory.title')}
-      className="maestro-surface-card fixed left-4 top-20 bottom-[74px] z-30 w-[300px] sm:w-[320px] max-w-[calc(100vw-32px)] rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] shadow-2xl flex flex-col overflow-hidden select-text transition-colors"
+      className="maestro-surface-card fixed left-4 top-[76px] bottom-[80px] z-40 w-[300px] sm:w-[320px] max-w-[calc(100vw-32px)] rounded-2xl bg-[#121621]/72 backdrop-blur-xl border border-white/[0.08] shadow-2xl flex flex-col overflow-hidden select-text transition-colors"
     >
       {/* Header */}
       <div className="px-4 py-3 border-b border-white/[0.08] bg-[#0A0C12]/65 flex items-center justify-between gap-2 shrink-0">
@@ -492,7 +503,7 @@ export function FolderDirectoryDrawer({
         >
           <span className="inline-flex items-center gap-2 min-w-0">
             <Layers className="w-3.5 h-3.5 theme-accent-text shrink-0" />
-            <span className="truncate">{projectData.title}</span>
+            <span className="truncate">{getLocalizedNodeTitle(projectData, lang)}</span>
           </span>
           <span className="font-mono-tabular text-[10px] text-zinc-400 shrink-0">
             CORE
@@ -602,7 +613,7 @@ export function FolderDirectoryDrawer({
                           ) : (
                             <Folder className="w-3.5 h-3.5 theme-accent-text shrink-0" />
                           )}
-                          <span className="truncate font-medium">{pole.name}</span>
+                          <span className="truncate font-medium">{getLocalizedNodeTitle(pole, lang)}</span>
                         </button>
                       )}
                     </div>
@@ -632,8 +643,8 @@ export function FolderDirectoryDrawer({
                               setInlineRename({
                                 kind: 'pole',
                                 poleIdx,
-                                roleOrDesc: pole.role,
-                                value: pole.name,
+                                roleOrDesc: getLocalizedNodeDescription(pole, lang),
+                                value: getLocalizedNodeTitle(pole, lang),
                               })
                             }
                             className="p-1 rounded-md hover:bg-white/10 text-zinc-400 hover:text-white cursor-pointer"

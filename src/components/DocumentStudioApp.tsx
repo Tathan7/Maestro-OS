@@ -29,6 +29,12 @@ import {
   fmtMoney,
 } from '../data/presets';
 import { useI18n } from '../i18n/translations';
+import {
+  getLocalizedNodeDescription,
+  getLocalizedNodeFile,
+  getLocalizedNodeSource,
+  getLocalizedNodeTitle,
+} from '../utils/nodeLocalization';
 import { extractTextFromAnyFile } from '../utils/fileExtractor';
 import { computeProjectEconometricSummary } from '../utils/econometricsEngine';
 import { generateMaestroPptx } from '../utils/pptxGenerator';
@@ -306,7 +312,8 @@ export function DocumentStudioApp() {
     [projectData]
   );
 
-  const effectiveTitle = docConfig.customTitle.trim() || projectData.title;
+  const effectiveTitle =
+    docConfig.customTitle.trim() || getLocalizedNodeTitle(projectData, lang);
   const dateLocale = lang === 'en' ? 'en-US' : lang === 'zh' ? 'zh-CN' : 'fr-FR';
   const dateStr = new Date().toLocaleDateString(dateLocale, {
     year: 'numeric',
@@ -530,9 +537,9 @@ export function DocumentStudioApp() {
     if (docConfig.sections.dataAudit) {
       md += `## ${t('doc.opt.dataAudit.label')}\n`;
       projectData.poles.forEach((p) => {
-        md += `### ${p.name}\n`;
+        md += `### ${getLocalizedNodeTitle(p, lang)}\n`;
         p.subSpheres.forEach((s) => {
-          md += `- **${s.name}** : ${s.status.toUpperCase()} (${s.file || s.source})\n`;
+          md += `- **${getLocalizedNodeTitle(s, lang)}** : ${s.status.toUpperCase()} (${getLocalizedNodeFile(s, lang) || getLocalizedNodeSource(s, lang)})\n`;
         });
       });
       md += `\n`;
@@ -604,7 +611,7 @@ export function DocumentStudioApp() {
         .flatMap((p) =>
           p.subSpheres.map(
             (s) =>
-              `<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.status.toUpperCase())}</td><td>${escapeHtml(s.file || s.source)}</td></tr>`
+              `<tr><td>${escapeHtml(getLocalizedNodeTitle(p, lang))}</td><td>${escapeHtml(getLocalizedNodeTitle(s, lang))}</td><td>${escapeHtml(s.status.toUpperCase())}</td><td>${escapeHtml(getLocalizedNodeFile(s, lang) || getLocalizedNodeSource(s, lang))}</td></tr>`
           )
         )
         .join('');
@@ -865,7 +872,7 @@ export function DocumentStudioApp() {
                       customTitle: e.target.value,
                     }))
                   }
-                  placeholder={projectData.title}
+                  placeholder={getLocalizedNodeTitle(projectData, lang)}
                   className="mt-1 w-full bg-white/[0.04] border border-white/12 focus:border-white/40 rounded-lg px-3 py-2 text-xs text-white outline-none"
                 />
               </label>
@@ -1348,13 +1355,13 @@ export function DocumentStudioApp() {
                               key={`${p.id}_${s.id}`}
                               className={`border-b ${activeThemeClasses.border}`}
                             >
-                              <td className="py-2 pr-3 font-medium">{p.name}</td>
-                              <td className="py-2 pr-3">{s.name}</td>
+                              <td className="py-2 pr-3 font-medium">{getLocalizedNodeTitle(p, lang)}</td>
+                              <td className="py-2 pr-3">{getLocalizedNodeTitle(s, lang)}</td>
                               <td className="py-2 pr-3 font-mono-tabular">
                                 {s.status.toUpperCase()}
                               </td>
                               <td className="py-2 font-mono-tabular">
-                                {s.file || s.source}
+                                {getLocalizedNodeFile(s, lang) || getLocalizedNodeSource(s, lang)}
                               </td>
                             </tr>
                           ))
@@ -1382,9 +1389,9 @@ export function DocumentStudioApp() {
                         key={p.id}
                         className={`p-3 rounded-lg border text-xs ${activeThemeClasses.card}`}
                       >
-                        <div className="font-semibold">{p.name}</div>
+                        <div className="font-semibold">{getLocalizedNodeTitle(p, lang)}</div>
                         <div className={`mt-0.5 ${activeThemeClasses.muted}`}>
-                          {p.role}
+                          {getLocalizedNodeDescription(p, lang)}
                         </div>
                       </div>
                     ))}
@@ -1393,18 +1400,26 @@ export function DocumentStudioApp() {
                   {econSummary.adfResults.some((r) => r.ok) && (
                     <div className={`mt-4 p-3.5 rounded-lg border ${activeThemeClasses.card}`}>
                       <div className="font-mono-tabular text-[11px] font-semibold uppercase tracking-wider mb-2">
-                        Tests ADF (MacKinnon) · {econSummary.series.length} série(s)
+                        {lang === 'en'
+                          ? `ADF Tests (MacKinnon) · ${econSummary.series.length} series`
+                          : lang === 'zh'
+                            ? `ADF 单位根检验 (MacKinnon) · ${econSummary.series.length} 个序列`
+                            : `Tests ADF (MacKinnon) · ${econSummary.series.length} série(s)`}
                       </div>
                       <div className="overflow-x-auto">
                         <table className="w-full text-[11px] font-mono-tabular border-collapse">
                           <thead>
                             <tr className={`border-b ${activeThemeClasses.border}`}>
-                              <th className="py-1 pr-2 text-left">Série</th>
+                              <th className="py-1 pr-2 text-left">
+                                {lang === 'en' ? 'Series' : lang === 'zh' ? '序列' : 'Série'}
+                              </th>
                               <th className="py-1 pr-2 text-right">N</th>
                               <th className="py-1 pr-2 text-right">Lag</th>
                               <th className="py-1 pr-2 text-right">Stat. τ</th>
                               <th className="py-1 pr-2 text-right">CV 5%</th>
-                              <th className="py-1 text-right">Ordre</th>
+                              <th className="py-1 text-right">
+                                {lang === 'en' ? 'Order' : lang === 'zh' ? '阶数' : 'Ordre'}
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1431,7 +1446,11 @@ export function DocumentStudioApp() {
                   {econSummary.grangerPairs.some((g) => g.ok) && (
                     <div className={`mt-3 p-3.5 rounded-lg border ${activeThemeClasses.card}`}>
                       <div className="font-mono-tabular text-[11px] font-semibold uppercase tracking-wider mb-2">
-                        Causalité de Granger
+                        {lang === 'en'
+                          ? 'Granger Causality'
+                          : lang === 'zh'
+                            ? '格兰杰因果检验'
+                            : 'Causalité de Granger'}
                       </div>
                       <div className="space-y-1 text-[11px] font-mono-tabular">
                         {econSummary.grangerPairs

@@ -195,6 +195,7 @@ class MaestroEcosystemBridge {
 
   private channel: BroadcastChannel | null = null;
   private eventSource: EventSource | null = null;
+  private eventSourceErrors = 0;
   private heartbeatTimer: number | null = null;
   private pruneTimer: number | null = null;
   private started = false;
@@ -266,13 +267,22 @@ class MaestroEcosystemBridge {
       this.pruneTimer = null;
     }
     if (this.channel) {
-      this.channel.close();
+      try {
+        this.channel.close();
+      } catch {
+        // Ignore already-closed channel
+      }
       this.channel = null;
     }
     if (this.eventSource) {
-      this.eventSource.close();
+      try {
+        this.eventSource.close();
+      } catch {
+        // Ignore already-closed EventSource
+      }
       this.eventSource = null;
     }
+    this.eventSourceErrors = 0;
     this.ingestConnected = false;
     window.removeEventListener('message', this.messageHandler);
     window.removeEventListener('beforeunload', this.unloadHandler);
@@ -494,9 +504,13 @@ class MaestroEcosystemBridge {
     this.appendLog('out', packet, this.webhookUrl ? 'ok' : 'skipped');
 
     if (this.webhookUrl) {
-      void this.dispatchWebhook(packet).then((res) => {
-        this.updateLogWebhookStatus(packet.id, res.ok ? 'ok' : 'error');
-      });
+      void this.dispatchWebhook(packet)
+        .then((res) => {
+          this.updateLogWebhookStatus(packet.id, res.ok ? 'ok' : 'error');
+        })
+        .catch(() => {
+          this.updateLogWebhookStatus(packet.id, 'error');
+        });
     }
 
     this.notifyState();
@@ -657,11 +671,13 @@ class MaestroEcosystemBridge {
 
   private connectIngestStream() {
     if (typeof EventSource === 'undefined') return;
+    this.eventSourceErrors = 0;
     try {
       const es = new EventSource('/api/bridge/stream');
       this.eventSource = es;
 
       es.onopen = () => {
+        this.eventSourceErrors = 0;
         this.ingestConnected = true;
         this.notifyState();
       };
@@ -682,6 +698,16 @@ class MaestroEcosystemBridge {
 
       es.onerror = () => {
         this.ingestConnected = false;
+        this.eventSourceErrors += 1;
+        // Stop endless browser reconnect spam if the SSE endpoint is unavailable
+        if (this.eventSourceErrors >= 2 && this.eventSource === es) {
+          try {
+            es.close();
+          } catch {
+            // Ignore close error
+          }
+          this.eventSource = null;
+        }
         this.notifyState();
       };
     } catch {

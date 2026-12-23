@@ -156,9 +156,12 @@ mount(App);`;
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
+    const safeAccentColor = /^#[0-9a-fA-F]{3,8}$/.test(accentColor)
+      ? accentColor
+      : '#38bdf8';
     code = `<div style="max-width:680px;margin:0 auto;display:grid;gap:14px;">
-  <div style="padding:18px;border-radius:14px;border:1px solid ${accentColor}55;background:rgba(255,255,255,0.03);">
-    <div style="font-size:10px;letter-spacing:0.14em;color:${accentColor};text-transform:uppercase;">MAESTRO PLANET ENGINE</div>
+  <div style="padding:18px;border-radius:14px;border:1px solid ${safeAccentColor}55;background:rgba(255,255,255,0.03);">
+    <div style="font-size:10px;letter-spacing:0.14em;color:${safeAccentColor};text-transform:uppercase;">MAESTRO PLANET ENGINE</div>
     <h2 style="margin:6px 0 4px;font-size:20px;color:#fff;">${safeHeading}</h2>
     <p style="margin:0;font-size:12px;color:#94a3b8;">Module interactif autonome exécuté en sandbox isolée.</p>
   </div>
@@ -173,7 +176,7 @@ mount(App);`;
     </label>
   </div>
   <svg id="chart" viewBox="0 0 420 110" style="width:100%;height:110px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);">
-    <polyline id="line" fill="none" stroke="${accentColor}" stroke-width="3" points="10,85 80,68 150,74 220,46 290,52 360,28 410,20" />
+    <polyline id="line" fill="none" stroke="${safeAccentColor}" stroke-width="3" points="10,85 80,68 150,74 220,46 290,52 360,28 410,20" />
   </svg>
   <div id="res" style="padding:14px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);font-family:monospace;font-size:14px;color:#e2e8f0;"></div>
 </div>
@@ -186,7 +189,12 @@ mount(App);`;
     const va = Number(a.value || 0);
     const vb = Number(b.value || 0);
     const total = va * vb;
-    res.innerHTML = 'Projection calculée : <strong style="color:${accentColor}">' + total.toLocaleString() + '</strong>';
+    res.textContent = '';
+    res.appendChild(document.createTextNode('Projection calculée : '));
+    const valEl = document.createElement('strong');
+    valEl.style.color = '${safeAccentColor}';
+    valEl.textContent = Number.isFinite(total) ? total.toLocaleString() : '0';
+    res.appendChild(valEl);
     const baseY = Math.max(18, Math.min(92, 95 - (vb * 12)));
     line.setAttribute('points', '10,90 85,' + (baseY + 12) + ' 165,' + (baseY + 4) + ' 245,' + baseY + ' 330,' + Math.max(14, baseY - 12) + ' 410,' + Math.max(10, baseY - 20));
   }
